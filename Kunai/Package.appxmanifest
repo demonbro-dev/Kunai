@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  IgnorableNamespaces="uap uap10 rescap com desktop">
+
+  <Identity
+    Name="Skarledd.Kunai"
+    Publisher="CN=Skarledd"
+    Version="1.0.0.0" />
+
+  <mp:PhoneIdentity PhoneProductId="e68b736a-41bf-4de0-8ae3-d3f24e694ab4" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
+
+  <Properties>
+    <DisplayName>Kunai</DisplayName>
+    <PublisherDisplayName>Skarledd</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:PackageIntegrity>
+      <uap10:Content Enforcement="on"/>
+    </uap10:PackageIntegrity>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26226.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26226.0" />
+  </Dependencies>
+
+  <Resources>
+    <!--
+      Languages are listed explicitly rather than with Language="x-generate".
+      x-generate lets the packager infer the list from the default language, and in this
+      project that produced an EN-US-only package: the zh-CN .resw strings were silently
+      dropped from the packaged resources.pri even though they were in the build output.
+    -->
+    <Resource Language="en-US" />
+    <Resource Language="zh-CN" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App"
+      Executable="$targetnametoken$.exe"
+      EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Kunai"
+        Description="Kunai"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+
+      <!--
+        App notifications (Microsoft.Windows.AppNotifications). A packaged app must declare the
+        toast activator CLSID and a COM exe server that Windows can launch when a notification
+        is clicked; AppNotificationManager.Register throws without them. The GUID must be
+        identical in both places and must match nothing else in the package.
+      -->
+      <Extensions>
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="8B7F1A2C-3D4E-4F5A-9B6C-7D8E9F0A1B2C" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer
+              Executable="Kunai.exe"
+              Arguments="----AppNotificationActivated:"
+              DisplayName="Kunai">
+              <com:Class
+                Id="8B7F1A2C-3D4E-4F5A-9B6C-7D8E9F0A1B2C"
+                DisplayName="Kunai Notification Activator" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

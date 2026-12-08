@@ -1,0 +1,159 @@
+using System.Text.Json;
+using Kunai.Infrastructure;
+using Kunai.Models;
+using Microsoft.Extensions.Logging;
+
+namespace Kunai.Services
+{
+    /// <summary>
+    /// Persists <see cref="AppSettings"/> as JSON under the package's LocalState folder, so the
+    /// values survive restarts and are removed together with the app.
+    ///
+    /// Packaged:  %LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalState\settings.json
+    /// Unpackaged: %LOCALAPPDATA%\Kunai\settings.json
+    ///
+    /// LocalState is used rather than LocalCache because the cache can be cleared by the system,
+    /// which would silently reset every preference.
+    /// </summary>
+    public sealed class SettingsService : ISettingsService
+    {
+        private readonly ILogger<SettingsService> _logger;
+        private readonly string _settingsPath;
+
+        /// <summary>Serialises concurrent saves so two writes never race on the same file.</summary>
+        private readonly SemaphoreSlim _writeGate = new(1, 1);
+
+        public SettingsService(ILogger<SettingsService> logger)
+        {
+            _logger = logger;
+            _settingsPath = AppPaths.SettingsFile;
+
+            // The file is a few hundred bytes and every consumer (view models, the download
+            // seed) reads Current straight after construction, so loading finishes here.
+            Load();
+        }
+
+        public AppSettings Current { get; } = new();
+
+        /// <summary>Absolute path of the backing file. Handy for diagnostics and support.</summary>
+        public string SettingsPath => _settingsPath;
+
+        public event EventHandler<AppSettings>? Changed;
+
+        public Task LoadAsync(CancellationToken cancellationToken = default)
+        {
+            Load();
+            return Task.CompletedTask;
+        }
+
+        public async Task SaveAsync(CancellationToken cancellationToken = default)
+        {
+            await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            try
+            {
+                var json = JsonSerializer.Serialize(Current, AppSettingsJsonContext.Default.AppSettings);
+
+                // Write to a sibling file first, then swap: a crash mid-write cannot leave a
+                // truncated settings.json behind.
+                var tempPath = _settingsPath + ".tmp";
+                await File.WriteAllTextAsync(tempPath, json, cancellationToken).ConfigureAwait(false);
+                File.Move(tempPath, _settingsPath, overwrite: true);
+
+                _logger.LogInformation(
+                    "Settings saved to {Path} (threads: {Threads}, speedLimit: {SpeedLimit} B/s, proxy: {ProxyMode}, ua: {UserAgent}, temp: {TempPath}).",
+                    _settingsPath,
+                    Current.ThreadCount,
+                    Current.SpeedLimitBytesPerSecond,
+                    Current.ProxyMode,
+                    string.IsNullOrWhiteSpace(Current.UserAgent) ? "<default>" : Truncate(Current.UserAgent, 40),
+                    string.IsNullOrWhiteSpace(Current.TempPath) ? "<default>" : Current.TempPath);
+
+                Changed?.Invoke(this, Current);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                _logger.LogError(ex, "Failed to save settings to {Path}.", _settingsPath);
+            }
+            finally
+            {
+                _writeGate.Release();
+            }
+        }
+
+        /// <summary>
+        /// Reads the file into <see cref="Current"/>. Damaged or unreadable files are logged and
+        /// ignored - the app keeps working on defaults rather than failing to start.
+        /// </summary>
+        private void Load()
+        {
+            try
+            {
+                if (!File.Exists(_settingsPath))
+                {
+                    _logger.LogInformation("No settings file at {Path}; using defaults.", _settingsPath);
+                    return;
+                }
+
+                var json = File.ReadAllText(_settingsPath);
+                var loaded = JsonSerializer.Deserialize(json, AppSettingsJsonContext.Default.AppSettings);
+
+                if (loaded is null)
+                {
+                    _logger.LogWarning("Settings file {Path} contained no data; using defaults.", _settingsPath);
+                    return;
+                }
+
+                if (loaded.SchemaVersion > AppSettings.CurrentSchemaVersion)
+                {
+                    _logger.LogWarning(
+                        "Settings schema {Found} is newer than the supported {Supported}; unknown values fall back to defaults.",
+                        loaded.SchemaVersion,
+                        AppSettings.CurrentSchemaVersion);
+                }
+
+                Apply(loaded);
+
+                _logger.LogInformation(
+                    "Settings loaded from {Path} (threads: {Threads}, proxy: {ProxyMode}, ua: {UserAgent}).",
+                    _settingsPath,
+                    Current.ThreadCount,
+                    Current.ProxyMode,
+                    string.IsNullOrWhiteSpace(Current.UserAgent) ? "<default>" : Truncate(Current.UserAgent, 40));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                _logger.LogError(ex, "Failed to load settings from {Path}; using defaults.", _settingsPath);
+            }
+        }
+
+        /// <summary>
+        /// Copies validated values onto the live instance the rest of the app holds.
+        ///
+        /// Every property of <see cref="AppSettings"/> must be copied here. A field that is
+        /// missing silently reverts to its default on the next launch even though it was saved
+        /// correctly, which is easy to miss because saving looks fine.
+        /// </summary>
+        private void Apply(AppSettings loaded)
+        {
+            Current.SchemaVersion = AppSettings.CurrentSchemaVersion;
+            Current.ThreadCount = loaded.ThreadCount > 0 ? loaded.ThreadCount : AppSettings.DefaultThreadCount;
+            Current.SpeedLimitBytesPerSecond = Math.Max(0, loaded.SpeedLimitBytesPerSecond);
+            Current.UserAgent = loaded.UserAgent ?? string.Empty;
+            Current.TempPath = loaded.TempPath ?? string.Empty;
+            Current.ProxyMode = Enum.IsDefined(loaded.ProxyMode) ? loaded.ProxyMode : ProxyMode.None;
+            Current.ProxyAddress = loaded.ProxyAddress ?? string.Empty;
+            Current.NotifyOnDownloadCompleted = loaded.NotifyOnDownloadCompleted;
+            Current.AggregateNotifications = loaded.AggregateNotifications;
+            Current.AppLanguage = loaded.AppLanguage ?? string.Empty;
+            Current.AppTheme = Enum.IsDefined(loaded.AppTheme) ? loaded.AppTheme : AppTheme.System;
+            Current.UseServerLastModified = loaded.UseServerLastModified;
+            Current.ShowDemoTasks = loaded.ShowDemoTasks;
+            Current.AutoPasteClipboard = loaded.AutoPasteClipboard;
+            Current.DownloadPath = loaded.DownloadPath ?? string.Empty;
+        }
+
+        private static string Truncate(string value, int maxLength) =>
+            value.Length <= maxLength ? value : string.Concat(value.AsSpan(0, maxLength), "...");
+    }
+}

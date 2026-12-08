@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Nav_Downloading.Content" xml:space="preserve">
+    <value>正在下载</value>
+  </data>
+  <data name="Nav_Finished.Content" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="Nav_Settings.Content" xml:space="preserve">
+    <value>设置</value>
+  </data>
+
+  <data name="Dl_New.Text" xml:space="preserve">
+    <value>新建</value>
+  </data>
+  <data name="Dl_Delete.Text" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Dl_Start.Text" xml:space="preserve">
+    <value>开始</value>
+  </data>
+  <data name="Dl_Pause.Text" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="Dl_Empty_Title.Text" xml:space="preserve">
+    <value>暂无下载任务</value>
+  </data>
+  <data name="Dl_Empty_Body.Text" xml:space="preserve">
+    <value>点击"新建"添加任务。进行中、已暂停和排队中的任务都会显示在这里。</value>
+  </data>
+
+  <data name="Fin_Open.Text" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Fin_Reveal.Text" xml:space="preserve">
+    <value>打开所在文件夹</value>
+  </data>
+  <data name="Fin_Delete.Text" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Fin_Empty_Title.Text" xml:space="preserve">
+    <value>还没有已完成的任务</value>
+  </data>
+  <data name="Fin_Empty_Body.Text" xml:space="preserve">
+    <value>完成的任务会出现在这里，方便你重新打开或清理记录。</value>
+  </data>
+
+  <data name="Set_Header_Interface.Text" xml:space="preserve">
+    <value>界面</value>
+  </data>
+  <data name="Set_Language.Text" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="Set_LanguageDesc.Text" xml:space="preserve">
+    <value>更改应用的显示语言，重启后生效。</value>
+  </data>
+  <data name="Set_Theme.Text" xml:space="preserve">
+    <value>颜色模式</value>
+  </data>
+  <data name="Set_ThemeDesc.Text" xml:space="preserve">
+    <value>选择应用使用深色还是浅色外观。</value>
+  </data>
+  <data name="Set_AutoPaste.Text" xml:space="preserve">
+    <value>新建任务时，自动粘贴剪贴板中链接</value>
+  </data>
+  <data name="Set_AutoPasteDesc.Text" xml:space="preserve">
+    <value>打开新建下载对话框时，如果剪贴板中有链接，会自动填入输入框。</value>
+  </data>
+  <data name="Lang_System" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Status_LanguageRestart" xml:space="preserve">
+    <value>语言已更改，重启 Kunai 后生效。</value>
+  </data>
+  <data name="Set_Header_Downloading.Text" xml:space="preserve">
+    <value>下载</value>
+  </data>
+  <data name="Set_Header_Network.Text" xml:space="preserve">
+    <value>网络</value>
+  </data>
+  <data name="Set_Header_About.Text" xml:space="preserve">
+    <value>更多</value>
+  </data>
+  <data name="Set_ViewSource.Content" xml:space="preserve">
+    <value>查看源代码</value>
+  </data>
+  <data name="Set_ViewLicense.Content" xml:space="preserve">
+    <value>开放源代码许可</value>
+  </data>
+  <data name="License_Title" xml:space="preserve">
+    <value>开放源代码许可</value>
+  </data>
+  <data name="License_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="License_Mit" xml:space="preserve">
+    <value>Kunai
+Copyright (c) 2026 Skarledd
+
+Windows App SDK / WinUI 3
+Copyright (c) Microsoft Corporation
+
+CommunityToolkit.Mvvm
+Copyright (c) .NET Foundation and Contributors
+
+WinUIEx
+Copyright (c) 2021 Morten Nielsen
+
+The MIT License below applies to each project listed above.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</value>
+  </data>
+  <data name="Set_Header_Developer.Text" xml:space="preserve">
+    <value>开发者选项</value>
+  </data>
+  <data name="Set_DemoTasks.Text" xml:space="preserve">
+    <value>启用演示下载任务</value>
+  </data>
+  <data name="Set_DemoTasksDesc.Text" xml:space="preserve">
+    <value>在"正在下载"和"已完成"页面显示几个演示任务，便于检查界面。演示任务可以选中，但任何操作都不会生效。</value>
+  </data>
+  <data name="Settings_AppTitle" xml:space="preserve">
+    <value>关于 Kunai</value>
+  </data>
+  <data name="Set_Header_Notifications.Text" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="Set_CompletedNotification.Text" xml:space="preserve">
+    <value>下载完成通知</value>
+  </data>
+  <data name="Set_CompletedNotificationDesc.Text" xml:space="preserve">
+    <value>任务下载完成/失败时显示 Windows 通知。</value>
+  </data>
+  <data name="Set_AggregateNotification.Text" xml:space="preserve">
+    <value>聚合通知</value>
+  </data>
+  <data name="Set_AggregateNotificationDesc.Text" xml:space="preserve">
+    <value>多个任务一起下载时，只等全部结束后提示一条汇总通知。</value>
+  </data>
+  <data name="Notification_FailedTitle" xml:space="preserve">
+    <value>下载失败</value>
+  </data>
+  <data name="Notification_FailedBody" xml:space="preserve">
+    <value>{0} 下载失败。</value>
+  </data>
+  <data name="Notification_AggregateAllSucceeded" xml:space="preserve">
+    <value>{0} 个任务成功。</value>
+  </data>
+  <data name="Notification_AggregateAllFailed" xml:space="preserve">
+    <value>{0} 个任务失败。</value>
+  </data>
+  <data name="Notification_AggregateMixed" xml:space="preserve">
+    <value>{0} 个任务成功，{1} 个任务失败。</value>
+  </data>
+  <data name="Toggle_Notification.OnContent" xml:space="preserve">
+    <value>开</value>
+  </data>
+  <data name="Toggle_Notification.OffContent" xml:space="preserve">
+    <value>关</value>
+  </data>
+  <data name="Toggle_On" xml:space="preserve">
+    <value>开</value>
+  </data>
+  <data name="Toggle_Off" xml:space="preserve">
+    <value>关</value>
+  </data>
+  <data name="Notification_CompletedTitle" xml:space="preserve">
+    <value>下载完成</value>
+  </data>
+  <data name="Notification_AggregateTitle" xml:space="preserve">
+    <value>下载任务已结束</value>
+  </data>
+  <data name="Notification_CompletedBody" xml:space="preserve">
+    <value>{0} 已下载完成。</value>
+  </data>
+  <data name="Set_Threads.Text" xml:space="preserve">
+    <value>线程数</value>
+  </data>
+  <data name="Set_ThreadsDesc.Text" xml:space="preserve">
+    <value>每个任务使用的并发分段数。</value>
+  </data>
+  <data name="Set_SpeedLimit.Text" xml:space="preserve">
+    <value>速度限制</value>
+  </data>
+  <data name="Set_SpeedLimitDesc.Text" xml:space="preserve">
+    <value>限制所有任务合计的传输速率。</value>
+  </data>
+  <data name="Set_UserAgent.Text" xml:space="preserve">
+    <value>User-Agent</value>
+  </data>
+  <data name="Set_UserAgentDesc.Text" xml:space="preserve">
+    <value>随每个请求发送。留空则使用 Kunai 的默认值。</value>
+  </data>
+  <data name="Set_TempPath.Text" xml:space="preserve">
+    <value>临时路径</value>
+  </data>
+  <data name="Set_DownloadPath.Text" xml:space="preserve">
+    <value>下载路径</value>
+  </data>
+  <data name="Set_DownloadPathDesc.Text" xml:space="preserve">
+    <value>保存下载文件的文件夹。留空则使用系统的"下载"文件夹。</value>
+  </data>
+  <data name="Set_BrowseDownloadPath.Content" xml:space="preserve">
+    <value>浏览…</value>
+  </data>
+  <data name="Set_TempPathDesc.Text" xml:space="preserve">
+    <value>分段下载时的临时文件存放位置。留空则使用默认位置。</value>
+  </data>
+  <data name="Set_TempPathBox.PlaceholderText" xml:space="preserve">
+    <value>%LOCALAPPDATA%\Kunai\Temp</value>
+  </data>
+  <data name="Set_Browse.Content" xml:space="preserve">
+    <value>浏览…</value>
+  </data>
+  <data name="Set_UseLastModified.Text" xml:space="preserve">
+    <value>尝试从服务器获取最后修改时间</value>
+  </data>
+  <data name="Set_UseLastModifiedDesc.Text" xml:space="preserve">
+    <value>下载完成后，将文件时间设为服务器报告的时间，而不是下载时间。</value>
+  </data>
+  <data name="Set_Proxy.Text" xml:space="preserve">
+    <value>代理</value>
+  </data>
+  <data name="Set_ProxyDesc.Text" xml:space="preserve">
+    <value>选择 Kunai 访问网络的方式。</value>
+  </data>
+  <data name="Set_ProxyAddress.Text" xml:space="preserve">
+    <value>代理地址</value>
+  </data>
+  <data name="Set_ProxyAddressBox.PlaceholderText" xml:space="preserve">
+    <value>http://127.0.0.1:7890</value>
+  </data>
+  <data name="Set_ResetTitle.Text" xml:space="preserve">
+    <value>重置设置</value>
+  </data>
+  <data name="Set_ResetDesc.Text" xml:space="preserve">
+    <value>将线程数、临时路径和代理恢复为默认值。</value>
+  </data>
+  <data name="Set_ResetButton.Content" xml:space="preserve">
+    <value>重置</value>
+  </data>
+
+  <data name="Proxy_Mode_None" xml:space="preserve">
+    <value>不使用代理</value>
+  </data>
+  <data name="Proxy_Mode_System" xml:space="preserve">
+    <value>使用系统代理</value>
+  </data>
+  <data name="Proxy_Mode_Custom" xml:space="preserve">
+    <value>自定义 HTTP 代理</value>
+  </data>
+  <data name="SpeedLimit_Unlimited" xml:space="preserve">
+    <value>不限速</value>
+  </data>
+
+  <data name="Mission_Status_Queued" xml:space="preserve">
+    <value>排队中</value>
+  </data>
+  <data name="Mission_Status_Waiting" xml:space="preserve">
+    <value>等待中</value>
+  </data>
+  <data name="Mission_Status_Paused" xml:space="preserve">
+    <value>已暂停</value>
+  </data>
+  <data name="Mission_Status_Completed" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="Mission_Status_Failed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Mission_Status_Done" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="Mission_Segments" xml:space="preserve">
+    <value>{0} 个分段</value>
+  </data>
+  <data name="Mission_Resumable" xml:space="preserve">
+    <value>支持断点续传</value>
+  </data>
+  <data name="Mission_NotResumable" xml:space="preserve">
+    <value>不支持断点续传</value>
+  </data>
+  <data name="Mission_Speed" xml:space="preserve">
+    <value>{0}/秒</value>
+  </data>
+
+  <data name="Downloading_Summary_One" xml:space="preserve">
+    <value>1 个任务</value>
+  </data>
+  <data name="Downloading_Summary_Many" xml:space="preserve">
+    <value>{0} 个任务</value>
+  </data>
+  <data name="Finished_Summary_One" xml:space="preserve">
+    <value>已完成 1 个任务</value>
+  </data>
+  <data name="Finished_Summary_Many" xml:space="preserve">
+    <value>已完成 {0} 个任务</value>
+  </data>
+  <data name="Settings_AppDescription" xml:space="preserve">
+    <value>简单易用的下载管理器，基于 WinUI 3.</value>
+  </data>
+
+  <data name="Status_NewNotWired" xml:space="preserve">
+    <value>新建任务的功能还没有接入下载引擎。</value>
+  </data>
+  <data name="NewDialog_Title" xml:space="preserve">
+    <value>新建下载</value>
+  </data>
+  <data name="NewDialog_Hint" xml:space="preserve">
+    <value>每行一个下载链接，每一行都会建立一个独立的任务。</value>
+  </data>
+  <data name="NewDialog_Placeholder" xml:space="preserve">
+    <value>https://example.com/file.zip
+https://example.com/another-file.iso</value>
+  </data>
+  <data name="NewDialog_Start" xml:space="preserve">
+    <value>开始下载</value>
+  </data>
+  <data name="NewDialog_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="ClosePrompt_Title" xml:space="preserve">
+    <value>仍有任务正在下载</value>
+  </data>
+  <data name="ClosePrompt_Body" xml:space="preserve">
+    <value>有 {0} 个任务正在下载。关闭应用会暂停支持续传的任务，并把不支持续传的任务标记为失败。</value>
+  </data>
+  <data name="ClosePrompt_Confirm" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Status_ClosedWhileDownloading" xml:space="preserve">
+    <value>应用关闭时中断，且无法续传。</value>
+  </data>
+  <data name="Status_QueuedCount" xml:space="preserve">
+    <value>已创建 {0} 个下载任务。</value>
+  </data>
+  <data name="Status_NoValidUrls" xml:space="preserve">
+    <value>没有找到可用的下载链接。</value>
+  </data>
+  <data name="Status_StartNotWired" xml:space="preserve">
+    <value>开始"{0}"的功能还没有接入下载引擎。</value>
+  </data>
+  <data name="Status_Paused" xml:space="preserve">
+    <value>已暂停"{0}"。</value>
+  </data>
+  <data name="Status_Resumed" xml:space="preserve">
+    <value>正在继续"{0}"。</value>
+  </data>
+  <data name="Status_Deleted" xml:space="preserve">
+    <value>已删除"{0}"。</value>
+  </data>
+  <data name="Menu_Start" xml:space="preserve">
+    <value>开始任务</value>
+  </data>
+  <data name="Menu_Pause" xml:space="preserve">
+    <value>暂停任务</value>
+  </data>
+  <data name="Menu_DeleteMission" xml:space="preserve">
+    <value>删除任务</value>
+  </data>
+  <data name="Menu_Open" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Menu_OpenFolder" xml:space="preserve">
+    <value>打开文件夹</value>
+  </data>
+  <data name="DeletePrompt_Title" xml:space="preserve">
+    <value>删除任务</value>
+  </data>
+  <data name="DeletePrompt_Body" xml:space="preserve">
+    <value>确定要从列表中删除"{0}"吗？</value>
+  </data>
+  <data name="DeletePrompt_DeleteFile" xml:space="preserve">
+    <value>同时删除已下载的文件</value>
+  </data>
+  <data name="DeletePrompt_Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Status_OpenFailed" xml:space="preserve">
+    <value>"{0}"的文件已经不在磁盘上了。</value>
+  </data>
+  <data name="Status_PauseNotWired" xml:space="preserve">
+    <value>暂停"{0}"的功能还没有接入下载引擎。</value>
+  </data>
+  <data name="Status_DeleteNotWired" xml:space="preserve">
+    <value>删除"{0}"的功能还没有接入下载引擎。</value>
+  </data>
+  <data name="Status_OpenNotWired" xml:space="preserve">
+    <value>打开"{0}"的功能还没有接入下载引擎。</value>
+  </data>
+  <data name="Status_RevealNotWired" xml:space="preserve">
+    <value>定位"{0}"的功能还没有接入下载引擎。</value>
+  </data>
+  <data name="Status_PickFolderNotWired" xml:space="preserve">
+    <value>选择文件夹的功能还没有接入。</value>
+  </data>
+  <data name="Status_ResetDone" xml:space="preserve">
+    <value>设置已恢复为默认值。</value>
+  </data>
+</root>

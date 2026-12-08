@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Kunai (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Kunai (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

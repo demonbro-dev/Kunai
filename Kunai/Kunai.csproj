@@ -1,0 +1,138 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <Version>1.0.0</Version>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Kunai</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
+    <PublishProfile Condition="Exists('Properties\PublishProfiles\win-$(Platform).pubxml')">win-$(Platform).pubxml</PublishProfile>
+    <UseWinUI>true</UseWinUI>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Reproducible restores: packages.lock.json is committed and verified. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <!--
+    图标资产由 design/build-icons.ps1 从 design/kunai-icon.svg 生成（84 个 PNG + AppIcon.ico）。
+    这里用通配符而不是逐条列举：漏一条就会悄悄不进包，改图重跑脚本后也不用再改本文件。
+  -->
+  <!--
+    Package.appxmanifest needs a literal four-part version — MakeAppx validates it against the
+    schema and rejects MSBuild properties there, so `Version="$(Version)"` cannot work. The value
+    therefore has to be maintained twice; this target fails the build when the two drift apart,
+    which is the failure mode that actually happens.
+  -->
+  <Target Name="VerifyPackageVersion" BeforeTargets="Build">
+    <XmlPeek
+      XmlInputPath="Package.appxmanifest"
+      Query="/f:Package/f:Identity/@Version"
+      Namespaces="&lt;Namespace Prefix=&quot;f&quot; Uri=&quot;http://schemas.microsoft.com/appx/manifest/foundation/windows10&quot; /&gt;">
+      <Output TaskParameter="Result" PropertyName="_ManifestVersion" />
+    </XmlPeek>
+    <Error
+      Condition="'$(_ManifestVersion)' != '$(Version).0'"
+      Text="Version mismatch: Kunai.csproj has &lt;Version&gt;$(Version)&lt;/Version&gt; (package version $(Version).0) but Package.appxmanifest has Identity Version=&quot;$(_ManifestVersion)&quot;. Update the manifest to $(Version).0." />
+  </Target>
+
+  <ItemGroup>
+    <Content Include="Assets\**\*.png" />
+    <Content Include="Assets\AppIcon.ico" />
+    <None Remove="Assets\**\*.png" />
+    <None Remove="Assets\AppIcon.ico" />
+  </ItemGroup>
+
+  <!--
+    Ship the third-party notices with the package: the licence text asks for the notices to
+    accompany every copy, and the app itself only shows a summary in the settings dialog.
+  -->
+  <ItemGroup>
+    <Content Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!--
+    Strings\**\*.resw is picked up automatically by the SDK's default PRI items
+    (EnableDefaultPriItems), so declaring PRIResource here would be a duplicate.
+  -->
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <!--
+    Strings\**\*.resw is picked up automatically by the default PRI items
+    (EnableDefaultPriItems), so no explicit PRIResource entry is needed here.
+  -->
+
+  <!--
+    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
+    Tools extension to be activated for this project even if the Windows App SDK Nuget
+    package has not yet been restored.
+  -->
+  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <ProjectCapability Include="Msix" />
+  </ItemGroup>
+
+  <!--
+    Microsoft.Windows.SDK.BuildTools.WinApp adds first-class support for
+    `dotnet run` on packaged WinUI apps: it hooks the .NET CLI Run target to
+    register a debug identity via the winapp CLI and launch the app with
+    package identity (AUMID).
+    Set <EnableWinAppRunSupport>false</EnableWinAppRunSupport> in a
+    <PropertyGroup> above to opt out.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <!-- Component packages instead of the Microsoft.WindowsAppSDK metapackage:
+         avoids dragging in the AI / ML (onnxruntime + DirectML), Search and Widgets
+         components, which a plain XAML desktop app never uses. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Base" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.8.0" />
+    <PackageReference Include="WinUIEx" Version="2.9.3" />
+  </ItemGroup>
+
+  <!--
+    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
+    Explorer "Package and Publish" context menu entry to be enabled for this project even if
+    the Windows App SDK Nuget package has not yet been restored.
+  -->
+  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+  </PropertyGroup>
+
+  <!-- Publish Properties -->
+  <PropertyGroup>
+    <!--
+      Produce a single self-contained .msix. By default the packager splits non-default
+      resource qualifiers into separate resource packages (Kunai_*_scale-100.msix etc.), which
+      leaves the main package holding only scale-200 art and the EN-US strings. Deploying just
+      the main package then shows English UI and a blurry logo on non-200% displays.
+    -->
+    <AppxBundle>Never</AppxBundle>
+    <AppxBundleAutoResourcePackageQualifiers></AppxBundleAutoResourcePackageQualifiers>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
+    <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
+    <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
+    <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,166 @@
+using Kunai.Localization;
+using Kunai.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.Storage.Pickers;
+using Windows.System;
+
+namespace Kunai.Views
+{
+    /// <summary>
+    /// Settings, grouped the way the design sketch lays them out: threads, speed limit,
+    /// user agent, temp path, proxy, notifications, and a More block. Every control writes
+    /// straight through to the view model.
+    /// </summary>
+    public sealed partial class SettingsPage : Page
+    {
+        public SettingsViewModel ViewModel { get; }
+
+        public SettingsPage()
+        {
+            ViewModel = App.Services.GetRequiredService<SettingsViewModel>();
+            InitializeComponent();
+
+            // Bindings write their initial values during InitializeComponent; only after the page
+            // is up should a change be treated as user input.
+            Loaded += (_, _) => ViewModel.MarkUiReady();
+        }
+
+        /// <summary>Folder picker for the download path.</summary>
+        private async void OnBrowseDownloadPathClick(object sender, RoutedEventArgs e) =>
+            await PickFolderAsync(path => ViewModel.DownloadPath = path);
+
+        /// <summary>Folder picker for the temporary path.</summary>
+        private async void OnBrowseTempPathClick(object sender, RoutedEventArgs e) =>
+            await PickFolderAsync(path => ViewModel.TempPath = path);
+
+        /// <summary>
+        /// Shared picker body. <c>CreateFolderPicker</c> associates the picker with the window for
+        /// us; the file type filter is a legacy requirement of the picker even though a folder
+        /// picker ignores it.
+        /// </summary>
+        private async Task PickFolderAsync(Action<string> apply)
+        {
+            try
+            {
+                var picker = WinUIEx.WindowExtensions.CreateFolderPicker(App.Window);
+                picker.SuggestedStartLocation = PickerLocationId.ComputerFolder;
+                picker.FileTypeFilter.Add("*");
+
+                var folder = await picker.PickSingleFolderAsync();
+                if (folder is null)
+                {
+                    return;
+                }
+
+                apply(folder.Path);
+            }
+            catch (Exception ex)
+            {
+                App.Services
+                    .GetRequiredService<ILogger<SettingsPage>>()
+                    .LogError(ex, "Failed to pick a folder.");
+            }
+        }
+        /// <summary>
+        /// A combo box changes its selection on a bare wheel scroll, so hovering one while
+        /// reading the page can silently change a setting. The event is swallowed here and
+        /// forwarded to the page scroller, so the wheel still scrolls instead of doing nothing.
+        /// </summary>
+        private void OnComboBoxPointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        {
+            e.Handled = true;
+
+            if (sender is not DependencyObject element)
+            {
+                return;
+            }
+
+            var scroller = FindAncestor<ScrollViewer>(element);
+            if (scroller is null)
+            {
+                return;
+            }
+
+            // One wheel notch is 120 units; ~60 DIP per notch matches the default page scroll.
+            var delta = e.GetCurrentPoint(null).Properties.MouseWheelDelta;
+            var target = Math.Max(0, scroller.VerticalOffset - (delta / 2.0));
+            scroller.ChangeView(null, target, null, disableAnimation: true);
+        }
+
+        private static T? FindAncestor<T>(DependencyObject start)
+            where T : DependencyObject
+        {
+            var current = VisualTreeHelper.GetParent(start);
+
+            while (current is not null)
+            {
+                if (current is T match)
+                {
+                    return match;
+                }
+
+                current = VisualTreeHelper.GetParent(current);
+            }
+
+            return null;
+        }
+
+        /// <summary>Opens the project's source repository in the default browser.</summary>
+        private async void OnViewSourceClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await Launcher.LaunchUriAsync(new Uri("https://github.com"));
+            }
+            catch (Exception ex)
+            {
+                App.Services
+                    .GetRequiredService<ILogger<SettingsPage>>()
+                    .LogError(ex, "Failed to open the source repository.");
+            }
+        }
+
+        /// <summary>Shows the licence text in a scrollable read-only dialog.</summary>
+        private async void OnViewLicenseClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var body = new TextBlock
+                {
+                    Text = Loc.Get("License_Mit"),
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                    FontFamily = new FontFamily("Consolas"),
+                };
+
+                var content = new ScrollViewer
+                {
+                    MaxHeight = 420,
+                    Content = body,
+                };
+
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = Loc.Get("License_Title"),
+                    Content = content,
+                    CloseButtonText = Loc.Get("License_Close"),
+                    DefaultButton = ContentDialogButton.Close,
+                };
+
+                await dialog.ShowAsync();
+            }
+            catch (Exception ex)
+            {
+                App.Services
+                    .GetRequiredService<ILogger<SettingsPage>>()
+                    .LogError(ex, "Failed to show the licence dialog.");
+            }
+        }
+    }
+}

@@ -1,0 +1,422 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Kunai.Infrastructure;
+using Kunai.Localization;
+using Kunai.Models;
+using Kunai.Services;
+using Microsoft.Extensions.Logging;
+
+namespace Kunai.ViewModels
+{
+    /// <summary>
+    /// Backs the Settings page: threads, speed limit, user agent, temporary path, proxy, and
+    /// the About block. Every edit is mirrored into <see cref="ISettingsService"/> on the spot
+    /// (the design has no Save button); the service persists to LocalState\settings.json.
+    /// </summary>
+    public partial class SettingsViewModel : ObservableObject
+    {
+        /// <summary>Allowed thread counts, in combo box order.</summary>
+        private static readonly int[] ThreadOptionValues = [1, 2, 4, 8, 12, 16, 24, 32];
+
+        /// <summary>Speed cap candidates in bytes per second; 0 renders as "Unlimited".</summary>
+        private static readonly long[] SpeedLimitByteValues =
+        [
+            0,
+            256 * 1024,
+            512 * 1024,
+            1024 * 1024,
+            2 * 1024 * 1024,
+            5 * 1024 * 1024,
+            10 * 1024 * 1024,
+            25 * 1024 * 1024,
+        ];
+
+        /// <summary>Position of the default thread count inside <see cref="ThreadOptionValues"/>.</summary>
+        private static readonly int DefaultThreadIndex =
+            Array.IndexOf(ThreadOptionValues, AppSettings.DefaultThreadCount);
+
+        private readonly ISettingsService _settings;
+        private readonly IDownloadService _downloads;
+        private readonly ILogger<SettingsViewModel> _logger;
+
+        /// <summary>Suppresses persistence while the initial values are being applied.</summary>
+        private bool _isInitializing = true;
+
+        /// <summary>
+        /// Set once the page has loaded. Two-way bindings write their initial values back into
+        /// the view model while XAML initialises, which would otherwise fire user-facing notices
+        /// (such as "restart to apply the language") before the user touched anything.
+        /// </summary>
+        private bool _uiReady;
+
+        public void MarkUiReady() => _uiReady = true;
+
+        /// <summary>Position in <see cref="ThreadOptions"/>, not the thread count itself.</summary>
+        [ObservableProperty]
+        public partial int ThreadCountIndex { get; set; }
+
+        /// <summary>Position in <see cref="SpeedLimitOptions"/>.</summary>
+        [ObservableProperty]
+        public partial int SpeedLimitIndex { get; set; }
+
+        [ObservableProperty]
+        public partial string UserAgent { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial string TempPath { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Bridge between the radio group's SelectedIndex and <see cref="ProxyMode"/>:
+        /// 0 = None, 1 = System, 2 = Custom.
+        /// </summary>
+        [ObservableProperty]
+        public partial int ProxyModeIndex { get; set; }
+
+        [ObservableProperty]
+        public partial string ProxyAddress { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial bool NotifyOnDownloadCompleted { get; set; }
+
+        [ObservableProperty]
+        public partial bool AggregateNotifications { get; set; }
+
+        [ObservableProperty]
+        public partial int LanguageIndex { get; set; }
+
+        [ObservableProperty]
+        public partial int ThemeIndex { get; set; }
+
+        [ObservableProperty]
+        public partial bool UseServerLastModified { get; set; }
+
+        [ObservableProperty]
+        public partial bool ShowDemoTasks { get; set; }
+
+        [ObservableProperty]
+        public partial bool AutoPasteClipboard { get; set; }
+
+        [ObservableProperty]
+        public partial string DownloadPath { get; set; } = string.Empty;
+
+        /// <summary>Placeholder for the download path field: what applies when it is empty.</summary>
+        public string DefaultDownloadPathHint => AppPaths.DownloadsFolder;
+
+        /// <summary>
+        /// Index 0 follows the system. The language names stay in their own language on purpose:
+        /// a user who cannot read the current UI language still needs to find their own.
+        /// </summary>
+        public string[] LanguageOptions { get; } =
+            [Loc.Get("Lang_System"), "English", "简体中文"];
+
+        public string[] ThemeOptions { get; } =
+            [Loc.Get("Theme_System"), Loc.Get("Theme_Light"), Loc.Get("Theme_Dark")];
+
+        /// <summary>Aggregation is meaningless when notifications themselves are off.</summary>
+        public bool CanAggregateNotifications => NotifyOnDownloadCompleted;
+
+        [ObservableProperty]
+        public partial string StatusMessage { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial bool IsStatusVisible { get; set; }
+
+        public SettingsViewModel(
+            ISettingsService settings,
+            IDownloadService downloads,
+            ILogger<SettingsViewModel> logger)
+        {
+            _settings = settings;
+            _downloads = downloads;
+            _logger = logger;
+
+            var current = settings.Current;
+
+            ThreadCountIndex = IndexOfThreadCount(current.ThreadCount);
+            SpeedLimitIndex = IndexOfSpeedLimit(current.SpeedLimitBytesPerSecond);
+            UserAgent = current.UserAgent;
+            TempPath = current.TempPath;
+            ProxyModeIndex = (int)current.ProxyMode;
+            ProxyAddress = current.ProxyAddress;
+            NotifyOnDownloadCompleted = current.NotifyOnDownloadCompleted;
+            AggregateNotifications = current.AggregateNotifications;
+            LanguageIndex = current.AppLanguage switch
+            {
+                "en-US" => 1,
+                "zh-CN" => 2,
+                _ => 0,
+            };
+            ThemeIndex = (int)current.AppTheme;
+            UseServerLastModified = current.UseServerLastModified;
+            ShowDemoTasks = current.ShowDemoTasks;
+            AutoPasteClipboard = current.AutoPasteClipboard;
+            DownloadPath = current.DownloadPath;
+
+            _isInitializing = false;
+
+            _logger.LogInformation(
+                "SettingsViewModel created (threads: {Threads}, speedLimit: {SpeedLimit} B/s, "
+                + "language: '{Language}' index {LangIndex}, theme: {Theme} index {ThemeIndex}).",
+                ThreadCount,
+                SpeedLimitBytesPerSecond,
+                current.AppLanguage,
+                LanguageIndex,
+                current.AppTheme,
+                ThemeIndex);
+        }
+
+        public IReadOnlyList<int> ThreadOptions => ThreadOptionValues;
+
+        /// <summary>Localized speed limit choices; the bytes stay language-neutral.</summary>
+        public SpeedLimitOption[] SpeedLimitOptions { get; } =
+        [
+            new(SpeedLimitByteValues[0], Loc.Get("SpeedLimit_Unlimited")),
+            new(SpeedLimitByteValues[1], "256 KB/s"),
+            new(SpeedLimitByteValues[2], "512 KB/s"),
+            new(SpeedLimitByteValues[3], "1 MB/s"),
+            new(SpeedLimitByteValues[4], "2 MB/s"),
+            new(SpeedLimitByteValues[5], "5 MB/s"),
+            new(SpeedLimitByteValues[6], "10 MB/s"),
+            new(SpeedLimitByteValues[7], "25 MB/s"),
+        ];
+
+        /// <summary>Order must match the <see cref="ProxyMode"/> numbering.</summary>
+        public string[] ProxyModeOptions { get; } =
+        [
+            Loc.Get("Proxy_Mode_None"),
+            Loc.Get("Proxy_Mode_System"),
+            Loc.Get("Proxy_Mode_Custom"),
+        ];
+
+        /// <summary>Resolved thread count; falls back to the default while the picker is unset.</summary>
+        public int ThreadCount => IsValidThreadIndex(ThreadCountIndex)
+            ? ThreadOptionValues[ThreadCountIndex]
+            : ThreadOptionValues[DefaultThreadIndex];
+
+        /// <summary>Resolved cap in bytes per second; 0 (unlimited) while the picker is unset.</summary>
+        public long SpeedLimitBytesPerSecond => IsValidSpeedIndex(SpeedLimitIndex)
+            ? SpeedLimitByteValues[SpeedLimitIndex]
+            : 0L;
+
+        public string AppName => Loc.Get("Settings_AppTitle");
+
+        public string AppVersion
+        {
+            get
+            {
+                var version = typeof(SettingsViewModel).Assembly.GetName().Version;
+                return version is null ? "1.0.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+            }
+        }
+
+        public string AppDescription => Loc.Get("Settings_AppDescription");
+
+        /// <summary>The address field is only meaningful for a custom proxy.</summary>
+        public bool IsCustomProxy => ProxyModeIndex == (int)ProxyMode.Custom;
+
+        /// <summary>
+        /// Localized state word rendered to the left of the notification switch: WinUI puts
+        /// OnContent/OffContent after the switch, which reads backwards in Chinese.
+        /// </summary>
+        public string NotificationToggleText =>
+            NotifyOnDownloadCompleted ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
+        /// <summary>Same state word for the aggregation switch.</summary>
+        public string AggregateToggleText =>
+            AggregateNotifications ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
+        public string UseLastModifiedToggleText =>
+            UseServerLastModified ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
+        public string DemoToggleText =>
+            ShowDemoTasks ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
+        public string AutoPasteToggleText =>
+            AutoPasteClipboard ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
+        /// <summary>
+        /// Shown as the User-Agent placeholder: an empty field means "use this value".
+        /// </summary>
+        public string DefaultUserAgentHint => AppSettings.DefaultUserAgent;
+
+        [RelayCommand]
+        private void ResetToDefaults()
+        {
+            _isInitializing = true;
+
+            ThreadCountIndex = DefaultThreadIndex;
+            SpeedLimitIndex = 0;
+            UserAgent = string.Empty;
+            TempPath = string.Empty;
+            ProxyModeIndex = (int)ProxyMode.None;
+            ProxyAddress = string.Empty;
+            NotifyOnDownloadCompleted = true;
+            AggregateNotifications = false;
+            LanguageIndex = 0;
+            ThemeIndex = 0;
+            UseServerLastModified = true;
+            ShowDemoTasks = false;
+            AutoPasteClipboard = true;
+            DownloadPath = string.Empty;
+
+            _isInitializing = false;
+
+            Persist();
+            ShowStatus(Loc.Get("Status_ResetDone"));
+        }
+
+        partial void OnThreadCountIndexChanged(int value)
+        {
+            OnPropertyChanged(nameof(ThreadCount));
+            Persist();
+        }
+
+        partial void OnSpeedLimitIndexChanged(int value)
+        {
+            OnPropertyChanged(nameof(SpeedLimitBytesPerSecond));
+            Persist();
+        }
+
+        partial void OnUserAgentChanged(string value) => Persist();
+
+        partial void OnTempPathChanged(string value) => Persist();
+
+        partial void OnProxyModeIndexChanged(int value)
+        {
+            OnPropertyChanged(nameof(IsCustomProxy));
+            Persist();
+        }
+
+        partial void OnProxyAddressChanged(string value) => Persist();
+
+        partial void OnNotifyOnDownloadCompletedChanged(bool value)
+        {
+            // Turning notifications off must also clear aggregation, not merely disable its
+            // switch: a remembered "on" would silently reactivate the moment notifications are
+            // switched back on, which is not what the user asked for.
+            if (!value)
+            {
+                AggregateNotifications = false;
+            }
+
+            OnPropertyChanged(nameof(NotificationToggleText));
+            OnPropertyChanged(nameof(CanAggregateNotifications));
+            Persist();
+        }
+
+        partial void OnUseServerLastModifiedChanged(bool value)
+        {
+            OnPropertyChanged(nameof(UseLastModifiedToggleText));
+            Persist();
+        }
+
+        partial void OnShowDemoTasksChanged(bool value)
+        {
+            OnPropertyChanged(nameof(DemoToggleText));
+
+            // Applied live: the rows appear or disappear while the settings page stays open.
+            _downloads.SetDemoTasks(value);
+
+            Persist();
+        }
+
+        partial void OnAutoPasteClipboardChanged(bool value)
+        {
+            OnPropertyChanged(nameof(AutoPasteToggleText));
+            Persist();
+        }
+
+        partial void OnDownloadPathChanged(string value) => Persist();
+
+        partial void OnAggregateNotificationsChanged(bool value)
+        {
+            OnPropertyChanged(nameof(AggregateToggleText));
+            Persist();
+        }
+
+        partial void OnLanguageIndexChanged(int value)
+        {
+            // Stored immediately so the next launch picks it up; the current process keeps the
+            // language it started with because XAML resource lookup is resolved once.
+            Persist();
+
+            if (!_uiReady)
+            {
+                return;
+            }
+
+            ShowStatus(Loc.Get("Status_LanguageRestart"));
+        }
+
+        partial void OnThemeIndexChanged(int value)
+        {
+            App.ApplyTheme((AppTheme)value);
+            Persist();
+        }
+
+        private static bool IsValidThreadIndex(int index) => index >= 0 && index < ThreadOptionValues.Length;
+
+        private static bool IsValidSpeedIndex(int index) => index >= 0 && index < SpeedLimitByteValues.Length;
+
+        private static int IndexOfThreadCount(int threadCount)
+        {
+            var index = Array.IndexOf(ThreadOptionValues, threadCount);
+            return index >= 0 ? index : DefaultThreadIndex;
+        }
+
+        private static int IndexOfSpeedLimit(long bytesPerSecond)
+        {
+            for (var i = 0; i < SpeedLimitByteValues.Length; i++)
+            {
+                if (SpeedLimitByteValues[i] == bytesPerSecond)
+                {
+                    return i;
+                }
+            }
+
+            // An unknown persisted cap falls back to "Unlimited" rather than guessing.
+            return 0;
+        }
+
+        private void Persist()
+        {
+            if (_isInitializing
+                || ProxyModeIndex is < 0 or > (int)ProxyMode.Custom
+                || !IsValidThreadIndex(ThreadCountIndex)
+                || !IsValidSpeedIndex(SpeedLimitIndex))
+            {
+                return;
+            }
+
+            var current = _settings.Current;
+            current.ThreadCount = ThreadCount;
+            current.SpeedLimitBytesPerSecond = SpeedLimitBytesPerSecond;
+            current.UserAgent = UserAgent;
+            current.TempPath = TempPath;
+            current.ProxyMode = (ProxyMode)ProxyModeIndex;
+            current.ProxyAddress = ProxyAddress;
+            current.NotifyOnDownloadCompleted = NotifyOnDownloadCompleted;
+            current.AggregateNotifications = AggregateNotifications;
+            current.AppLanguage = LanguageIndex switch
+            {
+                1 => "en-US",
+                2 => "zh-CN",
+                _ => string.Empty,
+            };
+            current.AppTheme = (AppTheme)ThemeIndex;
+            current.UseServerLastModified = UseServerLastModified;
+            current.ShowDemoTasks = ShowDemoTasks;
+            current.AutoPasteClipboard = AutoPasteClipboard;
+            current.DownloadPath = DownloadPath;
+
+            // TODO(persistence): await and surface failures once the store can actually fail.
+            _ = _settings.SaveAsync();
+        }
+
+        private void ShowStatus(string message)
+        {
+            StatusMessage = message;
+            IsStatusVisible = true;
+        }
+    }
+}

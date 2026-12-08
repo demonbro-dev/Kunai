@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Nav_Downloading.Content" xml:space="preserve">
+    <value>Downloading</value>
+  </data>
+  <data name="Nav_Finished.Content" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="Nav_Settings.Content" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+
+  <data name="Dl_New.Text" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Dl_Delete.Text" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Dl_Start.Text" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Dl_Pause.Text" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Dl_Empty_Title.Text" xml:space="preserve">
+    <value>Nothing downloading</value>
+  </data>
+  <data name="Dl_Empty_Body.Text" xml:space="preserve">
+    <value>Press New to queue a task. Active, paused, and queued tasks show up here.</value>
+  </data>
+
+  <data name="Fin_Open.Text" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Fin_Reveal.Text" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="Fin_Delete.Text" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Fin_Empty_Title.Text" xml:space="preserve">
+    <value>Nothing finished yet</value>
+  </data>
+  <data name="Fin_Empty_Body.Text" xml:space="preserve">
+    <value>Completed tasks land here so you can reopen them or clear the history.</value>
+  </data>
+
+  <data name="Set_Header_Interface.Text" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="Set_Language.Text" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Set_LanguageDesc.Text" xml:space="preserve">
+    <value>Change the display language. Takes effect after a restart.</value>
+  </data>
+  <data name="Set_Theme.Text" xml:space="preserve">
+    <value>Colour mode</value>
+  </data>
+  <data name="Set_ThemeDesc.Text" xml:space="preserve">
+    <value>Choose whether the app uses a light or dark appearance.</value>
+  </data>
+  <data name="Set_AutoPaste.Text" xml:space="preserve">
+    <value>Paste a link from the clipboard when creating a task</value>
+  </data>
+  <data name="Set_AutoPasteDesc.Text" xml:space="preserve">
+    <value>When the new-task dialog opens, fill it with a link found on the clipboard.</value>
+  </data>
+  <data name="Lang_System" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Status_LanguageRestart" xml:space="preserve">
+    <value>Language changed. Restart Kunai to apply it.</value>
+  </data>
+  <data name="Set_Header_Downloading.Text" xml:space="preserve">
+    <value>Downloading</value>
+  </data>
+  <data name="Set_Header_Network.Text" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="Set_Header_About.Text" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Set_ViewSource.Content" xml:space="preserve">
+    <value>View source</value>
+  </data>
+  <data name="Set_ViewLicense.Content" xml:space="preserve">
+    <value>Open source licences</value>
+  </data>
+  <data name="License_Title" xml:space="preserve">
+    <value>Open source licences</value>
+  </data>
+  <data name="License_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="License_Mit" xml:space="preserve">
+    <value>Kunai
+Copyright (c) 2026 Skarledd
+
+Windows App SDK / WinUI 3
+Copyright (c) Microsoft Corporation
+
+CommunityToolkit.Mvvm
+Copyright (c) .NET Foundation and Contributors
+
+WinUIEx
+Copyright (c) 2021 Morten Nielsen
+
+The MIT License below applies to each project listed above.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</value>
+  </data>
+  <data name="Set_Header_Developer.Text" xml:space="preserve">
+    <value>Developer options</value>
+  </data>
+  <data name="Set_DemoTasks.Text" xml:space="preserve">
+    <value>Enable demo download tasks</value>
+  </data>
+  <data name="Set_DemoTasksDesc.Text" xml:space="preserve">
+    <value>Show a few placeholder tasks on the Downloading and Finished pages for layout checks. They can be selected, but no action has any effect.</value>
+  </data>
+  <data name="Settings_AppTitle" xml:space="preserve">
+    <value>About Kunai</value>
+  </data>
+  <data name="Set_Header_Notifications.Text" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Set_CompletedNotification.Text" xml:space="preserve">
+    <value>Download completed notification</value>
+  </data>
+  <data name="Set_CompletedNotificationDesc.Text" xml:space="preserve">
+    <value>Show a Windows notification when a task finishes, successfully or not.</value>
+  </data>
+  <data name="Set_AggregateNotification.Text" xml:space="preserve">
+    <value>Aggregate notifications</value>
+  </data>
+  <data name="Set_AggregateNotificationDesc.Text" xml:space="preserve">
+    <value>When several tasks run together, report them once after all of them have finished.</value>
+  </data>
+  <data name="Notification_FailedTitle" xml:space="preserve">
+    <value>Download failed</value>
+  </data>
+  <data name="Notification_FailedBody" xml:space="preserve">
+    <value>{0} failed to download.</value>
+  </data>
+  <data name="Notification_AggregateAllSucceeded" xml:space="preserve">
+    <value>{0} task(s) succeeded.</value>
+  </data>
+  <data name="Notification_AggregateAllFailed" xml:space="preserve">
+    <value>{0} task(s) failed.</value>
+  </data>
+  <data name="Notification_AggregateMixed" xml:space="preserve">
+    <value>{0} succeeded, {1} failed.</value>
+  </data>
+  <data name="Toggle_Notification.OnContent" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Toggle_Notification.OffContent" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Toggle_On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Toggle_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Notification_CompletedTitle" xml:space="preserve">
+    <value>Download complete</value>
+  </data>
+  <data name="Notification_AggregateTitle" xml:space="preserve">
+    <value>Downloads finished</value>
+  </data>
+  <data name="Notification_CompletedBody" xml:space="preserve">
+    <value>{0} has finished downloading.</value>
+  </data>
+  <data name="Set_Threads.Text" xml:space="preserve">
+    <value>Threads</value>
+  </data>
+  <data name="Set_ThreadsDesc.Text" xml:space="preserve">
+    <value>Concurrent segments used per task.</value>
+  </data>
+  <data name="Set_SpeedLimit.Text" xml:space="preserve">
+    <value>Speed limit</value>
+  </data>
+  <data name="Set_SpeedLimitDesc.Text" xml:space="preserve">
+    <value>Cap the total transfer rate across all tasks.</value>
+  </data>
+  <data name="Set_UserAgent.Text" xml:space="preserve">
+    <value>User agent</value>
+  </data>
+  <data name="Set_UserAgentDesc.Text" xml:space="preserve">
+    <value>Sent with every request. Leave empty to use Kunai's default.</value>
+  </data>
+  <data name="Set_TempPath.Text" xml:space="preserve">
+    <value>Temporary path</value>
+  </data>
+  <data name="Set_DownloadPath.Text" xml:space="preserve">
+    <value>Download path</value>
+  </data>
+  <data name="Set_DownloadPathDesc.Text" xml:space="preserve">
+    <value>Where finished files are saved. Leave empty to use the system Downloads folder.</value>
+  </data>
+  <data name="Set_BrowseDownloadPath.Content" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="Set_TempPathDesc.Text" xml:space="preserve">
+    <value>Where in-flight segment files are written. Leave empty to use the default.</value>
+  </data>
+  <data name="Set_TempPathBox.PlaceholderText" xml:space="preserve">
+    <value>%LOCALAPPDATA%\Kunai\Temp</value>
+  </data>
+  <data name="Set_Browse.Content" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="Set_UseLastModified.Text" xml:space="preserve">
+    <value>Use the server's last-modified time</value>
+  </data>
+  <data name="Set_UseLastModifiedDesc.Text" xml:space="preserve">
+    <value>Stamp the finished file with the time reported by the server instead of the download time.</value>
+  </data>
+  <data name="Set_Proxy.Text" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="Set_ProxyDesc.Text" xml:space="preserve">
+    <value>Choose how Kunai reaches the network.</value>
+  </data>
+  <data name="Set_ProxyAddress.Text" xml:space="preserve">
+    <value>Proxy address</value>
+  </data>
+  <data name="Set_ProxyAddressBox.PlaceholderText" xml:space="preserve">
+    <value>http://127.0.0.1:7890</value>
+  </data>
+  <data name="Set_ResetTitle.Text" xml:space="preserve">
+    <value>Reset settings</value>
+  </data>
+  <data name="Set_ResetDesc.Text" xml:space="preserve">
+    <value>Restore threads, temporary path, and proxy to their defaults.</value>
+  </data>
+  <data name="Set_ResetButton.Content" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+
+  <data name="Proxy_Mode_None" xml:space="preserve">
+    <value>No proxy</value>
+  </data>
+  <data name="Proxy_Mode_System" xml:space="preserve">
+    <value>Use system proxy</value>
+  </data>
+  <data name="Proxy_Mode_Custom" xml:space="preserve">
+    <value>Custom HTTP proxy</value>
+  </data>
+  <data name="SpeedLimit_Unlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
+
+  <data name="Mission_Status_Queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="Mission_Status_Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Mission_Status_Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Mission_Status_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Mission_Status_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Mission_Status_Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Mission_Segments" xml:space="preserve">
+    <value>{0} segments</value>
+  </data>
+  <data name="Mission_Resumable" xml:space="preserve">
+    <value>Resumable</value>
+  </data>
+  <data name="Mission_NotResumable" xml:space="preserve">
+    <value>Not resumable</value>
+  </data>
+  <data name="Mission_Speed" xml:space="preserve">
+    <value>{0}/s</value>
+  </data>
+
+  <data name="Downloading_Summary_One" xml:space="preserve">
+    <value>1 task</value>
+  </data>
+  <data name="Downloading_Summary_Many" xml:space="preserve">
+    <value>{0} tasks</value>
+  </data>
+  <data name="Finished_Summary_One" xml:space="preserve">
+    <value>1 completed task</value>
+  </data>
+  <data name="Finished_Summary_Many" xml:space="preserve">
+    <value>{0} completed tasks</value>
+  </data>
+  <data name="Settings_AppDescription" xml:space="preserve">
+    <value>A simple, easy-to-use download manager built on WinUI 3.</value>
+  </data>
+
+  <data name="Status_NewNotWired" xml:space="preserve">
+    <value>Adding a task is not wired to the engine yet.</value>
+  </data>
+  <data name="NewDialog_Title" xml:space="preserve">
+    <value>New downloads</value>
+  </data>
+  <data name="NewDialog_Hint" xml:space="preserve">
+    <value>One URL per line. Each line becomes its own task.</value>
+  </data>
+  <data name="NewDialog_Placeholder" xml:space="preserve">
+    <value>https://example.com/file.zip
+https://example.com/another-file.iso</value>
+  </data>
+  <data name="NewDialog_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="NewDialog_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ClosePrompt_Title" xml:space="preserve">
+    <value>Downloads still running</value>
+  </data>
+  <data name="ClosePrompt_Body" xml:space="preserve">
+    <value>{0} task(s) are still downloading. Closing pauses the ones that can resume and marks the rest as failed.</value>
+  </data>
+  <data name="ClosePrompt_Confirm" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Status_ClosedWhileDownloading" xml:space="preserve">
+    <value>Interrupted when the app closed, and it cannot resume.</value>
+  </data>
+  <data name="Status_QueuedCount" xml:space="preserve">
+    <value>Queued {0} task(s).</value>
+  </data>
+  <data name="Status_NoValidUrls" xml:space="preserve">
+    <value>No valid download links were found.</value>
+  </data>
+  <data name="Status_StartNotWired" xml:space="preserve">
+    <value>Starting "{0}" is not wired to the engine yet.</value>
+  </data>
+  <data name="Status_Paused" xml:space="preserve">
+    <value>Paused "{0}".</value>
+  </data>
+  <data name="Status_Resumed" xml:space="preserve">
+    <value>Resuming "{0}".</value>
+  </data>
+  <data name="Status_Deleted" xml:space="preserve">
+    <value>Removed "{0}".</value>
+  </data>
+  <data name="Menu_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Menu_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Menu_DeleteMission" xml:space="preserve">
+    <value>Delete task</value>
+  </data>
+  <data name="Menu_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Menu_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="DeletePrompt_Title" xml:space="preserve">
+    <value>Delete task</value>
+  </data>
+  <data name="DeletePrompt_Body" xml:space="preserve">
+    <value>Remove "{0}" from the list?</value>
+  </data>
+  <data name="DeletePrompt_DeleteFile" xml:space="preserve">
+    <value>Also delete the downloaded file</value>
+  </data>
+  <data name="DeletePrompt_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Status_OpenFailed" xml:space="preserve">
+    <value>The file for "{0}" is no longer on disk.</value>
+  </data>
+  <data name="Status_PauseNotWired" xml:space="preserve">
+    <value>Pausing "{0}" is not wired to the engine yet.</value>
+  </data>
+  <data name="Status_DeleteNotWired" xml:space="preserve">
+    <value>Removing "{0}" is not wired to the engine yet.</value>
+  </data>
+  <data name="Status_OpenNotWired" xml:space="preserve">
+    <value>Opening "{0}" is not wired to the engine yet.</value>
+  </data>
+  <data name="Status_RevealNotWired" xml:space="preserve">
+    <value>Showing "{0}" in Explorer is not wired to the engine yet.</value>
+  </data>
+  <data name="Status_PickFolderNotWired" xml:space="preserve">
+    <value>Picking a folder is not wired yet.</value>
+  </data>
+  <data name="Status_ResetDone" xml:space="preserve">
+    <value>Settings reset to defaults.</value>
+  </data>
+</root>
