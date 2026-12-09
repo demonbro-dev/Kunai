@@ -18,7 +18,6 @@
       self-contained test host then expects files it never gets, so opt back out here.
     -->
     <SelfContained>false</SelfContained>
-    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
     <!--
       With a RuntimeIdentifier set, the SDK stops copying package assemblies to the output folder
       and expects a publish layout instead. The test host needs them right there, so force it.
