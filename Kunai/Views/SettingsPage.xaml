@@ -19,7 +19,7 @@
             <Expander
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                IsExpanded="True"
+                IsExpanded="False"
                 Padding="16,0,16,8">
                 <Expander.Header>
                     <Grid ColumnSpacing="14">
@@ -140,7 +140,7 @@
             <Expander
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                IsExpanded="True"
+                IsExpanded="False"
                 Padding="16,0,16,8">
                 <Expander.Header>
                     <Grid ColumnSpacing="14">
@@ -360,7 +360,7 @@
             <Expander
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                IsExpanded="True"
+                IsExpanded="False"
                 Padding="16,0,16,8">
                 <Expander.Header>
                     <Grid ColumnSpacing="14">
@@ -425,7 +425,7 @@
             <Expander
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                IsExpanded="True"
+                IsExpanded="False"
                 Padding="16,0,16,8">
                 <Expander.Header>
                     <Grid ColumnSpacing="14">
@@ -536,7 +536,7 @@
             <Expander
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                IsExpanded="True"
+                IsExpanded="False"
                 Padding="16,0,16,8">
                 <Expander.Header>
                     <Grid ColumnSpacing="14">
@@ -630,7 +630,7 @@
             <Expander
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                IsExpanded="True"
+                IsExpanded="False"
                 Padding="16,0,16,8">
                 <Expander.Header>
                     <Grid ColumnSpacing="14">

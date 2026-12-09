@@ -115,7 +115,7 @@ namespace Kunai.Views
         {
             try
             {
-                await Launcher.LaunchUriAsync(new Uri("https://github.com"));
+                await Launcher.LaunchUriAsync(new Uri("https://github.com/demonbro-dev/Kunai"));
             }
             catch (Exception ex)
             {

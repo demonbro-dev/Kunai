@@ -119,25 +119,63 @@ public static IEnumerable<DemoTask> Create() => [...];
 support in 2020 and are outside .NET 10's supported OS range. `Platform` may be `x86`, `x64` or
 `ARM64`; the commands below use `x64` as the example.
 
-**`dotnet run` does not work here** (crashes with `0xC000027B`). The only reliable path is MSIX unpack + register:
+**`dotnet run` does not work here** (crashes with `0xC000027B`). The reliable path is MSIX unpack + register, which `scripts/build-msix.ps1` automates:
+
+```powershell
+# package for this machine's architecture, then unpack and register it
+.\scripts\build-msix.ps1 -Deploy
+
+# x86 + x64 + arm64 bundle
+.\scripts\build-msix.ps1 -PackageType msixbundle
+
+# Store submission artifact
+.\scripts\build-msix.ps1 -Configuration Release -PackageType msixupload
+```
+
+The manual equivalent, if the script ever needs debugging:
 
 ```powershell
 Get-Process Kunai -EA SilentlyContinue | Stop-Process -Force
 Get-AppxPackage -Name "*Kunai*" -EA SilentlyContinue | Remove-AppxPackage
 dotnet build Kunai\Kunai.csproj -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true `
   -p:AppxPackageSigningEnabled=false -c Debug -t:Rebuild
-# MSIX lands in Kunai\AppPackages\Kunai_1.0.0.0_x64_Debug_Test\
+# single-platform MSIX lands in Kunai\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\
+# a bundle lands in Kunai\AppPackages\
 Copy-Item <msix> "$env:TEMP\k.zip" -Force
 Expand-Archive "$env:TEMP\k.zip" "$env:LOCALAPPDATA\Kunai\Deployed" -Force
 Add-AppxPackage -Register "$env:LOCALAPPDATA\Kunai\Deployed\AppxManifest.xml"
-Start-Process explorer.exe "shell:AppsFolder\Skarledd.Kunai_8jbhe794dw9w0!App"
+Start-Process explorer.exe "shell:AppsFolder\Skarledd.Kunai_t05qxqj0r0xz2!App"
 ```
 
 **Launch through `explorer.exe shell:AppsFolder\...`.** Starting the exe directly gets killed when the launching shell exits.
 
+**Bundles.** `AppxBundlePlatforms` lists `x86|x64|arm64`, so packaging a bundle builds all three.
+That only works when `RuntimeIdentifiers` (plural, restore-time) covers the same set;
+`RuntimeIdentifier` (singular) affects just the current build, so leaving it alone produces
+assets for one RID and the other architectures fail with `NETSDK1047`. A bundle build looks like:
+
+```powershell
+dotnet build Kunai\Kunai.csproj -c Debug -p:GenerateAppxPackageOnBuild=true `
+  -p:AppxPackageSigningEnabled=false -p:AppxBundle=Always `
+  -p:AppxBundlePlatforms="x86|x64|arm64"
+```
+
+**Localisation in packages.** The csproj sets `AppxBundleAutoResourcePackageQualifiers` per build
+shape, because the packager otherwise splits zh-CN strings and non-200% art into resource
+packages that a sideload install never receives:
+
+| Build | Qualifier value | Chinese UI |
+|---|---|---|
+| single-platform `msix` | `None` | works — strings and art inline |
+| `msixbundle` | `Scale\|DXFeatureLevel` | works — strings inline, art split |
+| `msixupload` | `Scale\|DXFeatureLevel` | **broken — see §6** |
+
+`None` must never reach a bundle or StoreUpload build: the PRI indexer fails with `PRI175` and
+the build stops.
+
 **Package identity:**
-- PFN: `Skarledd.Kunai_8jbhe794dw9w0`
-- Data directory: `%LOCALAPPDATA%\Packages\Skarledd.Kunai_8jbhe794dw9w0\LocalState`
+- PFN: `Skarledd.Kunai_t05qxqj0r0xz2`
+- Data directory: `%LOCALAPPDATA%\Packages\Skarledd.Kunai_t05qxqj0r0xz2\LocalState`
 - Logs: `LocalState\Logs\*.log` (daily rolling)
 
 **Versioning.** The version lives in two places: `<Version>` in `Kunai.csproj` (drives the
@@ -151,6 +189,14 @@ A `VerifyPackageVersion` target fails the build when the two disagree, so bump b
 ```
 csproj:    <Version>1.1.0</Version>
 manifest:  Version="1.1.0.0"
+```
+
+`scripts/set-version.ps1` does the pair for you:
+
+```powershell
+.\scripts\set-version.ps1              # show what is set now
+.\scripts\set-version.ps1 1.2.0        # update both files
+.\scripts\set-version.ps1 1.2.0 -DryRun
 ```
 
 ---
@@ -170,6 +216,9 @@ Ordered by how often they actually bite.
 | Numbers in the UI look wrong | trusting the UI | logs and `settings.json` are the source of truth |
 | Deleted item still in the list | `ObservableCollection` mutated off the UI thread | see the threading rule in §4 |
 | Odd control sizing | `ToggleSwitch` defaults to `MinWidth=154`; `ComboBox` changes selection on hover-wheel | set `MinWidth="0"`; swallow the wheel event and forward it to the ScrollViewer |
+| `NETSDK1047 ... win-x86` when packaging a bundle | only `RuntimeIdentifier` (singular) is set, so restore produces assets for one RID | set `RuntimeIdentifiers` to every architecture in `AppxBundlePlatforms` |
+| UI is English after a fresh deploy | `AppxBundleAutoResourcePackageQualifiers` is empty, which the targets treat as unset and replace with `Language\|Scale\|DXFeatureLevel`; zh and non-200% art go to separate resource packages that a sideload install never gets | set it to `None` (see the comment in the csproj) |
+| `msixupload` ships an English-only UI | the StoreUpload path builds its PRI through `_CreateUploadPriConfigXmlForSplitting` / `_SplitUploadResourcesPri`, a separate pipeline that puts `Language` back into the split qualifiers regardless of `AppxBundleAutoResourcePackageQualifiers` | **unresolved.** Verified on a Release upload: the inner x64 package declares only `EN-US` and its `resources.pri` is 77 KB versus 104 KB with Chinese included. Sideload `msix` and `msixbundle` are fine, so only Store submission is affected. Fix the upload PRI config before publishing |
 
 **Verification discipline.** After a change, actually run the app. UI changes need a screenshot; logic changes need a log excerpt. **Do not conclude "this should work" from reading the code.**
 
@@ -179,7 +228,7 @@ Ordered by how often they actually bite.
 
 **There is no automated test suite.** Verification is manual and evidence-based:
 
-1. **Local test server:** `testserver.ps1` at the repo root (`HttpListener`)
+1. **Local test server:** `scripts/testserver.ps1` (`HttpListener`)
    - `/range.bin` — 8 MB, honours Range (206)
    - `/norange.bin` — 4 MB, ignores Range (200)
    - `/fail` — returns 403
@@ -201,19 +250,22 @@ Ordered by how often they actually bite.
 # Everyday build
 dotnet build Kunai\Kunai.csproj -p:Platform=x64 -v:q --nologo
 
+# Bump the version in both places at once
+pwsh -NoProfile -File scripts\set-version.ps1 1.1.0
+
 # Release (enables PublishTrimmed; use this to catch AOT warnings)
 dotnet publish Kunai\Kunai.csproj -p:Platform=x64 -c Release -v:q --nologo
 
 # Start the test server
-pwsh -NoProfile -File testserver.ps1 -Port 8899
+pwsh -NoProfile -File scripts\testserver.ps1 -Port 8899
 
 # Tail the log
-Get-ChildItem "$env:LOCALAPPDATA\Packages\Skarledd.Kunai_8jbhe794dw9w0\LocalState\Logs" -Filter *.log |
+Get-ChildItem "$env:LOCALAPPDATA\Packages\Skarledd.Kunai_t05qxqj0r0xz2\LocalState\Logs" -Filter *.log |
   ForEach-Object { Get-Content $_.FullName -Tail 20 }
 
 # Reset to factory state (app must be closed)
-Remove-Item "$env:LOCALAPPDATA\Packages\Skarledd.Kunai_8jbhe794dw9w0\LocalState\missions-*.json"
-Remove-Item "$env:LOCALAPPDATA\Packages\Skarledd.Kunai_8jbhe794dw9w0\LocalState\Temp" -Recurse
+Remove-Item "$env:LOCALAPPDATA\Packages\Skarledd.Kunai_t05qxqj0r0xz2\LocalState\missions-*.json"
+Remove-Item "$env:LOCALAPPDATA\Packages\Skarledd.Kunai_t05qxqj0r0xz2\LocalState\Temp" -Recurse
 ```
 
 ---

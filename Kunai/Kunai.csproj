@@ -8,6 +8,16 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
     <Platforms>x86;x64;ARM64</Platforms>
+    <!--
+      The bundle is packaged for every architecture in AppxBundlePlatforms, so restore has to
+      produce assets for each RID. RuntimeIdentifier (singular) only covers one target and is
+      evaluated from the host process architecture, which is what made packaging fail on x86
+      with NETSDK1047. RuntimeIdentifiers (plural) is the restore-time property that matters.
+    -->
+    <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'x86'">win-x86</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'x64'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
     <PublishProfile Condition="Exists('Properties\PublishProfiles\win-$(Platform).pubxml')">win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
@@ -31,15 +41,10 @@
     which is the failure mode that actually happens.
   -->
   <Target Name="VerifyPackageVersion" BeforeTargets="Build">
-    <XmlPeek
-      XmlInputPath="Package.appxmanifest"
-      Query="/f:Package/f:Identity/@Version"
-      Namespaces="&lt;Namespace Prefix=&quot;f&quot; Uri=&quot;http://schemas.microsoft.com/appx/manifest/foundation/windows10&quot; /&gt;">
+    <XmlPeek XmlInputPath="Package.appxmanifest" Query="/f:Package/f:Identity/@Version" Namespaces="&lt;Namespace Prefix=&quot;f&quot; Uri=&quot;http://schemas.microsoft.com/appx/manifest/foundation/windows10&quot; /&gt;">
       <Output TaskParameter="Result" PropertyName="_ManifestVersion" />
     </XmlPeek>
-    <Error
-      Condition="'$(_ManifestVersion)' != '$(Version).0'"
-      Text="Version mismatch: Kunai.csproj has &lt;Version&gt;$(Version)&lt;/Version&gt; (package version $(Version).0) but Package.appxmanifest has Identity Version=&quot;$(_ManifestVersion)&quot;. Update the manifest to $(Version).0." />
+    <Error Condition="'$(_ManifestVersion)' != '$(Version).0'" Text="Version mismatch: Kunai.csproj has &lt;Version&gt;$(Version)&lt;/Version&gt; (package version $(Version).0) but Package.appxmanifest has Identity Version=&quot;$(_ManifestVersion)&quot;. Update the manifest to $(Version).0." />
   </Target>
 
   <ItemGroup>
@@ -120,13 +125,22 @@
   <!-- Publish Properties -->
   <PropertyGroup>
     <!--
-      Produce a single self-contained .msix. By default the packager splits non-default
-      resource qualifiers into separate resource packages (Kunai_*_scale-100.msix etc.), which
-      leaves the main package holding only scale-200 art and the EN-US strings. Deploying just
-      the main package then shows English UI and a blurry logo on non-200% displays.
+      Produce a single self-contained .msix. By default the packager splits resource qualifiers
+      into separate resource packages (Kunai_*_scale-100.msix etc.), which leaves the main
+      package holding only scale-200 art and the EN-US strings; deploying just the main package
+      then shows English UI and a blurry logo on non-200% displays.
+
+      This must be a qualifier name that does not exist. Leaving the value empty does NOT disable
+      splitting: the packaging targets treat '' as unset and fall back to
+      "Language|Scale|DXFeatureLevel".
+
+      Store submission and bundle builds are the exception: both are expected to carry split
+      resource packages, and "None" makes the PRI indexer fail there (PRI175), so they keep the
+      SDK default.
     -->
-    <AppxBundle>Never</AppxBundle>
-    <AppxBundleAutoResourcePackageQualifiers></AppxBundleAutoResourcePackageQualifiers>
+    <AppxBundle>Auto</AppxBundle>
+    <AppxBundleAutoResourcePackageQualifiers Condition="'$(AppxBundle)' == 'Always' or '$(UapAppxPackageBuildMode)' == 'StoreUpload'">Scale|DXFeatureLevel</AppxBundleAutoResourcePackageQualifiers>
+    <AppxBundleAutoResourcePackageQualifiers Condition="'$(AppxBundle)' != 'Always' and '$(UapAppxPackageBuildMode)' != 'StoreUpload'">None</AppxBundleAutoResourcePackageQualifiers>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -134,5 +148,14 @@
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
+    <GenerateTemporaryStoreCertificate>False</GenerateTemporaryStoreCertificate>
+    <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
+    <AppxPackageSigningEnabled>False</AppxPackageSigningEnabled>
+    <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
+    <AppxAutoIncrementPackageRevision>False</AppxAutoIncrementPackageRevision>
+    <AppxSymbolPackageEnabled>False</AppxSymbolPackageEnabled>
+    <GenerateTestArtifacts>False</GenerateTestArtifacts>
+    <AppxBundlePlatforms>x86|x64|arm64</AppxBundlePlatforms>
+    <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
   </PropertyGroup>
 </Project>

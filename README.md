@@ -7,8 +7,7 @@
 <p align="center">采用 Vibe Coding 方式开发，小巧的 Windows 下载管理器，基于 WinUI 3。</p>
 
 <p align="center">
-  <!-- Replace [STORE_ID] with the product ID once the app is published. -->
-  <a href="https://apps.microsoft.com/detail/[STORE_ID]">
+  <a href="https://apps.microsoft.com/detail/9P9MLT8MN0NK">
     <img src="https://get.microsoft.com/images/zh-cn%20dark.svg" width="170" alt="从 Microsoft Store 获取">
   </a>
 </p>
@@ -37,14 +36,17 @@ dotnet build Kunai\Kunai.csproj -p:Platform=x64
 
 ## 安装
 
-未签名的 MSIX 不能直接双击安装，需要解包注册：
+未签名的 MSIX 不能直接双击安装。仓库里的脚本会构建并注册本机架构的包：
 
 ```powershell
-dotnet build Kunai\Kunai.csproj -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true `
-  -p:AppxPackageSigningEnabled=false -t:Rebuild
+.\scripts\build-msix.ps1 -Deploy
+```
 
-Expand-Archive Kunai\AppPackages\<...>.msix "$env:LOCALAPPDATA\Kunai\Deployed" -Force
-Add-AppxPackage -Register "$env:LOCALAPPDATA\Kunai\Deployed\AppxManifest.xml"
+其他产物形态：
+
+```powershell
+.\scripts\build-msix.ps1 -PackageType msixbundle                     # x86 + x64 + arm64
+.\scripts\build-msix.ps1 -Configuration Release -PackageType msixupload   # 商店提交用
 ```
 
 ## 技术栈
