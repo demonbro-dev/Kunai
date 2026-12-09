@@ -1,0 +1,39 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # WinUI 3 needs the Windows SDK and the MSIX build tools, which windows-latest ships.
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # global.json pins the SDK, so this has to match it or restore fails outright.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore
+        run: dotnet restore Kunai/Kunai.csproj -p:Platform=x64
+
+      - name: Build
+        run: dotnet build Kunai/Kunai.csproj -c Debug -p:Platform=x64 --no-restore -v:q --nologo
+
+      # The packaging guards (version agreement, resource localisation) only run on a full
+      # package build, so exercise that path too rather than trusting the plain compile.
+      - name: Package the app
+        run: >
+          dotnet build Kunai/Kunai.csproj -c Debug -p:Platform=x64
+          -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
+          -v:q --nologo
+
+      - name: Test
+        run: dotnet test Kunai.Tests/Kunai.Tests.csproj -c Debug -p:Platform=x64 --nologo

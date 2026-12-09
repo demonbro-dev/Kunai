@@ -413,7 +413,8 @@ namespace Kunai.ViewModels
             _ = _settings.SaveAsync();
         }
 
-        private void ShowStatus(string message)
+        /// <summary>Surfaces a one-line result in the page's InfoBar.</summary>
+        public void ShowStatus(string message)
         {
             StatusMessage = message;
             IsStatusVisible = true;

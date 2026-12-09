@@ -481,4 +481,31 @@ https://example.com/another-file.iso</value>
   <data name="Status_ResumedMany" xml:space="preserve">
     <value>已开始 {0} 个任务。</value>
   </data>
+  <data name="Set_ExportLogsTitle.Text" xml:space="preserve">
+    <value>导出诊断日志</value>
+  </data>
+  <data name="Set_ExportLogsDesc.Text" xml:space="preserve">
+    <value>把日志和设置打包成一个 zip，方便附在问题反馈里。应用不会自动上传任何内容。</value>
+  </data>
+  <data name="Set_ExportLogsButton.Content" xml:space="preserve">
+    <value>导出</value>
+  </data>
+  <data name="Status_DiagnosticsExported" xml:space="preserve">
+    <value>已导出 {0} 个文件。</value>
+  </data>
+  <data name="Status_DiagnosticsFailed" xml:space="preserve">
+    <value>导出失败，详情见日志。</value>
+  </data>
+  <data name="Set_Header_Help.Text" xml:space="preserve">
+    <value>帮助</value>
+  </data>
+  <data name="Set_FeedbackTitle.Text" xml:space="preserve">
+    <value>提出反馈</value>
+  </data>
+  <data name="Set_FeedbackDesc.Text" xml:space="preserve">
+    <value>在 GitHub 上报告问题或提问。</value>
+  </data>
+  <data name="Set_FeedbackButton.Content" xml:space="preserve">
+    <value>打开</value>
+  </data>
 </root>

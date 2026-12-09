@@ -1,3 +1,4 @@
+using Kunai.Infrastructure;
 using Kunai.Localization;
 using Kunai.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -160,6 +161,63 @@ namespace Kunai.Views
                 App.Services
                     .GetRequiredService<ILogger<SettingsPage>>()
                     .LogError(ex, "Failed to show the licence dialog.");
+            }
+        }
+
+        /// <summary>Opens the issue tracker so a user can report a problem or ask a question.</summary>
+        private async void OnSendFeedbackClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await Launcher.LaunchUriAsync(new Uri("https://github.com/demonbro-dev/Kunai/issues/new"));
+            }
+            catch (Exception ex)
+            {
+                App.Services
+                    .GetRequiredService<ILogger<SettingsPage>>()
+                    .LogError(ex, "Failed to open the issue tracker.");
+            }
+        }
+
+        /// <summary>
+        /// Writes the logs, settings and mission records to a zip the user chooses. The picker
+        /// needs the window handle or it throws on a desktop app.
+        /// </summary>
+        private async void OnExportDiagnosticsClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var stamp = DateTimeOffset.Now;
+                var picker = new Windows.Storage.Pickers.FileSavePicker
+                {
+                    SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary,
+                    SuggestedFileName = DiagnosticsExporter.SuggestedFileName(stamp),
+                };
+                picker.FileTypeChoices.Add("Zip archive", new List<string> { ".zip" });
+
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+
+                var file = await picker.PickSaveFileAsync();
+                if (file is null)
+                {
+                    return;
+                }
+
+                // The picker has already created the file, so write through its stream rather
+                // than reopening the path.
+                using (var stream = await file.OpenStreamForWriteAsync())
+                {
+                    stream.SetLength(0);
+                    var written = DiagnosticsExporter.Export(stream, stamp);
+                    ViewModel.ShowStatus(Loc.Format("Status_DiagnosticsExported", written));
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Services
+                    .GetRequiredService<ILogger<SettingsPage>>()
+                    .LogError(ex, "Failed to export diagnostics.");
+                ViewModel.ShowStatus(Loc.Get("Status_DiagnosticsFailed"));
             }
         }
     }

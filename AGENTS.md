@@ -43,7 +43,7 @@ Kunai/
 ├── Services/                DownloadService (engine), MissionStore, SettingsService,
 │                            NotificationService, DemoTasks
 ├── Models/                  DownloadMission, AppSettings, enums, JSON contexts
-├── Infrastructure/          AppPaths, RateLimiter, FileLoggerProvider
+├── Infrastructure/          AppPaths, RateLimiter, FileLoggerProvider, DiagnosticsExporter
 ├── Localization/Loc.cs      ResourceLoader wrapper
 └── Strings/{en-US,zh-CN}/   UI strings
 ```
@@ -222,6 +222,7 @@ Ordered by how often they actually bite.
 | `NETSDK1047 ... win-x86` when packaging a bundle | only `RuntimeIdentifier` (singular) is set, so restore produces assets for one RID | set `RuntimeIdentifiers` to every architecture in `AppxBundlePlatforms` |
 | UI is English after a fresh deploy | `AppxBundleAutoResourcePackageQualifiers` is empty, which the targets treat as unset and replace with `Language\|Scale\|DXFeatureLevel`; zh and non-200% art go to separate resource packages that a sideload install never gets | set it to `None` (see the comment in the csproj) |
 | `msixupload` / bundle ships an English-only UI | `Language` was in `AppxBundleAutoResourcePackageQualifiers` (e.g. `Language\|Scale\|DXFeatureLevel`): the packager splits the strings into `split.language-*.pri` file maps and `WinAppSdkFilterOutUnusedLanguagesResourceFileMaps` then drops them, because it compares against `_ManifestResources`, which nothing populates in the .NET SDK single-project MSIX path. The main package keeps an EN-US-only `resources.pri` (79 KB) and its generated manifest declares only `EN-US`, so the zh-CN strings end up nowhere at all | keep `Language` out of the qualifier list — `Scale\|DXFeatureLevel` keeps both languages inline (101 KB PRI, manifest lists `EN-US` **and** `ZH-CN`). `scripts/build-msix.ps1` now unpacks every application package it produced and fails unless both languages are present |
+| Tests cannot see a type | the class is `internal` | add the containing assembly to `<InternalsVisibleTo>` in Kunai.csproj |
 
 **Verification discipline.** After a change, actually run the app. UI changes need a screenshot; logic changes need a log excerpt. **Do not conclude "this should work" from reading the code.**
 
@@ -229,7 +230,11 @@ Ordered by how often they actually bite.
 
 ## 7. Testing
 
-**There is no automated test suite.** Verification is manual and evidence-based:
+`Kunai.Tests` covers the pure model logic — mission capability rules and the diagnostics exporter.
+Everything else is verified manually and evidence-based:
+
+> A test host cannot start inside the agent sandbox (it needs to watch its parent process), so run
+> the suite from a normal terminal or let CI do it.
 
 1. **Local test server:** `scripts/testserver.ps1` (`HttpListener`)
    - `/range.bin` — 8 MB, honours Range (206)

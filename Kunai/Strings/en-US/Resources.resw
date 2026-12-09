@@ -481,4 +481,31 @@ https://example.com/another-file.iso</value>
   <data name="Status_ResumedMany" xml:space="preserve">
     <value>Started {0} missions.</value>
   </data>
+  <data name="Set_ExportLogsTitle.Text" xml:space="preserve">
+    <value>Export diagnostic logs</value>
+  </data>
+  <data name="Set_ExportLogsDesc.Text" xml:space="preserve">
+    <value>Bundle the logs and settings into a zip you can attach to a bug report. Nothing is uploaded automatically.</value>
+  </data>
+  <data name="Set_ExportLogsButton.Content" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="Status_DiagnosticsExported" xml:space="preserve">
+    <value>Exported {0} files.</value>
+  </data>
+  <data name="Status_DiagnosticsFailed" xml:space="preserve">
+    <value>Export failed, see the log for details.</value>
+  </data>
+  <data name="Set_Header_Help.Text" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="Set_FeedbackTitle.Text" xml:space="preserve">
+    <value>Send feedback</value>
+  </data>
+  <data name="Set_FeedbackDesc.Text" xml:space="preserve">
+    <value>Report a bug or ask a question on the issue tracker.</value>
+  </data>
+  <data name="Set_FeedbackButton.Content" xml:space="preserve">
+    <value>Open</value>
+  </data>
 </root>

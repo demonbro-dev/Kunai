@@ -12,6 +12,12 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/demonbro-dev/Kunai/actions/workflows/build.yml">
+    <img src="https://github.com/demonbro-dev/Kunai/actions/workflows/build.yml/badge.svg" alt="build">
+  </a>
+</p>
+
 ---
 
 - 多段并发下载与断点续传
@@ -56,6 +62,17 @@ WinUI 3 (Windows App SDK 2.7) / .NET 10 / MSIX / CommunityToolkit.Mvvm / WinUIEx
 ## 开发
 
 代码约定、部署细节与已知陷阱见 [AGENTS.md](AGENTS.md)。
+
+```powershell
+dotnet build Kunai\Kunai.csproj -p:Platform=x64   # 编译
+dotnet test Kunai.Tests\Kunai.Tests.csproj -p:Platform=x64   # 单元测试
+```
+
+## 隐私
+
+应用不收集任何个人信息，也不会上传任何内容。详见 [PRIVACY.md](PRIVACY.md)。
+
+如果你要反馈问题，设置页的「导出诊断日志」可以把日志和设置打包成 zip，由你决定是否分享。
 
 ## 许可
 

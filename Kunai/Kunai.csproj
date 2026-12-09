@@ -164,4 +164,11 @@
     <AppxBundlePlatforms>x86|x64|arm64</AppxBundlePlatforms>
     <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
   </PropertyGroup>
+  <!--
+    The test project exercises internal helpers (the diagnostics exporter, the mission store) that
+    are not part of the app's public surface.
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kunai.Tests" />
+  </ItemGroup>
 </Project>

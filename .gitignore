@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 # UI verification screenshots
 artifacts/
+
+# Partner Center submission notes - internal checklist with placeholders, not for publication
+docs/store-listing.md

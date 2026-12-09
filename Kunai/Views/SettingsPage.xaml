@@ -510,7 +510,90 @@
                 </StackPanel>
             </Expander>
 
-            <!-- About ========================================================== -->
+            <!-- Help ========================================================== -->
+            <Expander
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                IsExpanded="False"
+                Padding="16,0,16,8">
+                <Expander.Header>
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Glyph="&#xE897;" />
+                        <TextBlock
+                            x:Uid="Set_Header_Help"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Help" />
+                    </Grid>
+                </Expander.Header>
+
+                <StackPanel>
+                    <!-- Feedback: opens the issue tracker in the default browser. -->
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_FeedbackTitle"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Send feedback" />
+                            <TextBlock
+                                x:Uid="Set_FeedbackDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Report a bug or ask a question on the issue tracker."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button
+                            x:Uid="Set_FeedbackButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Click="OnSendFeedbackClick"
+                            Content="Open" />
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <!-- Diagnostics export: the only way logs leave the machine, and only when asked. -->
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_ExportLogsTitle"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Export diagnostic logs" />
+                            <TextBlock
+                                x:Uid="Set_ExportLogsDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Bundle the logs and settings into a zip you can attach to a bug report. Nothing is uploaded automatically."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button
+                            x:Uid="Set_ExportLogsButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Click="OnExportDiagnosticsClick"
+                            Content="Export" />
+                    </Grid>
+                </StackPanel>
+            </Expander>
+
+            <!-- More =========================================================== -->
             <Expander
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
