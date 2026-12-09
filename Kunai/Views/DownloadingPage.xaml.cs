@@ -61,22 +61,26 @@ namespace Kunai.Views
         /// Confirms a removal and its optional payload deletion. async void for the same reason
         /// as the New dialog: nothing above this frame can catch a failure.
         /// </summary>
-        private async void OnDeleteRequested(object? sender, DownloadMission mission)
+        private async void OnDeleteRequested(object? sender, IReadOnlyList<DownloadMission> missions)
         {
             try
             {
-                if (XamlRoot is null)
+                if (XamlRoot is null || missions.Count == 0)
                 {
                     return;
                 }
 
-                var (confirmed, deleteFile) = await DeletionPrompt.ShowAsync(XamlRoot, mission);
+                var (confirmed, deleteFile) = await DeletionPrompt.ShowAsync(XamlRoot, missions);
                 if (!confirmed)
                 {
                     return;
                 }
 
-                await ViewModel.DeleteMissionAsync(mission, deleteFile);
+                // Copy the list: DeleteMissionAsync mutates the collection being iterated.
+                foreach (var mission in missions.ToList())
+                {
+                    await ViewModel.DeleteMissionAsync(mission, deleteFile);
+                }
             }
             catch (Exception ex)
             {
@@ -110,17 +114,35 @@ namespace Kunai.Views
                 return;
             }
 
-            // Select the row the user right-clicked so the commands act on it.
-            ViewModel.SelectedMission = mission;
-            MissionsList.SelectedItem = mission;
+            // In multi-select mode the menu acts on the tick set, so right-clicking an unticked
+            // row ticks it rather than silently switching the target. Otherwise the clicked row
+            // becomes the single selection, as before.
+            if (ViewModel.IsMultiSelectMode)
+            {
+                if (!mission.IsTicked)
+                {
+                    mission.IsChecked = true;
+                    ViewModel.RefreshTargets();
+                }
+            }
+            else
+            {
+                ViewModel.SelectedMission = mission;
+                MissionsList.SelectedItem = mission;
+            }
+
+            var targets = ViewModel.Targets;
+            var anyTargets = targets.Count > 0;
 
             var start = new MenuFlyoutItem
             {
                 Text = Loc.Get("Menu_Start"),
                 Icon = new FontIcon { Glyph = "\uE768" },
                 Command = ViewModel.StartSelectedCommand,
-                IsEnabled = mission.SupportsResume
-                            && mission.State is (MissionState.Paused or MissionState.Queued),
+
+                // Every target has to allow it: mixing a resumable mission with one that cannot
+                // resume disables Start for the whole set.
+                IsEnabled = anyTargets && targets.All(t => t.CanResume),
             };
 
             var pause = new MenuFlyoutItem
@@ -128,7 +150,7 @@ namespace Kunai.Views
                 Text = Loc.Get("Menu_Pause"),
                 Icon = new FontIcon { Glyph = "\uE769" },
                 Command = ViewModel.PauseSelectedCommand,
-                IsEnabled = mission.CanPause,
+                IsEnabled = anyTargets && targets.All(t => t.CanPause),
             };
 
             var delete = new MenuFlyoutItem
@@ -136,6 +158,7 @@ namespace Kunai.Views
                 Text = Loc.Get("Menu_DeleteMission"),
                 Icon = new FontIcon { Glyph = "\uE74D" },
                 Command = ViewModel.DeleteSelectedCommand,
+                IsEnabled = anyTargets,
             };
 
             var flyout = new MenuFlyout();
@@ -296,6 +319,20 @@ namespace Kunai.Views
             finally
             {
                 _isDialogOpen = false;
+            }
+        }
+
+        /// <summary>
+        /// Writes the tick back to the model and re-evaluates the toolbar. Done here rather than
+        /// through a two-way x:Bind because that binding is bool?-to-bool and silently drops the
+        /// update, leaving the row checked on screen but the model unchanged.
+        /// </summary>
+        private void OnMissionCheckedChanged(object sender, RoutedEventArgs e)
+        {
+            if (sender is CheckBox { DataContext: DownloadMission mission } box)
+            {
+                mission.IsChecked = box.IsChecked;
+                ViewModel.RefreshTargets();
             }
         }
     }

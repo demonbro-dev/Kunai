@@ -111,7 +111,7 @@
     <value>语言</value>
   </data>
   <data name="Set_LanguageDesc.Text" xml:space="preserve">
-    <value>更改应用的显示语言，重启后生效。</value>
+    <value>重启后生效。</value>
   </data>
   <data name="Set_Theme.Text" xml:space="preserve">
     <value>颜色模式</value>
@@ -189,7 +189,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>启用演示下载任务</value>
   </data>
   <data name="Set_DemoTasksDesc.Text" xml:space="preserve">
-    <value>在"正在下载"和"已完成"页面显示几个演示任务，便于检查界面。演示任务可以选中，但任何操作都不会生效。</value>
+    <value>在列表里显示几个占位任务，仅用于检查界面，操作不会生效。</value>
   </data>
   <data name="Settings_AppTitle" xml:space="preserve">
     <value>关于 Kunai</value>
@@ -207,7 +207,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>聚合通知</value>
   </data>
   <data name="Set_AggregateNotificationDesc.Text" xml:space="preserve">
-    <value>多个任务一起下载时，只等全部结束后提示一条汇总通知。</value>
+    <value>多个任务全部结束后，只提示一条汇总。</value>
   </data>
   <data name="Notification_FailedTitle" xml:space="preserve">
     <value>下载失败</value>
@@ -249,19 +249,19 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>线程数</value>
   </data>
   <data name="Set_ThreadsDesc.Text" xml:space="preserve">
-    <value>每个任务使用的并发分段数。</value>
+    <value>每个任务的分段数。</value>
   </data>
   <data name="Set_SpeedLimit.Text" xml:space="preserve">
     <value>速度限制</value>
   </data>
   <data name="Set_SpeedLimitDesc.Text" xml:space="preserve">
-    <value>限制所有任务合计的传输速率。</value>
+    <value>所有任务合计的传输上限。</value>
   </data>
   <data name="Set_UserAgent.Text" xml:space="preserve">
     <value>User-Agent</value>
   </data>
   <data name="Set_UserAgentDesc.Text" xml:space="preserve">
-    <value>随每个请求发送。留空则使用 Kunai 的默认值。</value>
+    <value>留空则使用默认值。</value>
   </data>
   <data name="Set_TempPath.Text" xml:space="preserve">
     <value>临时路径</value>
@@ -270,13 +270,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>下载路径</value>
   </data>
   <data name="Set_DownloadPathDesc.Text" xml:space="preserve">
-    <value>保存下载文件的文件夹。留空则使用系统的"下载"文件夹。</value>
+    <value>留空则使用系统的下载文件夹。</value>
   </data>
   <data name="Set_BrowseDownloadPath.Content" xml:space="preserve">
     <value>浏览…</value>
   </data>
   <data name="Set_TempPathDesc.Text" xml:space="preserve">
-    <value>分段下载时的临时文件存放位置。留空则使用默认位置。</value>
+    <value>留空则使用默认位置。</value>
   </data>
   <data name="Set_TempPathBox.PlaceholderText" xml:space="preserve">
     <value>%LOCALAPPDATA%\Kunai\Temp</value>
@@ -288,7 +288,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>尝试从服务器获取最后修改时间</value>
   </data>
   <data name="Set_UseLastModifiedDesc.Text" xml:space="preserve">
-    <value>下载完成后，将文件时间设为服务器报告的时间，而不是下载时间。</value>
+    <value>使用服务器报告的时间，而非下载时间。</value>
   </data>
   <data name="Set_Proxy.Text" xml:space="preserve">
     <value>代理</value>
@@ -306,7 +306,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>重置设置</value>
   </data>
   <data name="Set_ResetDesc.Text" xml:space="preserve">
-    <value>将线程数、临时路径和代理恢复为默认值。</value>
+    <value>恢复线程数、临时路径和代理的默认值。</value>
   </data>
   <data name="Set_ResetButton.Content" xml:space="preserve">
     <value>重置</value>
@@ -468,5 +468,17 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="Status_ResetDone" xml:space="preserve">
     <value>设置已恢复为默认值。</value>
+  </data>
+  <data name="Common_MultiSelect.Text" xml:space="preserve">
+    <value>多选</value>
+  </data>
+  <data name="DeletePrompt_BodyMany" xml:space="preserve">
+    <value>将删除 {0} 个任务。</value>
+  </data>
+  <data name="Status_PausedMany" xml:space="preserve">
+    <value>已暂停 {0} 个任务。</value>
+  </data>
+  <data name="Status_ResumedMany" xml:space="preserve">
+    <value>已开始 {0} 个任务。</value>
   </data>
 </root>

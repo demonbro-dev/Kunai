@@ -46,7 +46,7 @@ dotnet build Kunai\Kunai.csproj -p:Platform=x64
 
 ```powershell
 .\scripts\build-msix.ps1 -PackageType msixbundle                     # x86 + x64 + arm64
-.\scripts\build-msix.ps1 -Configuration Release -PackageType msixupload   # 商店提交用
+.\scripts\build-msix.ps1 -Configuration Release -PackageType msixupload
 ```
 
 ## 技术栈

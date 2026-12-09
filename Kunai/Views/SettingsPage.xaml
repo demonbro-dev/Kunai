@@ -9,7 +9,9 @@
     NavigationCacheMode="Required"
     mc:Ignorable="d">
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled">
         <StackPanel
             Padding="24,16,24,32"
             Spacing="8"
@@ -80,12 +82,6 @@
                                 x:Uid="Set_Theme"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 Text="Colour mode" />
-                            <TextBlock
-                                x:Uid="Set_ThemeDesc"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Choose whether the app uses a light or dark appearance."
-                                TextWrapping="Wrap" />
                         </StackPanel>
                         <ComboBox
                             PointerWheelChanged="OnComboBoxPointerWheelChanged"
@@ -108,12 +104,6 @@
                                 x:Uid="Set_AutoPaste"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 Text="Paste a link from the clipboard when creating a task" />
-                            <TextBlock
-                                x:Uid="Set_AutoPasteDesc"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="When the new-task dialog opens, fill it with a link found on the clipboard."
-                                TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel
                             Grid.Column="1"
@@ -390,12 +380,6 @@
                                 x:Uid="Set_Proxy"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 Text="Proxy" />
-                            <TextBlock
-                                x:Uid="Set_ProxyDesc"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Choose how Kunai reaches the network."
-                                TextWrapping="Wrap" />
                         </StackPanel>
                         <RadioButtons
                             MaxColumns="1"
@@ -458,12 +442,6 @@
                                 x:Uid="Set_CompletedNotification"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 Text="Download completed notification" />
-                            <TextBlock
-                                x:Uid="Set_CompletedNotificationDesc"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Show a Windows notification when a mission finishes downloading."
-                                TextWrapping="Wrap" />
                         </StackPanel>
                         <!--
                           OnContent/OffContent render *after* the switch in the WinUI template,

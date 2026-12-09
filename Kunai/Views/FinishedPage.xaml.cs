@@ -52,22 +52,26 @@ namespace Kunai.Views
         /// Confirms a removal and its optional payload deletion. async void: the failure has to
         /// be caught here.
         /// </summary>
-        private async void OnDeleteRequested(object? sender, DownloadMission mission)
+        private async void OnDeleteRequested(object? sender, IReadOnlyList<DownloadMission> missions)
         {
             try
             {
-                if (XamlRoot is null)
+                if (XamlRoot is null || missions.Count == 0)
                 {
                     return;
                 }
 
-                var (confirmed, deleteFile) = await DeletionPrompt.ShowAsync(XamlRoot, mission);
+                var (confirmed, deleteFile) = await DeletionPrompt.ShowAsync(XamlRoot, missions);
                 if (!confirmed)
                 {
                     return;
                 }
 
-                await ViewModel.DeleteMissionAsync(mission, deleteFile);
+                // Copy the list: DeleteMissionAsync mutates the collection being iterated.
+                foreach (var mission in missions.ToList())
+                {
+                    await ViewModel.DeleteMissionAsync(mission, deleteFile);
+                }
             }
             catch (Exception ex)
             {
@@ -124,10 +128,28 @@ namespace Kunai.Views
                 return;
             }
 
-            ViewModel.SelectedMission = mission;
-            MissionsList.SelectedItem = mission;
+            // In multi-select mode the menu acts on the tick set, so right-clicking an unticked
+            // row ticks it rather than silently switching the target. Otherwise the clicked row
+            // becomes the single selection, as before.
+            if (ViewModel.IsMultiSelectMode)
+            {
+                if (!mission.IsTicked)
+                {
+                    mission.IsChecked = true;
+                    ViewModel.RefreshTargets();
+                }
+            }
+            else
+            {
+                ViewModel.SelectedMission = mission;
+                MissionsList.SelectedItem = mission;
+            }
 
-            var canOpen = !mission.IsFileMissing;
+            var targets = ViewModel.Targets;
+            var anyTargets = targets.Count > 0;
+
+            // A target whose file is gone can still be removed, but not opened.
+            var canOpen = anyTargets && targets.All(t => !t.IsFileMissing);
 
             var open = new MenuFlyoutItem
             {
@@ -150,6 +172,7 @@ namespace Kunai.Views
                 Text = Loc.Get("Menu_DeleteMission"),
                 Icon = new FontIcon { Glyph = "\uE74D" },
                 Command = ViewModel.DeleteSelectedCommand,
+                IsEnabled = anyTargets,
             };
 
             var flyout = new MenuFlyout();
@@ -180,6 +203,20 @@ namespace Kunai.Views
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Writes the tick back to the model and re-evaluates the toolbar. Done here rather than
+        /// through a two-way x:Bind because that binding is bool?-to-bool and silently drops the
+        /// update, leaving the row checked on screen but the model unchanged.
+        /// </summary>
+        private void OnMissionCheckedChanged(object sender, RoutedEventArgs e)
+        {
+            if (sender is CheckBox { DataContext: DownloadMission mission } box)
+            {
+                mission.IsChecked = box.IsChecked;
+                ViewModel.RefreshTargets();
+            }
         }
     }
 }

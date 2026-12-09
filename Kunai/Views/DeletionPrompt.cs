@@ -17,20 +17,24 @@ namespace Kunai.Views
     {
         public static async Task<(bool Confirmed, bool DeleteFile)> ShowAsync(
             XamlRoot xamlRoot,
-            DownloadMission mission)
+            IReadOnlyList<DownloadMission> missions)
         {
+            // Pre-tick when any target is still transferring: those leave a half-written .part
+            // behind, which is rarely something the user means to keep.
+            var anyInFlight = missions.Any(mission => mission.State == MissionState.Downloading);
+
             var deleteFile = new CheckBox
             {
                 Content = Loc.Get("DeletePrompt_DeleteFile"),
-                IsChecked = mission.State == MissionState.Downloading,
+                IsChecked = anyInFlight,
             };
 
+            var body = missions.Count == 1
+                ? Loc.Format("DeletePrompt_Body", missions[0].FileName)
+                : Loc.Format("DeletePrompt_BodyMany", missions.Count);
+
             var content = new StackPanel { Spacing = 12 };
-            content.Children.Add(new TextBlock
-            {
-                Text = Loc.Format("DeletePrompt_Body", mission.FileName),
-                TextWrapping = TextWrapping.Wrap,
-            });
+            content.Children.Add(new TextBlock { Text = body, TextWrapping = TextWrapping.Wrap });
             content.Children.Add(deleteFile);
 
             var dialog = new ContentDialog

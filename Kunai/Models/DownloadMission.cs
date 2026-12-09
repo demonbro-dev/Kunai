@@ -35,6 +35,25 @@ namespace Kunai.Models
         public partial bool IsFileMissing { get; set; }
 
         /// <summary>
+        /// Ticked while the page is in multi-select mode. Nullable because that is the type
+        /// <see cref="CheckBox.IsChecked"/> uses; a bool here makes the two-way binding silently
+        /// drop updates.
+        /// </summary>
+        [ObservableProperty]
+        public partial bool? IsChecked { get; set; }
+
+        /// <summary>Readable form of <see cref="IsChecked"/> for LINQ: null counts as not ticked.</summary>
+        public bool IsTicked => IsChecked == true;
+
+        /// <summary>
+        /// Drives the per-row checkbox. The view model flips this across every mission when
+        /// multi-select is toggled on or off, so the row template does not have to reach out of
+        /// its data context to find the page's state.
+        /// </summary>
+        [ObservableProperty]
+        public partial bool ShowsCheckBox { get; set; }
+
+        /// <summary>
         /// True when the server honoured a byte-range request, which is what makes resuming
         /// (and therefore multi-segment downloading) possible.
         /// </summary>

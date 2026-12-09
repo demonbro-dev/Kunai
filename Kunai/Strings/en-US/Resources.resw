@@ -111,7 +111,7 @@
     <value>Language</value>
   </data>
   <data name="Set_LanguageDesc.Text" xml:space="preserve">
-    <value>Change the display language. Takes effect after a restart.</value>
+    <value>Restart required.</value>
   </data>
   <data name="Set_Theme.Text" xml:space="preserve">
     <value>Colour mode</value>
@@ -189,7 +189,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Enable demo download tasks</value>
   </data>
   <data name="Set_DemoTasksDesc.Text" xml:space="preserve">
-    <value>Show a few placeholder tasks on the Downloading and Finished pages for layout checks. They can be selected, but no action has any effect.</value>
+    <value>Placeholder rows for layout checks; actions have no effect.</value>
   </data>
   <data name="Settings_AppTitle" xml:space="preserve">
     <value>About Kunai</value>
@@ -207,7 +207,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Aggregate notifications</value>
   </data>
   <data name="Set_AggregateNotificationDesc.Text" xml:space="preserve">
-    <value>When several tasks run together, report them once after all of them have finished.</value>
+    <value>One summary after every task has finished.</value>
   </data>
   <data name="Notification_FailedTitle" xml:space="preserve">
     <value>Download failed</value>
@@ -249,19 +249,19 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Threads</value>
   </data>
   <data name="Set_ThreadsDesc.Text" xml:space="preserve">
-    <value>Concurrent segments used per task.</value>
+    <value>Segments per task.</value>
   </data>
   <data name="Set_SpeedLimit.Text" xml:space="preserve">
     <value>Speed limit</value>
   </data>
   <data name="Set_SpeedLimitDesc.Text" xml:space="preserve">
-    <value>Cap the total transfer rate across all tasks.</value>
+    <value>Total across all tasks.</value>
   </data>
   <data name="Set_UserAgent.Text" xml:space="preserve">
     <value>User agent</value>
   </data>
   <data name="Set_UserAgentDesc.Text" xml:space="preserve">
-    <value>Sent with every request. Leave empty to use Kunai's default.</value>
+    <value>Empty uses the default.</value>
   </data>
   <data name="Set_TempPath.Text" xml:space="preserve">
     <value>Temporary path</value>
@@ -270,13 +270,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Download path</value>
   </data>
   <data name="Set_DownloadPathDesc.Text" xml:space="preserve">
-    <value>Where finished files are saved. Leave empty to use the system Downloads folder.</value>
+    <value>Empty uses the system Downloads folder.</value>
   </data>
   <data name="Set_BrowseDownloadPath.Content" xml:space="preserve">
     <value>Browse...</value>
   </data>
   <data name="Set_TempPathDesc.Text" xml:space="preserve">
-    <value>Where in-flight segment files are written. Leave empty to use the default.</value>
+    <value>Empty uses the default location.</value>
   </data>
   <data name="Set_TempPathBox.PlaceholderText" xml:space="preserve">
     <value>%LOCALAPPDATA%\Kunai\Temp</value>
@@ -288,7 +288,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Use the server's last-modified time</value>
   </data>
   <data name="Set_UseLastModifiedDesc.Text" xml:space="preserve">
-    <value>Stamp the finished file with the time reported by the server instead of the download time.</value>
+    <value>Server time instead of download time.</value>
   </data>
   <data name="Set_Proxy.Text" xml:space="preserve">
     <value>Proxy</value>
@@ -306,7 +306,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Reset settings</value>
   </data>
   <data name="Set_ResetDesc.Text" xml:space="preserve">
-    <value>Restore threads, temporary path, and proxy to their defaults.</value>
+    <value>Restore threads, temporary path and proxy defaults.</value>
   </data>
   <data name="Set_ResetButton.Content" xml:space="preserve">
     <value>Reset</value>
@@ -468,5 +468,17 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="Status_ResetDone" xml:space="preserve">
     <value>Settings reset to defaults.</value>
+  </data>
+  <data name="Common_MultiSelect.Text" xml:space="preserve">
+    <value>Multi-select</value>
+  </data>
+  <data name="DeletePrompt_BodyMany" xml:space="preserve">
+    <value>Remove {0} missions?</value>
+  </data>
+  <data name="Status_PausedMany" xml:space="preserve">
+    <value>Paused {0} missions.</value>
+  </data>
+  <data name="Status_ResumedMany" xml:space="preserve">
+    <value>Started {0} missions.</value>
   </data>
 </root>
