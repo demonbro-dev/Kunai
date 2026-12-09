@@ -134,9 +134,15 @@
       splitting: the packaging targets treat '' as unset and fall back to
       "Language|Scale|DXFeatureLevel".
 
-      Store submission and bundle builds are the exception: both are expected to carry split
-      resource packages, and "None" makes the PRI indexer fail there (PRI175), so they keep the
-      SDK default.
+      Bundle and StoreUpload builds do carry split resource packages, so "None" is not an option
+      there: the PRI indexer fails with PRI175. They use "Scale|DXFeatureLevel" instead, which
+      splits art but keeps every string in the main package.
+
+      Language must never be added to that list. When strings are split by language, the upload
+      and bundle pipelines filter the language resource packages straight back out (the filter
+      reads _ManifestResources, which nothing populates in the single-project MSIX path), so the
+      package ends up with an EN-US-only resources.pri and no zh-CN anywhere. scripts/build-msix.ps1
+      asserts the result after packaging.
     -->
     <AppxBundle>Auto</AppxBundle>
     <AppxBundleAutoResourcePackageQualifiers Condition="'$(AppxBundle)' == 'Always' or '$(UapAppxPackageBuildMode)' == 'StoreUpload'">Scale|DXFeatureLevel</AppxBundleAutoResourcePackageQualifiers>

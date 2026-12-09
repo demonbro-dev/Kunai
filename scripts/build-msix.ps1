@@ -66,6 +66,81 @@ $platform = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchi
     default { throw "Unsupported architecture: $([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)" }
 }
 
+# Every package shape is supposed to carry both UI languages inline. The packaging pipeline can
+# lose zh-CN without failing: it splits the strings into language resource packages and then
+# filters those out, leaving an English-only package and a green build. So inspect the finished
+# artefacts rather than trusting the log.
+function Assert-PackageLanguages {
+    param(
+        [Parameter(Mandatory)][string]$PackagePath
+    )
+
+    $work = Join-Path $env:TEMP ('kunai-verify-' + [System.Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $work -Force | Out-Null
+
+    try {
+        $source = Get-Item $PackagePath
+        $bundleDir = Join-Path $work 'outer'
+
+        if ($source.Extension -in '.msixupload', '.msixbundle') {
+            Copy-Item $source.FullName (Join-Path $work 'outer.zip') -Force
+            Expand-Archive (Join-Path $work 'outer.zip') -DestinationPath $bundleDir -Force
+
+            # A .msixupload wraps the bundle, so there is one more level to unpack.
+            $innerBundle = Get-ChildItem $bundleDir -Filter '*.msixbundle' -Recurse -File -ErrorAction SilentlyContinue |
+                Select-Object -First 1
+            if ($innerBundle) {
+                Copy-Item $innerBundle.FullName (Join-Path $work 'inner-bundle.zip') -Force
+                $bundleDir = Join-Path $work 'bundle'
+                Expand-Archive (Join-Path $work 'inner-bundle.zip') -DestinationPath $bundleDir -Force
+            }
+        }
+        else {
+            New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
+            Copy-Item $source.FullName (Join-Path $bundleDir $source.Name) -Force
+        }
+
+        # Debug bundles name their payload Kunai_<version>_x64_Debug.msix, so the architecture is
+        # matched anywhere before the extension rather than at the end of the file name.
+        $applications = @(Get-ChildItem $bundleDir -Filter '*.msix' -File |
+            Where-Object { $_.Name -match '_(x86|x64|arm64)[_.]' })
+        if ($applications.Count -eq 0) {
+            throw "No application package found in $($source.Name); cannot verify the languages."
+        }
+
+        foreach ($application in $applications) {
+            $architecture = [regex]::Match($application.Name, '_(x86|x64|arm64)[_.]').Groups[1].Value
+            $expanded = Join-Path $work "expanded-$architecture"
+            Copy-Item $application.FullName (Join-Path $work "$architecture.zip") -Force
+            Expand-Archive (Join-Path $work "$architecture.zip") -DestinationPath $expanded -Force
+
+            $manifestPath = Join-Path $expanded 'AppxManifest.xml'
+            $priPath = Join-Path $expanded 'resources.pri'
+            if (-not (Test-Path $manifestPath) -or -not (Test-Path $priPath)) {
+                throw "$($application.Name) is missing AppxManifest.xml or resources.pri."
+            }
+
+            $manifest = [System.IO.File]::ReadAllText($manifestPath)
+            # PRI strings are UTF-16, so decode the bytes instead of searching for ASCII.
+            $pri = [System.Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($priPath))
+            $inManifest = $manifest -match 'Language\s*=\s*"zh-CN"'
+            $inPri = $pri -match 'zh-CN'
+
+            if (-not ($inManifest -and $inPri)) {
+                throw ("$($application.Name) lost its Chinese UI: manifest declares zh-CN = $inManifest, " +
+                    "resources.pri contains zh-CN = $inPri. Check AppxBundleAutoResourcePackageQualifiers - " +
+                    'adding "Language" to the split qualifiers makes the packaging targets drop the ' +
+                    'language resource packages they just created.')
+            }
+
+            Write-Host "  $architecture : EN-US + zh-CN present" -ForegroundColor Green
+        }
+    }
+    finally {
+        Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Write-Host "Building $PackageType for $platform ($Configuration)" -ForegroundColor Cyan
 
 $buildArgs = @(
@@ -96,14 +171,14 @@ switch ($PackageType) {
             '-p:UapAppxPackageBuildMode=StoreUpload'
             '-p:GenerateTemporaryStoreCertificate=false'
             '-p:AppxPackageSigningEnabled=false'
-            # The csproj sets AppxBundleAutoResourcePackageQualifiers=None so sideload packages
-            # carry every language and scale inline. The Store expects split resource packages,
-            # and None crashes the PRI indexer there (PRI175), so restore the SDK default.
-            '-p:AppxBundleAutoResourcePackageQualifiers=Language|Scale|DXFeatureLevel'
             # The StoreUpload path goes through publish. Release sets PublishTrimmed, which
             # requires a self-contained output (NETSDK1102 otherwise).
             '-p:SelfContained=true'
         )
+        # No AppxBundleAutoResourcePackageQualifiers override on purpose: the csproj already
+        # sets "Scale|DXFeatureLevel" for this build mode, which keeps both UI languages inline.
+        # Putting "Language" back into that list is what made the upload English-only - the
+        # strings move into language resource packages that the packaging targets then discard.
     }
 }
 
@@ -133,6 +208,9 @@ if (-not $artifact) {
 Write-Host ''
 Write-Host "Package : $($artifact.FullName)" -ForegroundColor Green
 Write-Host ('Size    : {0:N1} MB' -f ($artifact.Length / 1MB))
+
+Write-Host 'Languages:' -ForegroundColor Cyan
+Assert-PackageLanguages -PackagePath $artifact.FullName
 
 if (-not $Deploy) {
     Write-Host ''

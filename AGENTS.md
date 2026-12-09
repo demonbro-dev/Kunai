@@ -168,10 +168,13 @@ packages that a sideload install never receives:
 |---|---|---|
 | single-platform `msix` | `None` | works — strings and art inline |
 | `msixbundle` | `Scale\|DXFeatureLevel` | works — strings inline, art split |
-| `msixupload` | `Scale\|DXFeatureLevel` | **broken — see §6** |
+| `msixupload` | `Scale\|DXFeatureLevel` | works — strings inline, art split (verified on a Release upload) |
 
 `None` must never reach a bundle or StoreUpload build: the PRI indexer fails with `PRI175` and
-the build stops.
+the build stops. `Language` must never be added to either value: the packaging targets then split
+the strings into language resource packages and immediately filter them out again, which produces
+a green build that ships an English-only UI (see §6). `scripts/build-msix.ps1` unpacks whatever it
+just built and fails if any application package lost zh-CN.
 
 **Package identity:**
 - PFN: `Skarledd.Kunai_t05qxqj0r0xz2`
@@ -218,7 +221,7 @@ Ordered by how often they actually bite.
 | Odd control sizing | `ToggleSwitch` defaults to `MinWidth=154`; `ComboBox` changes selection on hover-wheel | set `MinWidth="0"`; swallow the wheel event and forward it to the ScrollViewer |
 | `NETSDK1047 ... win-x86` when packaging a bundle | only `RuntimeIdentifier` (singular) is set, so restore produces assets for one RID | set `RuntimeIdentifiers` to every architecture in `AppxBundlePlatforms` |
 | UI is English after a fresh deploy | `AppxBundleAutoResourcePackageQualifiers` is empty, which the targets treat as unset and replace with `Language\|Scale\|DXFeatureLevel`; zh and non-200% art go to separate resource packages that a sideload install never gets | set it to `None` (see the comment in the csproj) |
-| `msixupload` ships an English-only UI | the StoreUpload path builds its PRI through `_CreateUploadPriConfigXmlForSplitting` / `_SplitUploadResourcesPri`, a separate pipeline that puts `Language` back into the split qualifiers regardless of `AppxBundleAutoResourcePackageQualifiers` | **unresolved.** Verified on a Release upload: the inner x64 package declares only `EN-US` and its `resources.pri` is 77 KB versus 104 KB with Chinese included. Sideload `msix` and `msixbundle` are fine, so only Store submission is affected. Fix the upload PRI config before publishing |
+| `msixupload` / bundle ships an English-only UI | `Language` was in `AppxBundleAutoResourcePackageQualifiers` (e.g. `Language\|Scale\|DXFeatureLevel`): the packager splits the strings into `split.language-*.pri` file maps and `WinAppSdkFilterOutUnusedLanguagesResourceFileMaps` then drops them, because it compares against `_ManifestResources`, which nothing populates in the .NET SDK single-project MSIX path. The main package keeps an EN-US-only `resources.pri` (79 KB) and its generated manifest declares only `EN-US`, so the zh-CN strings end up nowhere at all | keep `Language` out of the qualifier list — `Scale\|DXFeatureLevel` keeps both languages inline (101 KB PRI, manifest lists `EN-US` **and** `ZH-CN`). `scripts/build-msix.ps1` now unpacks every application package it produced and fails unless both languages are present |
 
 **Verification discipline.** After a change, actually run the app. UI changes need a screenshot; logic changes need a log excerpt. **Do not conclude "this should work" from reading the code.**
 
@@ -239,6 +242,8 @@ Ordered by how often they actually bite.
    - engine changes → log excerpt from `LocalState\Logs\`
    - persistence changes → contents of `settings.json` / `missions-*.json`
    - byte correctness → download the same file with `curl` and compare SHA256
+   - package localisation → `build-msix.ps1` prints `EN-US + zh-CN present` per architecture; it
+     throws instead when a package lost a language
 
 3. **Close the loop.** Reproduce the original scenario to confirm a fix, then exercise an adjacent scenario to confirm nothing regressed.
 
