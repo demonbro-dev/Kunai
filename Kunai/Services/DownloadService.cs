@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using Kunai.Infrastructure;
 using Kunai.Localization;
 using Kunai.Models;
@@ -112,7 +113,11 @@ namespace Kunai.Services
                     continue;
                 }
 
-                var target = MakeUniquePath(downloadsFolder, ResolveFileName(uri));
+                var target = MakeUniquePath(
+                    downloadsFolder,
+                    ResolveFileName(uri),
+                    candidate => ActiveMissions.Any(mission =>
+                        string.Equals(mission.TargetPath, candidate, StringComparison.OrdinalIgnoreCase)));
 
                 var mission = new DownloadMission
                 {
@@ -373,6 +378,8 @@ namespace Kunai.Services
 
                 var plan = await ProbeAsync(client, mission, token).ConfigureAwait(false);
 
+                plan = ApplyServerFileName(mission, plan);
+
                 PrepareChunkState(mission, plan);
 
                 var doneBytes = CompletedBytes(mission, plan.TotalBytes);
@@ -522,7 +529,8 @@ namespace Kunai.Services
                 supportsRange,
                 connections,
                 ResolvePartPath(mission),
-                lastModified);
+                lastModified,
+                ReadSuggestedFileName(response));
         }
 
         /// <summary>
@@ -787,22 +795,79 @@ namespace Kunai.Services
                 Directory.CreateDirectory(directory);
             }
 
-            File.Move(plan.PartPath, mission.TargetPath, overwrite: true);
+            string target;
+
+            // A file can appear at the target while the transfer runs (the user, a sync client,
+            // another mission), so the name is re-checked here. The move never overwrites: when
+            // the race is lost it throws and the mission takes the next free name instead of
+            // destroying whatever landed there first.
+            for (var attempt = 0; ; attempt++)
+            {
+                target = EnsureFreeTarget(mission);
+
+                try
+                {
+                    File.Move(plan.PartPath, target, overwrite: false);
+                    break;
+                }
+                catch (IOException) when (attempt < 3)
+                {
+                    _logger.LogInformation(
+                        "{Path} appeared while finishing; choosing another name.",
+                        target);
+                }
+            }
 
             if (plan.LastModified is { } modified)
             {
                 // Cosmetic, so a failure must not fail the mission.
                 try
                 {
-                    File.SetLastWriteTimeUtc(mission.TargetPath, modified.UtcDateTime);
+                    File.SetLastWriteTimeUtc(target, modified.UtcDateTime);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException)
                 {
-                    _logger.LogDebug(ex, "Could not stamp {Path} with the server timestamp.", mission.TargetPath);
+                    _logger.LogDebug(ex, "Could not stamp {Path} with the server timestamp.", target);
                 }
             }
 
             return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Returns a path that does not exist yet, renaming the mission when the current target has
+        /// been taken in the meantime.
+        /// </summary>
+        private string EnsureFreeTarget(DownloadMission mission)
+        {
+            var target = mission.TargetPath;
+
+            for (var attempt = 0; attempt < 1000 && File.Exists(target); attempt++)
+            {
+                var folder = Path.GetDirectoryName(target);
+                if (string.IsNullOrEmpty(folder))
+                {
+                    break;
+                }
+
+                var unique = MakeUniquePath(folder, Path.GetFileName(target));
+
+                _logger.LogInformation(
+                    "{Path} already exists; saving {FileName} as {UniquePath} instead.",
+                    target,
+                    mission.FileName,
+                    unique);
+
+                target = unique;
+
+                UiInvoke(() =>
+                {
+                    mission.FileName = Path.GetFileName(unique);
+                    mission.TargetPath = unique;
+                });
+            }
+
+            return target;
         }
 
         private HttpClient CreateClient()
@@ -944,13 +1009,134 @@ namespace Kunai.Services
         /// at its final offset, so finishing is a rename; the single ".part" file also makes
         /// cleanup on delete unambiguous.
         /// </summary>
-        private string ResolvePartPath(DownloadMission mission)
+        private string ResolvePartPath(DownloadMission mission) =>
+            ResolvePartPath(mission.TargetPath, mission.Id);
+
+        private string ResolvePartPath(string targetPath, string missionId)
         {
             // Named after the target so a part file in the download folder is recognisable, with
             // a short mission id so two same-named targets cannot share one file.
-            var tag = mission.Id.Length > 8 ? mission.Id[..8] : mission.Id;
-            var name = $"{Path.GetFileName(mission.TargetPath)}.{tag}.part";
+            var tag = missionId.Length > 8 ? missionId[..8] : missionId;
+            var name = $"{Path.GetFileName(targetPath)}.{tag}.part";
             return Path.Combine(ResolveTempDirectory(), name);
+        }
+
+        /// <summary>
+        /// Renames a mission when the server knows a better name than the URL does. The usual case
+        /// is an API endpoint (".../download?fileId=...") whose only real name is in
+        /// Content-Disposition. Nothing is moved on disk: this runs before the part file exists,
+        /// and a mission that already has bytes keeps the name it started with.
+        /// </summary>
+        private TransferPlan ApplyServerFileName(DownloadMission mission, TransferPlan plan)
+        {
+            if (string.IsNullOrWhiteSpace(plan.SuggestedFileName))
+            {
+                return plan;
+            }
+
+            var suggested = SanitizeFileName(plan.SuggestedFileName);
+
+            if (suggested.Length == 0
+                || string.Equals(Path.GetFileName(mission.TargetPath), suggested, StringComparison.OrdinalIgnoreCase)
+                || File.Exists(plan.PartPath))
+            {
+                return plan;
+            }
+
+            // A "(1)" suffix from the duplicate-name check is not a different file name, so the
+            // same name must not trigger a rename (and the log line that goes with it).
+            if (string.Equals(StripCopySuffix(Path.GetFileName(mission.TargetPath)), suggested, StringComparison.OrdinalIgnoreCase))
+            {
+                return plan;
+            }
+
+            var folder = Path.GetDirectoryName(mission.TargetPath);
+            if (string.IsNullOrEmpty(folder))
+            {
+                return plan;
+            }
+
+            var targetPath = MakeUniquePath(folder, suggested);
+
+            if (string.Equals(targetPath, mission.TargetPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return plan;
+            }
+
+            _logger.LogInformation(
+                "Server named the file {FileName}; using it instead of {OldName}.",
+                Path.GetFileName(targetPath),
+                Path.GetFileName(mission.TargetPath));
+
+            UiInvoke(() =>
+            {
+                mission.FileName = Path.GetFileName(targetPath);
+                mission.TargetPath = targetPath;
+            });
+
+            return plan with { PartPath = ResolvePartPath(targetPath, mission.Id) };
+        }
+
+        /// <summary>
+        /// Removes a duplicate-name suffix: "range (2).bin" becomes "range.bin", so a name only
+        /// differing by that suffix compares equal to the base name the server reported.
+        /// </summary>
+        internal static string StripCopySuffix(string fileName)
+        {
+            var stem = Path.GetFileNameWithoutExtension(fileName);
+            var extension = Path.GetExtension(fileName);
+
+            var match = Regex.Match(stem, @"^(?<stem>.*) \(\d+\)$");
+
+            return match.Success ? match.Groups["stem"].Value + extension : fileName;
+        }
+
+        /// <summary>
+        /// Turns a server-supplied name into something safe to create: no path separators, no
+        /// characters Windows rejects, no trailing dot or space, and short enough for MAX_PATH.
+        /// </summary>
+        internal static string SanitizeFileName(string candidate)
+        {
+            var name = Path.GetFileName(candidate).Trim();
+
+            foreach (var invalid in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(invalid, '_');
+            }
+
+            name = name.TrimEnd('.', ' ');
+
+            return name.Length > 180 ? name[..180] : name;
+        }
+
+        /// <summary>
+        /// The name the server wants the file to have: Content-Disposition first (including the
+        /// RFC 5987 form), then the URL a redirect landed on, which sometimes carries the real
+        /// name when the original API URL does not.
+        /// </summary>
+        internal static string? ReadSuggestedFileName(HttpResponseMessage response)
+        {
+            var disposition = response.Content.Headers.ContentDisposition;
+            var declared = disposition?.FileNameStar ?? disposition?.FileName;
+
+            if (!string.IsNullOrWhiteSpace(declared))
+            {
+                return declared.Trim().Trim('"');
+            }
+
+            var finalPath = response.RequestMessage?.RequestUri?.AbsolutePath;
+            if (string.IsNullOrEmpty(finalPath))
+            {
+                return null;
+            }
+
+            var fromPath = Path.GetFileName(finalPath);
+            var extension = Path.GetExtension(fromPath);
+
+            // A path with no real extension (".../download") says nothing about the file name.
+            return extension.Length is > 1 and <= 10 && fromPath.Length > extension.Length
+                ? fromPath
+                : null;
         }
 
         private string ResolveDownloadsFolder()
@@ -996,10 +1182,18 @@ namespace Kunai.Services
             return name;
         }
 
-        private static string MakeUniquePath(string folder, string fileName)
+        /// <summary>
+        /// A free path for <paramref name="fileName"/>: "name (1).ext", "name (2).ext" and so on.
+        /// <paramref name="isTaken"/> covers names that are not on disk yet — two missions created
+        /// seconds apart would otherwise both pick the same target, and whichever finished second
+        /// would replace the other's file.
+        /// </summary>
+        internal static string MakeUniquePath(string folder, string fileName, Func<string, bool>? isTaken = null)
         {
+            bool Taken(string candidate) => File.Exists(candidate) || (isTaken?.Invoke(candidate) ?? false);
+
             var path = Path.Combine(folder, fileName);
-            if (!File.Exists(path))
+            if (!Taken(path))
             {
                 return path;
             }
@@ -1010,7 +1204,7 @@ namespace Kunai.Services
             for (var i = 1; i < 1000; i++)
             {
                 var candidate = Path.Combine(folder, $"{stem} ({i}){extension}");
-                if (!File.Exists(candidate))
+                if (!Taken(candidate))
                 {
                     return candidate;
                 }
@@ -1126,7 +1320,8 @@ namespace Kunai.Services
             bool SupportsRange,
             int Connections,
             string PartPath,
-            DateTimeOffset? LastModified);
+            DateTimeOffset? LastModified,
+            string? SuggestedFileName);
 
         /// <summary>
         /// Bytes accounted for by the current run. Chunks are claimed from a shared queue, so the

@@ -154,7 +154,7 @@
                             <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock
                                     Style="{StaticResource BodyStrongTextBlockStyle}"
-                                    Text="{x:Bind FileName}"
+                                    Text="{x:Bind FileName, Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis" />
                                 <ProgressBar
                                     Height="4"

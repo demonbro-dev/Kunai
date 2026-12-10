@@ -11,12 +11,17 @@ namespace Kunai.Models
     {
         public required string Id { get; init; }
 
-        public required string FileName { get; init; }
+        /// <summary>
+        /// Shown in the list. Observable because the name can be corrected after the first probe:
+        /// the URL often says "download" while the server's Content-Disposition knows better.
+        /// </summary>
+        [ObservableProperty]
+        public partial string FileName { get; set; } = string.Empty;
 
         public required string SourceUri { get; init; }
 
         /// <summary>Where the payload is written. Empty until the engine assigns a destination.</summary>
-        public string TargetPath { get; init; } = string.Empty;
+        public string TargetPath { get; set; } = string.Empty;
 
         /// <summary>
         /// Placeholder row created by the developer "demo tasks" option. It is rendered like a
