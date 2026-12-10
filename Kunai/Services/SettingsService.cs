@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Kunai.Infrastructure;
 using Kunai.Models;
 using Microsoft.Extensions.Logging;
@@ -23,10 +24,10 @@ namespace Kunai.Services
         /// <summary>Serialises concurrent saves so two writes never race on the same file.</summary>
         private readonly SemaphoreSlim _writeGate = new(1, 1);
 
-        public SettingsService(ILogger<SettingsService> logger)
+        public SettingsService(ILogger<SettingsService> logger, string? settingsPath = null)
         {
             _logger = logger;
-            _settingsPath = AppPaths.SettingsFile;
+            _settingsPath = settingsPath ?? AppPaths.SettingsFile;
 
             // The file is a few hundred bytes and every consumer (view models, the download
             // seed) reads Current straight after construction, so loading finishes here.
@@ -113,6 +114,7 @@ namespace Kunai.Services
                 }
 
                 Apply(loaded);
+                CompleteMissingValues(json);
 
                 _logger.LogInformation(
                     "Settings loaded from {Path} (threads: {Threads}, proxy: {ProxyMode}, ua: {UserAgent}).",
@@ -124,6 +126,88 @@ namespace Kunai.Services
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
                 _logger.LogError(ex, "Failed to load settings from {Path}; using defaults.", _settingsPath);
+            }
+        }
+
+        /// <summary>
+        /// Rewrites a settings file that is missing properties, filling each one with that
+        /// property's default and leaving every value already in the file untouched. Missing keys
+        /// are what a file written by an older build looks like; without this the file stays
+        /// incomplete until the user happens to change something, and the defaults the app is
+        /// actually running with never reach disk.
+        ///
+        /// A file carrying a property this build does not know is left alone: it came from a newer
+        /// version, and rewriting it would silently drop that value.
+        /// </summary>
+        private void CompleteMissingValues(string json)
+        {
+            try
+            {
+                if (JsonNode.Parse(json) is not JsonObject file)
+                {
+                    return;
+                }
+
+                if (JsonSerializer.SerializeToNode(new AppSettings(), AppSettingsJsonContext.Default.AppSettings)
+                    is not JsonObject defaults)
+                {
+                    return;
+                }
+
+                var known = defaults.Select(property => property.Key)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                var foreign = file.Select(property => property.Key)
+                    .Where(key => !known.Contains(key))
+                    .ToList();
+
+                if (foreign.Count > 0)
+                {
+                    _logger.LogWarning(
+                        "Settings file {Path} holds {Count} value(s) this build does not know ({Keys}); leaving it as it is.",
+                        _settingsPath,
+                        foreign.Count,
+                        string.Join(", ", foreign));
+                    return;
+                }
+
+                var filled = new List<string>();
+
+                foreach (var (name, value) in defaults)
+                {
+                    var present = file.Any(property =>
+                        string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase));
+
+                    if (present)
+                    {
+                        continue;
+                    }
+
+                    file[name] = value?.DeepClone();
+                    filled.Add(name);
+                }
+
+                if (filled.Count == 0)
+                {
+                    return;
+                }
+
+                var completed = file.ToJsonString(AppSettingsJsonContext.Default.Options);
+
+                // Same temp-then-swap as SaveAsync: a crash mid-write must not truncate the file.
+                var tempPath = _settingsPath + ".tmp";
+                File.WriteAllText(tempPath, completed);
+                File.Move(tempPath, _settingsPath, overwrite: true);
+
+                _logger.LogInformation(
+                    "Filled {Count} missing setting(s) in {Path} with their defaults: {Keys}.",
+                    filled.Count,
+                    _settingsPath,
+                    string.Join(", ", filled));
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Could not complete the settings file {Path}.", _settingsPath);
             }
         }
 
