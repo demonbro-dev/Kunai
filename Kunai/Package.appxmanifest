@@ -13,7 +13,7 @@
   <Identity
     Name="Skarledd.Kunai"
     Publisher="CN=97CF0665-2646-42CF-9362-2E7DE93A8457"
-    Version="1.0.0.0" />
+    Version="1.0.1.0" />
 
   <mp:PhoneIdentity PhoneProductId="e68b736a-41bf-4de0-8ae3-d3f24e694ab4" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
