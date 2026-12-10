@@ -152,6 +152,12 @@ $buildArgs = @(
 switch ($PackageType) {
     'msix' {
         $buildArgs += @('-p:AppxPackageSigningEnabled=false', "-p:Platform=$platform")
+
+        if ($Configuration -eq 'Release') {
+            # Packaging publishes under the hood, and Release turns on PublishTrimmed, which the
+            # SDK refuses for a framework-dependent output (NETSDK1102).
+            $buildArgs += '-p:SelfContained=true'
+        }
     }
     'msixbundle' {
         $buildArgs += @(
@@ -194,17 +200,22 @@ if ($LASTEXITCODE -ne 0) {
     throw "Build failed with exit code $LASTEXITCODE."
 }
 
-# Locate the artefact this run produced. A single-platform build writes into bin\<Platform>\...
-# and a bundle into AppPackages\; upload packages carry no configuration in their name, so
-# "newest matching file" is what identifies this build's output.
-$filter = switch ($PackageType) {
-    'msix' { "*_${platform}_*.msix" }
-    'msixbundle' { '*.msixbundle' }
-    'msixupload' { '*.msixupload' }
-}
-
-$artifact = Get-ChildItem $root -Recurse -Filter $filter -File -ErrorAction SilentlyContinue |
+# Locate the artefact this run produced. A single-platform build writes under bin\, a bundle into
+# AppPackages\; upload packages carry no configuration in their name, so "newest matching file" is
+# what identifies this build's output.
+#
+# The name has to be matched loosely: a Release single-platform package is named
+# Kunai_1.0.0.0_x64.msix while Debug calls itself Kunai_1.0.0.0_x64_Debug.msix, so a pattern that
+# insists on "..._x64_..." misses the Release one and silently picks up a stale Debug package from
+# an earlier run. The configuration filter below is what actually separates the two.
+$artifact = Get-ChildItem $root -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $_.FullName -notmatch '\\obj\\' } |
+    Where-Object {
+        ($PackageType -eq 'msix' -and $_.Extension -eq '.msix' -and $_.Name -match "_${platform}[_.]") -or
+        ($PackageType -eq 'msixbundle' -and $_.Extension -eq '.msixbundle') -or
+        ($PackageType -eq 'msixupload' -and $_.Extension -eq '.msixupload')
+    } |
+    Where-Object { if ($Configuration -eq 'Debug') { $_.Name -match '_Debug' } else { $_.Name -notmatch '_Debug' } } |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
 
