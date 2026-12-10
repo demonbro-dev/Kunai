@@ -143,6 +143,9 @@
   <data name="Set_Header_Downloading.Text" xml:space="preserve">
     <value>Downloading</value>
   </data>
+  <data name="Set_ActiveDownloadsWarning.Message" xml:space="preserve">
+    <value>Warning: some settings cannot be changed while downloads are active.</value>
+  </data>
   <data name="Set_Header_Network.Text" xml:space="preserve">
     <value>Network</value>
   </data>

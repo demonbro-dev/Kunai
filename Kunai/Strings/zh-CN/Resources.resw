@@ -143,6 +143,9 @@
   <data name="Set_Header_Downloading.Text" xml:space="preserve">
     <value>下载</value>
   </data>
+  <data name="Set_ActiveDownloadsWarning.Message" xml:space="preserve">
+    <value>警告：当存在下载任务时，部分设置项不可修改。</value>
+  </data>
   <data name="Set_Header_Network.Text" xml:space="preserve">
     <value>网络</value>
   </data>

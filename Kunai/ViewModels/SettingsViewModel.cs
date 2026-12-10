@@ -72,6 +72,17 @@ namespace Kunai.ViewModels
         [ObservableProperty]
         public partial int ProxyModeIndex { get; set; }
 
+        /// <summary>
+        /// True while the downloading page holds real missions. Only the two path fields are
+        /// locked by it: a running mission resolved them when it started, so editing them now
+        /// would not move anything already in flight.
+        /// </summary>
+        [ObservableProperty]
+        public partial bool HasActiveDownloads { get; set; }
+
+        /// <summary>Download path and temporary path, the two settings a running mission already read.</summary>
+        public bool CanEditPaths => !HasActiveDownloads;
+
         [ObservableProperty]
         public partial string ProxyAddress { get; set; } = string.Empty;
 
@@ -162,6 +173,11 @@ namespace Kunai.ViewModels
             ShowDemoTasks = current.ShowDemoTasks;
             AutoPasteClipboard = current.AutoPasteClipboard;
             DownloadPath = current.DownloadPath;
+
+            // Missions can already be loaded (and running) before this page is opened, so the
+            // first value has to be sampled rather than waited for.
+            _downloads.ActiveMissions.CollectionChanged += (_, _) => RefreshActiveDownloads();
+            RefreshActiveDownloads();
 
             _isInitializing = false;
 
@@ -298,6 +314,13 @@ namespace Kunai.ViewModels
             OnPropertyChanged(nameof(IsCustomProxy));
             Persist();
         }
+
+        partial void OnHasActiveDownloadsChanged(bool value) =>
+            OnPropertyChanged(nameof(CanEditPaths));
+
+        /// <summary>Demo rows are placeholders that never transfer, so they must not lock the page.</summary>
+        private void RefreshActiveDownloads() =>
+            HasActiveDownloads = _downloads.ActiveMissions.Any(mission => !mission.IsDemo);
 
         partial void OnProxyAddressChanged(string value) => Persist();
 

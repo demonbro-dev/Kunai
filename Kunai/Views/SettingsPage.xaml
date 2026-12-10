@@ -17,6 +17,18 @@
             Spacing="8"
             HorizontalAlignment="Stretch">
 
+            <!--
+                Shown while the downloading page has missions: a running mission has already
+                resolved its download and temporary paths, so those two fields are locked while
+                the queue is busy. Not closable - dismissing it would not make them editable.
+            -->
+            <InfoBar
+                x:Uid="Set_ActiveDownloadsWarning"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasActiveDownloads, Mode=OneWay}"
+                Message="警告：当存在下载任务时，部分设置项不可修改。"
+                Severity="Warning" />
+
             <!-- Interface ====================================================== -->
             <Expander
                 HorizontalAlignment="Stretch"
@@ -261,12 +273,14 @@
                             <TextBox
                                 Grid.Column="0"
                                 HorizontalAlignment="Stretch"
+                                IsEnabled="{x:Bind ViewModel.CanEditPaths, Mode=OneWay}"
                                 PlaceholderText="{x:Bind ViewModel.DefaultDownloadPathHint}"
                                 Text="{x:Bind ViewModel.DownloadPath, Mode=TwoWay}" />
                             <Button
                                 x:Uid="Set_BrowseDownloadPath"
                                 Grid.Column="1"
                                 Click="OnBrowseDownloadPathClick"
+                                IsEnabled="{x:Bind ViewModel.CanEditPaths, Mode=OneWay}"
                                 Content="Browse..." />
                         </Grid>
                     </StackPanel>
@@ -295,12 +309,14 @@
                             <TextBox
                                 Grid.Column="0"
                                 HorizontalAlignment="Stretch"
+                                IsEnabled="{x:Bind ViewModel.CanEditPaths, Mode=OneWay}"
                                 PlaceholderText="{x:Bind ViewModel.DefaultTempPathHint}"
                                 Text="{x:Bind ViewModel.TempPath, Mode=TwoWay}" />
                             <Button
                                 x:Uid="Set_Browse"
                                 Grid.Column="1"
                                 Click="OnBrowseTempPathClick"
+                                IsEnabled="{x:Bind ViewModel.CanEditPaths, Mode=OneWay}"
                                 Content="Browse..." />
                         </Grid>
                     </StackPanel>
