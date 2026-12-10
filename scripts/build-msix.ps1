@@ -159,6 +159,13 @@ switch ($PackageType) {
             '-p:AppxBundle=Always'
             '-p:AppxBundlePlatforms=x86|x64|arm64'
         )
+
+        if ($Configuration -eq 'Release') {
+            # Packaging publishes under the hood, and Release turns on PublishTrimmed, which the
+            # SDK refuses for a framework-dependent output (NETSDK1102). Debug stays
+            # framework-dependent, which keeps that bundle small.
+            $buildArgs += '-p:SelfContained=true'
+        }
     }
     'msixupload' {
         # StoreUpload turns on a disposable signing certificate, but the target that creates it
