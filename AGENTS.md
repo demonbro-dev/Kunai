@@ -233,8 +233,11 @@ Ordered by how often they actually bite.
 `Kunai.Tests` covers the pure model logic — mission capability rules and the diagnostics exporter.
 Everything else is verified manually and evidence-based:
 
-> A test host cannot start inside the agent sandbox (it needs to watch its parent process), so run
-> the suite from a normal terminal or let CI do it.
+> Run the suite with `dotnet test Kunai.Tests/Kunai.Tests.csproj -p:Platform=x64`; CI runs the same
+> command. The test host is unpackaged, so the test project consumes a build of the app without the
+> Windows App SDK deployment initializer — that initializer calls `DeploymentManager.Initialize()`,
+> which needs package identity and otherwise kills the host with `REGDB_E_CLASSNOTREG` before any
+> test body runs (see the comment on the `ProjectReference` in `Kunai.Tests.csproj`).
 
 1. **Local test server:** `scripts/testserver.ps1` (`HttpListener`)
    - `/range.bin` — 8 MB, honours Range (206)
@@ -265,6 +268,9 @@ pwsh -NoProfile -File scripts\set-version.ps1 1.1.0
 
 # Release (enables PublishTrimmed; use this to catch AOT warnings)
 dotnet publish Kunai\Kunai.csproj -p:Platform=x64 -c Release -v:q --nologo
+
+# Unit tests (pure model + exporter logic)
+dotnet test Kunai.Tests\Kunai.Tests.csproj -p:Platform=x64
 
 # Start the test server
 pwsh -NoProfile -File scripts\testserver.ps1 -Port 8899

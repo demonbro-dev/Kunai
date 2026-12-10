@@ -35,16 +35,9 @@ jobs:
           -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
           -v:q --nologo
 
-      # The test project builds here so a broken test still fails CI, but the run itself is
-      # local-only for now.
-      #
-      # Kunai.Tests references the WinUI app, and that assembly runs a module initializer which
-      # boots the Windows App SDK as soon as it loads. On a machine without the Windows App
-      # Runtime registered that throws REGDB_E_CLASSNOTREG in the type initializer, before any
-      # test body executes. Installing the runtime did not fix it on the hosted runner, and
-      # WindowsAppSDKSelfContained is rejected for class libraries.
-      #
-      # Run it locally with:
-      #   dotnet test Kunai.Tests/Kunai.Tests.csproj -p:Platform=x64
-      - name: Build the tests
-        run: dotnet build Kunai.Tests/Kunai.Tests.csproj -c Debug -p:Platform=x64 -v:q --nologo
+      # The test host runs unpackaged, so Kunai.Tests consumes a build of the app without the
+      # Windows App SDK deployment initializer (which needs package identity and otherwise throws
+      # REGDB_E_CLASSNOTREG before the first test body). That is handled by the ProjectReference in
+      # Kunai.Tests.csproj, so a plain `dotnet test` works here.
+      - name: Test
+        run: dotnet test Kunai.Tests/Kunai.Tests.csproj -c Debug -p:Platform=x64 -v:q --nologo

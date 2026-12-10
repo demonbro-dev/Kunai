@@ -46,8 +46,8 @@ namespace Kunai.Tests
             var destination = Path.Combine(_data, "out.zip");
             var written = DiagnosticsExporter.Export(destination, DateTimeOffset.Now, _data);
 
-            // Four data files plus the generated environment summary.
-            Assert.Equal(5, written);
+            // Five data files (two logs, three json) plus the generated environment summary.
+            Assert.Equal(6, written);
 
             using var archive = ZipFile.OpenRead(destination);
             var names = archive.Entries.Select(e => e.FullName).ToHashSet();
@@ -110,8 +110,11 @@ namespace Kunai.Tests
             var written = DiagnosticsExporter.Export(stream, DateTimeOffset.Now, _data);
 
             Assert.Equal(1, written);
-            stream.Flush();
-            using var archive = ZipFile.OpenRead(destination);
+
+            // The exporter leaves the caller's stream open, so read the archive back through it
+            // rather than reopening the path: this FileStream was opened without sharing.
+            stream.Position = 0;
+            using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
             Assert.Equal("environment.txt", archive.Entries[0].FullName);
         }
 

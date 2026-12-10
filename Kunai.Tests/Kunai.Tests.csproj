@@ -32,7 +32,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Kunai\Kunai.csproj" />
+    <!--
+      The app assembly carries a Windows App SDK module initializer that calls
+      DeploymentManager.Initialize() as soon as it loads. That API needs package identity, so in
+      the unpackaged test host it fails with REGDB_E_CLASSNOTREG before any test body runs. The
+      packaged app is unaffected (it has identity and the framework dependency declared), so the
+      initializer is dropped only for the copy this project consumes.
+    -->
+    <ProjectReference Include="..\Kunai\Kunai.csproj"
+                      AdditionalProperties="WindowsAppSdkDeploymentManagerInitialize=false" />
   </ItemGroup>
 
 </Project>
