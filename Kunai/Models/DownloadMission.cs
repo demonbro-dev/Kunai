@@ -95,10 +95,13 @@ namespace Kunai.Models
         public string ProgressText => $"{ProgressPercent:0.0}%";
 
         /// <summary>
-        /// Bar fill. A failed mission reads as a full red bar: at 0% the bar would otherwise be
-        /// invisible, and "empty" is the wrong signal for an error.
+        /// Bar fill. A mission that reached a terminal state reads as a full bar: at 0% a failed
+        /// row would look empty, which is the wrong signal for an error, and a completed row whose
+        /// byte count was clamped short of the total would look unfinished.
         /// </summary>
-        public double ProgressBarValue => State == MissionState.Failed ? 100 : ProgressPercent;
+        public double ProgressBarValue => State is MissionState.Failed or MissionState.Completed
+            ? 100
+            : ProgressPercent;
 
         public string SizeText => $"{FormatBytes(ReceivedBytes)} / {FormatBytes(TotalBytes)}";
 
@@ -159,8 +162,13 @@ namespace Kunai.Models
         /// </summary>
         public bool CanPause => State == MissionState.Downloading && SupportsResume;
 
-        /// <summary>True when a paused or queued mission can be resumed.</summary>
-        public bool CanResume => State is MissionState.Paused or MissionState.Queued;
+        /// <summary>
+        /// True when a paused or queued mission can continue from where it stopped. That needs the
+        /// server to honour byte ranges: without them the engine truncates the part file and starts
+        /// over, so offering "Start" would silently throw the transfer away.
+        /// </summary>
+        public bool CanResume =>
+            (State is MissionState.Paused or MissionState.Queued) && SupportsResume;
 
         public static string FormatBytes(long bytes)
         {
