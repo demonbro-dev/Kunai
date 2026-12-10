@@ -1,6 +1,6 @@
 name: build-artifacts
 
-# Manual only: this produces an installable bundle for someone to download and attach, so it runs
+# Manual only: this produces an installable package for someone to download and attach, so it runs
 # on demand instead of on every push. The CI pipeline in build.yml stays the push-time gate.
 on:
   workflow_dispatch:
@@ -12,19 +12,36 @@ on:
           - Debug
           - Release
         default: Debug
+      package:
+        description: 'Package to build (msixupload is the Store artifact and always Release)'
+        type: choice
+        options:
+          - msixbundle
+          - msixupload
+        default: msixbundle
 
 permissions:
   contents: read
 
 jobs:
-  bundle:
-    # A bundle builds x86 + x64 + arm64, and Release turns on PublishTrimmed, so this takes
+  package:
+    # A bundle builds x86 + x64 + arm64, and an upload goes through publish as well, so these take
     # noticeably longer than the Debug pull-request build.
     runs-on: windows-latest
     timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4
+
+      # StoreUpload turns on a disposable signing certificate and the Store re-signs on
+      # submission, so only Release makes sense here. Failing early beats producing a Debug
+      # upload nobody can submit.
+      - name: Check inputs
+        if: inputs.package == 'msixupload' && inputs.configuration != 'Release'
+        shell: pwsh
+        run: |
+          Write-Error "msixupload is the Store artifact and is only built as Release."
+          exit 1
 
       # global.json accepts the installed SDK by major version, and setup-dotnet caches the
       # NuGet packages against the lock file that is committed with the project.
@@ -36,25 +53,28 @@ jobs:
           cache-dependency-path: Kunai/packages.lock.json
 
       # The script does what the raw dotnet command would miss: it builds the three architectures
-      # into one bundle, then unpacks the result and fails if an application package lost zh-CN.
+      # into one package, then unpacks the result and fails if an application package lost zh-CN.
       # That check is the only regression guard for the localisation pitfall in AGENTS.md.
-      - name: Build bundle
+      - name: Build ${{ inputs.package }}
         run: >
           pwsh -NoProfile -File scripts/build-msix.ps1
-          -Configuration ${{ inputs.configuration }} -PackageType msixbundle
+          -Configuration ${{ inputs.configuration }} -PackageType ${{ inputs.package }}
 
-      # The bundle is unsigned, so anyone installing it by hand wants a hash to compare against
+      # The package is unsigned, so anyone installing it by hand wants a hash to compare against
       # the one the build printed in the log.
       - name: Write checksums
         shell: pwsh
         run: |
-          Get-ChildItem Kunai\AppPackages -Recurse -Filter *.msixbundle | ForEach-Object {
-            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
-            "$hash  $($_.Name)" | Out-File -FilePath "$($_.FullName).sha256" -Encoding ascii
-            Write-Host "$($_.Name) SHA256 $hash"
-          }
+          Get-ChildItem Kunai\AppPackages -Recurse -File |
+            Where-Object { $_.Extension -in '.msixbundle', '.msixupload' } |
+            ForEach-Object {
+              $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+              "$hash  $($_.Name)" | Out-File -FilePath "$($_.FullName).sha256" -Encoding ascii
+              Write-Host "$($_.Name) SHA256 $hash"
+            }
 
       - name: Upload bundle
+        if: inputs.package == 'msixbundle'
         uses: actions/upload-artifact@v4
         with:
           name: kunai-${{ inputs.configuration }}-msixbundle
@@ -62,4 +82,15 @@ jobs:
           path: |
             Kunai/AppPackages/**/*.msixbundle
             Kunai/AppPackages/**/*.msixbundle.sha256
+          if-no-files-found: error
+
+      - name: Upload Store package
+        if: inputs.package == 'msixupload'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kunai-Release-msixupload
+          retention-days: 30
+          path: |
+            Kunai/AppPackages/**/*.msixupload
+            Kunai/AppPackages/**/*.msixupload.sha256
           if-no-files-found: error

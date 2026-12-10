@@ -35,6 +35,13 @@ jobs:
           -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
           -v:q --nologo
 
+      # Release differs in ways a Debug build cannot show: it is self-contained, ReadyToRun, and
+      # the packaging pipeline takes a different path - NETSDK1102 and the like only appear here.
+      # Building through the script (not a bare dotnet build) also runs the zh-CN assertion, so a
+      # Release package that lost a language fails the pull request rather than the release.
+      - name: Build Release
+        run: pwsh -NoProfile -File scripts/build-msix.ps1 -Configuration Release
+
       # The test host runs unpackaged, so Kunai.Tests consumes a build of the app without the
       # Windows App SDK deployment initializer (which needs package identity and otherwise throws
       # REGDB_E_CLASSNOTREG before the first test body). That is handled by the ProjectReference in
