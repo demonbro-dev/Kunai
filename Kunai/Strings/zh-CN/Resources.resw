@@ -207,7 +207,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>聚合通知</value>
   </data>
   <data name="Set_AggregateNotificationDesc.Text" xml:space="preserve">
-    <value>多个任务全部结束后，只提示一条汇总。</value>
+    <value>只在多个任务全部结束后显示一条汇总。</value>
   </data>
   <data name="Notification_FailedTitle" xml:space="preserve">
     <value>下载失败</value>
