@@ -472,6 +472,9 @@ https://example.com/another-file.iso</value>
   <data name="Common_MultiSelect.Text" xml:space="preserve">
     <value>多选</value>
   </data>
+  <data name="Common_MultiSelectTip.Text" xml:space="preserve">
+    <value>一次选择多个任务</value>
+  </data>
   <data name="DeletePrompt_BodyMany" xml:space="preserve">
     <value>将删除 {0} 个任务。</value>
   </data>

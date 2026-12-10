@@ -79,9 +79,14 @@
                     Background="{ThemeResource ControlStrokeColorDefaultBrush}"
                     CornerRadius="1" />
 
-                <ToggleButton
-                    IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Select several missions at once">
+                <ToggleButton IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}">
+                    <!--
+                        The tip is content rather than a string on the attached property: only a
+                        nested element can carry x:Uid and pick up the localized string.
+                    -->
+                    <ToolTipService.ToolTip>
+                        <TextBlock x:Uid="Common_MultiSelectTip" Text="Select several missions at once" />
+                    </ToolTipService.ToolTip>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="14" Glyph="&#xE762;" />
                         <TextBlock x:Uid="Common_MultiSelect" Text="Multi-select" />

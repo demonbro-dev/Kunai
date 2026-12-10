@@ -472,6 +472,9 @@ https://example.com/another-file.iso</value>
   <data name="Common_MultiSelect.Text" xml:space="preserve">
     <value>Multi-select</value>
   </data>
+  <data name="Common_MultiSelectTip.Text" xml:space="preserve">
+    <value>Select several missions at once</value>
+  </data>
   <data name="DeletePrompt_BodyMany" xml:space="preserve">
     <value>Remove {0} missions?</value>
   </data>
