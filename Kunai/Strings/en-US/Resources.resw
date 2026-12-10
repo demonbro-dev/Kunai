@@ -276,7 +276,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Browse...</value>
   </data>
   <data name="Set_TempPathDesc.Text" xml:space="preserve">
-    <value>Empty keeps in-flight files in the download folder, so finishing is a rename.</value>
+    <value>Empty uses the download folder.</value>
   </data>
   <data name="Set_Browse.Content" xml:space="preserve">
     <value>Browse...</value>

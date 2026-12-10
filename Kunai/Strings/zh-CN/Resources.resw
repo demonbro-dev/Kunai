@@ -276,7 +276,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>浏览…</value>
   </data>
   <data name="Set_TempPathDesc.Text" xml:space="preserve">
-    <value>留空则与下载目录相同，下载中的文件就放在目标旁边，完成时只需改名。</value>
+    <value>留空则与下载目录相同。</value>
   </data>
   <data name="Set_Browse.Content" xml:space="preserve">
     <value>浏览…</value>
