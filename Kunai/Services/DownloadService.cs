@@ -32,6 +32,16 @@ namespace Kunai.Services
         /// <summary>Smallest worthwhile segment; below this the split costs more than it saves.</summary>
         private const long MinimumSegmentBytes = 256 * 1024;
 
+        /// <summary>
+        /// How many chunks a file is cut into. Chunks, not connections, are the unit of work:
+        /// whoever finishes first pulls the next one, so the tail never waits on one connection.
+        /// </summary>
+        private const int TargetChunkCount = 1024;
+
+        private const long MinimumChunkBytes = 256 * 1024;
+
+        private const long MaximumChunkBytes = 32 * 1024 * 1024;
+
         private readonly ILogger<DownloadService> _logger;
         private readonly ISettingsService _settings;
         private readonly IMissionStore _store;
@@ -363,35 +373,26 @@ namespace Kunai.Services
 
                 var plan = await ProbeAsync(client, mission, token).ConfigureAwait(false);
 
-                // Segment count can change when resuming against a different file size.
-                if (mission.SegmentOffsets.Length != plan.Segments)
-                {
-                    mission.SegmentOffsets = new long[plan.Segments];
-                }
+                PrepareChunkState(mission, plan);
 
-                if (!plan.SupportsRange)
-                {
-                    // No resume possible: always start clean rather than write into a stale part.
-                    mission.SegmentOffsets = new long[1];
-                    TryDeleteFile(plan.PartPath);
-                }
-
-                var resumed = SumOffsets(mission.SegmentOffsets);
+                var doneBytes = CompletedBytes(mission, plan.TotalBytes);
 
                 UiInvoke(() =>
                 {
                     mission.SupportsResume = plan.SupportsRange;
                     mission.TotalBytes = plan.TotalBytes;
-                    mission.SegmentCount = plan.Segments;
-                    mission.ReceivedBytes = resumed;
+                    mission.SegmentCount = plan.Connections;
+                    mission.ReceivedBytes = doneBytes;
                     RaiseMissionUpdated(mission);
                 });
 
                 _logger.LogInformation(
-                    "Starting {FileName}: {Total} bytes, {Segments} segment(s), resume: {Resume}.",
+                    "Starting {FileName}: {Total} bytes, {Connections} connection(s), {Chunks} chunk(s), {Done} already done, resume: {Resume}.",
                     mission.FileName,
                     plan.TotalBytes,
-                    plan.Segments,
+                    plan.Connections,
+                    mission.ChunkDone.Length,
+                    doneBytes,
                     plan.SupportsRange);
 
                 await TransferAsync(client, mission, plan, pump, token).ConfigureAwait(false);
@@ -403,7 +404,8 @@ namespace Kunai.Services
                     mission.BytesPerSecond = 0;
                     mission.State = MissionState.Completed;
                     mission.CompletedAt = DateTimeOffset.Now;
-                    mission.SegmentOffsets = [];
+                    mission.ChunkSize = 0;
+                    mission.ChunkDone = [];
 
                     ActiveMissions.Remove(mission);
                     CompletedMissions.Insert(0, mission);
@@ -506,7 +508,7 @@ namespace Kunai.Services
             }
 
             var threads = Math.Clamp(_settings.Current.ThreadCount, 1, 32);
-            var segments = supportsRange && total > 0
+            var connections = supportsRange && total > 0
                 ? (int)Math.Clamp(total / MinimumSegmentBytes, 1, threads)
                 : 1;
 
@@ -515,25 +517,19 @@ namespace Kunai.Services
                 ? response.Content.Headers.LastModified
                 : null;
 
-            var segmentStart = new long[segments];
-            var segmentEnd = new long[segments];
-
-            for (var i = 0; i < segments; i++)
-            {
-                segmentStart[i] = total > 0 ? total * i / segments : 0;
-                segmentEnd[i] = total > 0 ? (total * (i + 1) / segments) - 1 : long.MaxValue;
-            }
-
             return new TransferPlan(
                 total,
                 supportsRange,
-                segments,
+                connections,
                 ResolvePartPath(mission),
-                segmentStart,
-                segmentEnd,
                 lastModified);
         }
 
+        /// <summary>
+        /// Fetches the file. Chunks are pulled from a shared queue rather than handed out as one
+        /// range per connection: a connection that finishes early takes the next chunk, so the
+        /// tail of a transfer is never gated on the slowest of the original splits.
+        /// </summary>
         private async Task TransferAsync(
             HttpClient client,
             DownloadMission mission,
@@ -541,9 +537,7 @@ namespace Kunai.Services
             ProgressPump pump,
             CancellationToken token)
         {
-            var offsets = mission.SegmentOffsets;
-
-            // One handle shared by every segment: RandomAccess takes an explicit offset per call,
+            // One handle shared by every chunk: RandomAccess takes an explicit offset per call,
             // so concurrent writes to disjoint ranges need no locking.
             using var handle = File.OpenHandle(
                 plan.PartPath,
@@ -554,46 +548,136 @@ namespace Kunai.Services
 
             if (plan.TotalBytes > 0)
             {
-                // Pre-allocate so segments never race to grow the file.
+                // Pre-allocate so chunks never race to grow the file.
                 RandomAccess.SetLength(handle, plan.TotalBytes);
             }
 
-            var tasks = new Task[plan.Segments];
+            var progress = new TransferProgress(CompletedBytes(mission, plan.TotalBytes));
 
-            for (var i = 0; i < plan.Segments; i++)
+            if (!plan.SupportsRange)
             {
-                var index = i;
+                await DownloadWholeAsync(client, mission, handle, pump, progress, token).ConfigureAwait(false);
+                return;
+            }
+
+            var done = mission.ChunkDone;
+            var chunkSize = mission.ChunkSize;
+            var cursor = -1;
+
+            var tasks = new Task[plan.Connections];
+
+            for (var i = 0; i < plan.Connections; i++)
+            {
                 tasks[i] = Task.Run(
-                    () => DownloadSegmentAsync(client, mission, plan, index, offsets, handle, pump, token),
+                    async () =>
+                    {
+                        while (true)
+                        {
+                            var index = Interlocked.Increment(ref cursor);
+                            if (index >= done.Length)
+                            {
+                                return;
+                            }
+
+                            if (done[index])
+                            {
+                                // Left over from a previous run.
+                                continue;
+                            }
+
+                            var from = index * chunkSize;
+                            var to = Math.Min(from + chunkSize - 1, plan.TotalBytes - 1);
+
+                            await DownloadChunkAsync(client, mission, handle, pump, progress, from, to, token)
+                                .ConfigureAwait(false);
+
+                            done[index] = true;
+                        }
+                    },
                     token);
             }
 
             await Task.WhenAll(tasks).ConfigureAwait(false);
         }
 
-        private async Task DownloadSegmentAsync(
+        /// <summary>One chunk of the file, written at its final offset.</summary>
+        private async Task DownloadChunkAsync(
             HttpClient client,
             DownloadMission mission,
-            TransferPlan plan,
-            int index,
-            long[] offsets,
             SafeFileHandle handle,
             ProgressPump pump,
+            TransferProgress progress,
+            long from,
+            long to,
             CancellationToken token)
         {
-            var position = plan.SegmentStart[index] + Interlocked.Read(ref offsets[index]);
-            var to = plan.SegmentEnd[index];
-
-            if (position > to)
-            {
-                return;
-            }
-
             using var request = new HttpRequestMessage(HttpMethod.Get, mission.SourceUri);
-            if (plan.SupportsRange)
+            request.Headers.Range = new RangeHeaderValue(from, to);
+
+            using var response = await client
+                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+                .ConfigureAwait(false);
+
+            if (response.StatusCode != HttpStatusCode.PartialContent)
             {
-                request.Headers.Range = new RangeHeaderValue(position, to);
+                // The probe negotiated ranges, so a 200 here means the server changed its mind.
+                // Streaming that body from `from` would silently shift every byte.
+                throw new HttpRequestException(
+                    $"Range request for {mission.FileName} returned {(int)response.StatusCode} instead of 206.");
             }
+
+            await using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+
+            var buffer = new byte[BufferSize];
+            var position = from;
+            int read;
+
+            while ((read = await source.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+            {
+                // Trim the last read: a server may stream past the requested range.
+                if (position + read > to + 1)
+                {
+                    read = (int)(to + 1 - position);
+                }
+
+                if (read <= 0)
+                {
+                    break;
+                }
+
+                await RandomAccess
+                    .WriteAsync(handle, buffer.AsMemory(0, read), position, token)
+                    .ConfigureAwait(false);
+
+                position += read;
+                pump.Publish(mission, progress.Add(read));
+                await _rateLimiter.ThrottleAsync(read, token).ConfigureAwait(false);
+
+                if (position > to)
+                {
+                    break;
+                }
+            }
+
+            if (position <= to)
+            {
+                // A short response would leave a hole mid-file that no later read would notice,
+                // and the mission would still be reported as complete.
+                throw new IOException(
+                    $"The server returned {position - from} of {to - from + 1} bytes for {mission.FileName}.");
+            }
+        }
+
+        /// <summary>Server ignores ranges: one stream, always from zero.</summary>
+        private async Task DownloadWholeAsync(
+            HttpClient client,
+            DownloadMission mission,
+            SafeFileHandle handle,
+            ProgressPump pump,
+            TransferProgress progress,
+            CancellationToken token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, mission.SourceUri);
 
             using var response = await client
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
@@ -604,20 +688,91 @@ namespace Kunai.Services
             await using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
 
             var buffer = new byte[BufferSize];
+            var position = 0L;
             int read;
 
             while ((read = await source.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
             {
-                // Write straight into this segment's slice of the target file.
                 await RandomAccess
                     .WriteAsync(handle, buffer.AsMemory(0, read), position, token)
                     .ConfigureAwait(false);
 
                 position += read;
-                Interlocked.Add(ref offsets[index], read);
-                pump.Publish(mission, offsets);
+                pump.Publish(mission, progress.Add(read));
                 await _rateLimiter.ThrottleAsync(read, token).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// Decides the chunk map for this run. Kept when the file still matches the checkpoint,
+        /// reset when it does not: a different size means the old map points at the wrong bytes,
+        /// and a missing part file means the bytes it claims are gone.
+        /// </summary>
+        private void PrepareChunkState(DownloadMission mission, TransferPlan plan)
+        {
+            if (!plan.SupportsRange || plan.TotalBytes <= 0)
+            {
+                // A single stream always restarts, so there is nothing to carry over.
+                mission.ChunkSize = 0;
+                mission.ChunkDone = [];
+
+                if (File.Exists(plan.PartPath))
+                {
+                    TryDeleteFile(plan.PartPath);
+                }
+
+                return;
+            }
+
+            var chunkSize = Math.Clamp(
+                plan.TotalBytes / TargetChunkCount,
+                MinimumChunkBytes,
+                MaximumChunkBytes);
+
+            var chunkCount = (int)((plan.TotalBytes + chunkSize - 1) / chunkSize);
+
+            var reusable = mission.ChunkSize == chunkSize
+                           && mission.ChunkDone.Length == chunkCount
+                           && File.Exists(plan.PartPath);
+
+            if (reusable)
+            {
+                return;
+            }
+
+            if (mission.ChunkDone.Length > 0)
+            {
+                _logger.LogInformation(
+                    "Restarting {FileName} from zero: checkpoint {ChunkSize} B x {Chunks} no longer matches the file (part file present: {PartExists}).",
+                    mission.FileName,
+                    mission.ChunkSize,
+                    mission.ChunkDone.Length,
+                    File.Exists(plan.PartPath));
+            }
+
+            mission.ChunkSize = chunkSize;
+            mission.ChunkDone = new bool[chunkCount];
+        }
+
+        /// <summary>Bytes the checkpoint says are already in the part file.</summary>
+        private static long CompletedBytes(DownloadMission mission, long totalBytes)
+        {
+            if (mission.ChunkSize <= 0 || mission.ChunkDone.Length == 0)
+            {
+                return 0;
+            }
+
+            var done = 0;
+
+            foreach (var flag in mission.ChunkDone)
+            {
+                if (flag)
+                {
+                    done++;
+                }
+            }
+
+            return Math.Min(totalBytes, done * mission.ChunkSize);
         }
 
         /// <summary>
@@ -753,6 +908,12 @@ namespace Kunai.Services
             }
         }
 
+        /// <summary>
+        /// Where in-flight bytes are written. Follows the download folder by default, so the part
+        /// file sits on the same volume as its target: finishing is then a rename rather than a
+        /// full copy, and a large transfer does not need room on the system drive as well.
+        /// A configured path still wins, for users who want the scratch space elsewhere.
+        /// </summary>
         private string ResolveTempDirectory()
         {
             var configured = _settings.Current.TempPath;
@@ -761,18 +922,21 @@ namespace Kunai.Services
             {
                 try
                 {
-                    Directory.CreateDirectory(configured);
-                    return configured;
+                    var expanded = Environment.ExpandEnvironmentVariables(configured);
+                    Directory.CreateDirectory(expanded);
+                    return expanded;
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                    or ArgumentException or NotSupportedException)
                 {
-                    _logger.LogWarning(ex, "Temp path {Path} is unusable; using the app data folder.", configured);
+                    _logger.LogWarning(
+                        ex,
+                        "Temp path {Path} is unusable; using the download folder.",
+                        configured);
                 }
             }
 
-            var fallback = Path.Combine(AppPaths.DataDirectory, "Temp");
-            Directory.CreateDirectory(fallback);
-            return fallback;
+            return ResolveDownloadsFolder();
         }
 
         /// <summary>
@@ -782,8 +946,11 @@ namespace Kunai.Services
         /// </summary>
         private string ResolvePartPath(DownloadMission mission)
         {
-            var directory = ResolveTempDirectory();
-            return Path.Combine(directory, $"{mission.Id}.part");
+            // Named after the target so a part file in the download folder is recognisable, with
+            // a short mission id so two same-named targets cannot share one file.
+            var tag = mission.Id.Length > 8 ? mission.Id[..8] : mission.Id;
+            var name = $"{Path.GetFileName(mission.TargetPath)}.{tag}.part";
+            return Path.Combine(ResolveTempDirectory(), name);
         }
 
         private string ResolveDownloadsFolder()
@@ -866,19 +1033,6 @@ namespace Kunai.Services
             {
                 _logger.LogDebug(ex, "Could not clear part files for mission {Id}.", missionId);
             }
-        }
-
-        private static long SumOffsets(long[] offsets)
-        {
-            long total = 0;
-
-            // Indexed loop: a foreach iteration variable cannot be passed by ref to Interlocked.
-            for (var i = 0; i < offsets.Length; i++)
-            {
-                total += Interlocked.Read(ref offsets[i]);
-            }
-
-            return total;
         }
 
         private static void TryCancel(CancellationTokenSource cts)
@@ -970,14 +1124,25 @@ namespace Kunai.Services
         private sealed record TransferPlan(
             long TotalBytes,
             bool SupportsRange,
-            int Segments,
+            int Connections,
             string PartPath,
-            long[] SegmentStart,
-            long[] SegmentEnd,
             DateTimeOffset? LastModified);
 
         /// <summary>
-        /// Per-mission progress coalescer: turns the byte counters the segment tasks bump into
+        /// Bytes accounted for by the current run. Chunks are claimed from a shared queue, so the
+        /// only shared state a worker needs is this counter.
+        /// </summary>
+        private sealed class TransferProgress
+        {
+            private long _received;
+
+            public TransferProgress(long alreadyDone) => _received = alreadyDone;
+
+            public long Add(int bytes) => Interlocked.Add(ref _received, bytes);
+        }
+
+        /// <summary>
+        /// Per-mission progress coalescer: turns the byte counter the chunk workers add to into
         /// throttled, UI-thread property updates with a speed estimate.
         /// </summary>
         private sealed class ProgressPump
@@ -985,7 +1150,7 @@ namespace Kunai.Services
             private long _lastTimestamp;
             private long _lastBytes;
 
-            public void Publish(DownloadMission mission, long[] offsets)
+            public void Publish(DownloadMission mission, long received)
             {
                 var now = Stopwatch.GetTimestamp();
                 var last = Interlocked.Read(ref _lastTimestamp);
@@ -1000,7 +1165,6 @@ namespace Kunai.Services
                     return;
                 }
 
-                var received = SumOffsets(offsets);
                 var previous = Interlocked.Exchange(ref _lastBytes, received);
                 var elapsed = last == 0 ? 0 : (now - last) / (double)Stopwatch.Frequency;
                 var speed = elapsed > 0.05 ? Math.Max(0, (received - previous) / elapsed) : 0;

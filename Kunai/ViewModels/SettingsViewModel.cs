@@ -109,6 +109,9 @@ namespace Kunai.ViewModels
         /// <summary>Placeholder for the download path field: what applies when it is empty.</summary>
         public string DefaultDownloadPathHint => AppPaths.DownloadsFolder;
 
+        /// <summary>Placeholder for the temp path field: parts go beside the finished file.</summary>
+        public string DefaultTempPathHint => AppPaths.DownloadsFolder;
+
         /// <summary>
         /// Index 0 follows the system. The language names stay in their own language on purpose:
         /// a user who cannot read the current UI language still needs to find their own.

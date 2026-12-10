@@ -61,10 +61,15 @@ namespace Kunai.Models
         public partial bool SupportsResume { get; set; }
 
         /// <summary>
-        /// Bytes written per segment. Owned by the engine and persisted so a paused or crashed
-        /// transfer can continue from where each segment stopped. Not bound to the UI.
+        /// Resume state. The transfer pulls fixed-size chunks from a shared queue instead of
+        /// handing each connection one contiguous range, so progress is "which chunks are on
+        /// disk" rather than "how far each connection got". That is also what lets the queue
+        /// rebalance: an idle connection simply takes the next chunk.
         /// </summary>
-        public long[] SegmentOffsets { get; set; } = [];
+        public long ChunkSize { get; set; }
+
+        /// <summary>One flag per chunk; true means the bytes are already in the part file.</summary>
+        public bool[] ChunkDone { get; set; } = [];
 
         /// <summary>Localized reason shown when <see cref="State"/> is Failed.</summary>
         [ObservableProperty]

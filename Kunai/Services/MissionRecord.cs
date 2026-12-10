@@ -30,8 +30,14 @@ namespace Kunai.Services
         /// <summary>Server accepted byte ranges, so the transfer can resume.</summary>
         public bool SupportsResume { get; set; }
 
-        /// <summary>Per-segment byte counts; the resume state of a partially finished file.</summary>
-        public long[]? SegmentOffsets { get; set; }
+        /// <summary>Size of one transfer chunk; 0 when the transfer is not chunked.</summary>
+        public long ChunkSize { get; set; }
+
+        /// <summary>
+        /// One entry per chunk, in file order. A record written by an older build has neither
+        /// this nor <see cref="ChunkSize"/>, which the store treats as "no progress yet".
+        /// </summary>
+        public bool[]? ChunkDone { get; set; }
 
         public DateTimeOffset? CompletedAt { get; set; }
     }

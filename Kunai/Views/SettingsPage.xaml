@@ -293,10 +293,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox
-                                x:Uid="Set_TempPathBox"
                                 Grid.Column="0"
                                 HorizontalAlignment="Stretch"
-                                PlaceholderText="%LOCALAPPDATA%\Kunai\Temp"
+                                PlaceholderText="{x:Bind ViewModel.DefaultTempPathHint}"
                                 Text="{x:Bind ViewModel.TempPath, Mode=TwoWay}" />
                             <Button
                                 x:Uid="Set_Browse"

@@ -249,7 +249,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Threads</value>
   </data>
   <data name="Set_ThreadsDesc.Text" xml:space="preserve">
-    <value>Segments per task.</value>
+    <value>Concurrent connections per task.</value>
   </data>
   <data name="Set_SpeedLimit.Text" xml:space="preserve">
     <value>Speed limit</value>
@@ -276,10 +276,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>Browse...</value>
   </data>
   <data name="Set_TempPathDesc.Text" xml:space="preserve">
-    <value>Empty uses the default location.</value>
-  </data>
-  <data name="Set_TempPathBox.PlaceholderText" xml:space="preserve">
-    <value>%LOCALAPPDATA%\Kunai\Temp</value>
+    <value>Empty keeps in-flight files in the download folder, so finishing is a rename.</value>
   </data>
   <data name="Set_Browse.Content" xml:space="preserve">
     <value>Browse...</value>

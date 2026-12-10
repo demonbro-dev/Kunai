@@ -159,7 +159,8 @@ namespace Kunai.Services
             ReceivedBytes = mission.ReceivedBytes,
             SegmentCount = mission.SegmentCount,
             SupportsResume = mission.SupportsResume,
-            SegmentOffsets = mission.SegmentOffsets.Length == 0 ? null : mission.SegmentOffsets,
+            ChunkSize = mission.ChunkSize,
+            ChunkDone = mission.ChunkDone.Length == 0 ? null : mission.ChunkDone,
             CompletedAt = mission.CompletedAt,
         };
 
@@ -196,7 +197,8 @@ namespace Kunai.Services
                 ReceivedBytes = receivedBytes,
                 SegmentCount = Math.Max(0, record.SegmentCount),
                 SupportsResume = record.SupportsResume,
-                SegmentOffsets = record.SegmentOffsets ?? [],
+                ChunkSize = Math.Max(0, record.ChunkSize),
+                ChunkDone = record.ChunkDone ?? [],
                 CompletedAt = record.CompletedAt,
             };
         }

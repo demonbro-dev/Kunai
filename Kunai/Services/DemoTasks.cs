@@ -30,7 +30,6 @@ namespace Kunai.Services
                 ReceivedBytes = (long)(4.2 * Gb),
                 BytesPerSecond = 12_582_912,
                 SegmentCount = 8,
-                SegmentOffsets = [0, 0, 0, 0, 0, 0, 0, 0],
                 SupportsResume = true,
             },
 
@@ -47,7 +46,6 @@ namespace Kunai.Services
                 ReceivedBytes = (long)(620 * Mb),
                 BytesPerSecond = 3_355_443,
                 SegmentCount = 1,
-                SegmentOffsets = [0],
                 SupportsResume = false,
             },
 
@@ -63,7 +61,6 @@ namespace Kunai.Services
                 TotalBytes = (long)(2.4 * Gb),
                 ReceivedBytes = 780 * Mb,
                 SegmentCount = 4,
-                SegmentOffsets = [0, 0, 0, 0],
                 SupportsResume = true,
             },
 
@@ -79,7 +76,6 @@ namespace Kunai.Services
                 TotalBytes = 64 * Mb,
                 ReceivedBytes = 0,
                 SegmentCount = 1,
-                SegmentOffsets = [0],
                 SupportsResume = false,
                 FailureReason = "The remote server returned an error: (403) Forbidden.",
             },
@@ -99,7 +95,6 @@ namespace Kunai.Services
                 TotalBytes = 128 * Mb,
                 ReceivedBytes = 128 * Mb,
                 SegmentCount = 8,
-                SegmentOffsets = [0, 0, 0, 0, 0, 0, 0, 0],
                 SupportsResume = true,
                 CompletedAt = DateTimeOffset.Now.AddHours(-3),
             },
@@ -115,7 +110,6 @@ namespace Kunai.Services
                 TotalBytes = (long)(1.8 * Gb),
                 ReceivedBytes = (long)(1.8 * Gb),
                 SegmentCount = 8,
-                SegmentOffsets = [0, 0, 0, 0, 0, 0, 0, 0],
                 SupportsResume = true,
                 CompletedAt = DateTimeOffset.Now.AddDays(-1),
             },

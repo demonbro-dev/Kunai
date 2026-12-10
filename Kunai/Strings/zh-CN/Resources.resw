@@ -249,7 +249,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>线程数</value>
   </data>
   <data name="Set_ThreadsDesc.Text" xml:space="preserve">
-    <value>每个任务的分段数。</value>
+    <value>每个任务的并发连接数。</value>
   </data>
   <data name="Set_SpeedLimit.Text" xml:space="preserve">
     <value>速度限制</value>
@@ -276,10 +276,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <value>浏览…</value>
   </data>
   <data name="Set_TempPathDesc.Text" xml:space="preserve">
-    <value>留空则使用默认位置。</value>
-  </data>
-  <data name="Set_TempPathBox.PlaceholderText" xml:space="preserve">
-    <value>%LOCALAPPDATA%\Kunai\Temp</value>
+    <value>留空则与下载目录相同，下载中的文件就放在目标旁边，完成时只需改名。</value>
   </data>
   <data name="Set_Browse.Content" xml:space="preserve">
     <value>浏览…</value>

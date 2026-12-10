@@ -50,7 +50,7 @@ Kunai/
 
 **Four non-obvious design decisions:**
 
-- **Downloads are written with random access.** `DownloadService` uses `RandomAccess.WriteAsync` so each segment writes its own byte range of one file. Finishing is a `File.Move` (rename) — **there is no merge step**. The in-progress file lives at `TempPath/{id}.part`.
+- **Downloads are written with random access.** `DownloadService` uses `RandomAccess.WriteAsync` so each chunk writes its own byte range of one file. Finishing is a `File.Move` (rename) — **there is no merge step**. Work is pulled from a shared chunk queue rather than split into one range per connection, so a fast connection takes over from a slow one; the chunk map (`ChunkSize` / `ChunkDone` on the mission) is what resumes. The in-progress file lives beside its target (`<name>.<mission-id>.part`) unless a temporary path is configured, which keeps the rename on the same volume.
 - **Persistence uses two files.** `missions-active.json` (frequent, coalesced to one write per 5 s) and `missions-completed.json` (rare). Splitting them keeps progress checkpoints from rewriting the whole history.
 - **`App.Services` is static.** Pages created by `Frame.Navigate` cannot take constructor injection, so they resolve their ViewModel from `App.Services`.
 - **Demo tasks** (developer option) are placeholder rows added to the same collections. They are isolated three ways via `DownloadMission.IsDemo`: commands ignore them, the store skips them, and delete still prompts but does nothing on confirm.
