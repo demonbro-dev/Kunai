@@ -112,13 +112,6 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.8.0" />
     <PackageReference Include="WinUIEx" Version="2.9.3" />
 
-    <!--
-      PublishTrimmed only pulls the trimmer in for Release builds, but packages.lock.json is a
-      single file that cannot express "sometimes". Leaving it implicit makes the lock file go
-      stale the moment one configuration adds it, and CI restores in locked mode. Declaring it
-      outright keeps every configuration - and therefore the lock file - identical.
-    -->
-    <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="10.0.15" PrivateAssets="all" />
   </ItemGroup>
 
   <!--
@@ -160,8 +153,16 @@
   <PropertyGroup>
     <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
-    <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
-    <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
+
+    <!--
+      Trimming stays off in every configuration. A trimmed Release package starts and then throws
+      NullReferenceException inside WinRT.TypeExtensions.GetAbiToProjectionVftblPtr while the first
+      page sets ItemsSource: the CsWinRT projection metadata it needs has been removed, and the
+      crash is a plain NRE with no hint about the cause. Shipping a slightly larger package is the
+      cheaper trade; re-enable only with ILLink descriptors and a startup check for the Release
+      package.
+    -->
+    <PublishTrimmed>False</PublishTrimmed>
     <GenerateTemporaryStoreCertificate>False</GenerateTemporaryStoreCertificate>
     <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
     <AppxPackageSigningEnabled>False</AppxPackageSigningEnabled>

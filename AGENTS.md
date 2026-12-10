@@ -176,6 +176,14 @@ the strings into language resource packages and immediately filter them out agai
 a green build that ships an English-only UI (see §6). `scripts/build-msix.ps1` unpacks whatever it
 just built and fails if any application package lost zh-CN.
 
+**Trimming is off.** `PublishTrimmed` is false in every configuration. A trimmed Release package
+starts and then throws `NullReferenceException` inside
+`WinRT.TypeExtensions.GetAbiToProjectionVftblPtr` while the first page sets `ItemsSource`: the
+CsWinRT projection metadata it needs has been removed, and the NRE points at the wrong place
+entirely. The cost is size — the Release single-platform package is ~59 MB self-contained versus
+~18 MB trimmed. Re-enabling it needs ILLink descriptors **and** a startup check of the Release
+package, not just a green build.
+
 **Package identity:**
 - PFN: `Skarledd.Kunai_t05qxqj0r0xz2`
 - Data directory: `%LOCALAPPDATA%\Packages\Skarledd.Kunai_t05qxqj0r0xz2\LocalState`
@@ -266,7 +274,7 @@ dotnet build Kunai\Kunai.csproj -p:Platform=x64 -v:q --nologo
 # Bump the version in both places at once
 pwsh -NoProfile -File scripts\set-version.ps1 1.1.0
 
-# Release (enables PublishTrimmed; use this to catch AOT warnings)
+# Release (self-contained + ReadyToRun; trimming is off, see §5)
 dotnet publish Kunai\Kunai.csproj -p:Platform=x64 -c Release -v:q --nologo
 
 # Unit tests (pure model + exporter logic)
@@ -291,7 +299,7 @@ Remove-Item "$env:LOCALAPPDATA\Packages\Skarledd.Kunai_t05qxqj0r0xz2\LocalState\
 - [ ] New setting: field in `AppSettings` → copy in `SettingsService.Apply` → ViewModel property + `Persist` → XAML → **both** `.resw` files
 - [ ] New computed property: add it to `RaiseDerived()`
 - [ ] Touching an `ObservableCollection`: confirm you are on the UI thread
-- [ ] New third-party package: check trim/AOT compatibility (`dotnet publish -c Release`)
+- [ ] New third-party package: build and launch the Release package (`build-msix.ps1 -Configuration Release -Deploy`) — trimming is off, so a green build says nothing about startup
 - [ ] Version bump: `<Version>` in the csproj **and** `Identity Version` in the manifest (build fails if they drift)
 - [ ] Changing startup flow: verify single instance, language, theme and the close guard all still work
 - [ ] When done: actually run it, and back the result with a screenshot or log
