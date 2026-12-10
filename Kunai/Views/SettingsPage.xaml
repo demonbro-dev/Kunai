@@ -402,6 +402,29 @@
                             PlaceholderText="http://127.0.0.1:7890"
                             Text="{x:Bind ViewModel.ProxyAddress, Mode=TwoWay}" />
                     </StackPanel>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <!-- Host header override -->
+                    <StackPanel Padding="0,6" Spacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock
+                                x:Uid="Set_HostHeader"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Host header" />
+                            <TextBlock
+                                x:Uid="Set_HostHeaderDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Forces the Host header on every request. Leave empty to use each URL's own host."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBox
+                            x:Uid="Set_HostHeaderBox"
+                            HorizontalAlignment="Stretch"
+                            PlaceholderText="cdn.example.com"
+                            Text="{x:Bind ViewModel.HostHeaderOverride, Mode=TwoWay}" />
+                    </StackPanel>
                 </StackPanel>
             </Expander>
 

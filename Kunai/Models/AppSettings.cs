@@ -36,6 +36,13 @@ namespace Kunai.Models
         /// <summary>Only meaningful when <see cref="ProxyMode"/> is <see cref="Models.ProxyMode.Custom"/>.</summary>
         public string ProxyAddress { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Value forced into the HTTP Host header of every request. Empty keeps each URL's own
+        /// host, which is what a plain download needs; a value is for servers that only answer
+        /// when addressed by a specific name (an IP-only mirror, a CDN origin, and so on).
+        /// </summary>
+        public string HostHeaderOverride { get; set; } = string.Empty;
+
         /// <summary>Show a Windows notification when a mission finishes downloading.</summary>
         public bool NotifyOnDownloadCompleted { get; set; } = true;
 

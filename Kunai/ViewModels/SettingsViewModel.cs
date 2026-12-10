@@ -75,6 +75,13 @@ namespace Kunai.ViewModels
         [ObservableProperty]
         public partial string ProxyAddress { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Forced HTTP Host header. Empty means "use whatever host the URL names", so the field
+        /// stays blank by default and the engine only overrides when the user typed something.
+        /// </summary>
+        [ObservableProperty]
+        public partial string HostHeaderOverride { get; set; } = string.Empty;
+
         [ObservableProperty]
         public partial bool NotifyOnDownloadCompleted { get; set; }
 
@@ -138,6 +145,7 @@ namespace Kunai.ViewModels
             TempPath = current.TempPath;
             ProxyModeIndex = (int)current.ProxyMode;
             ProxyAddress = current.ProxyAddress;
+            HostHeaderOverride = current.HostHeaderOverride;
             NotifyOnDownloadCompleted = current.NotifyOnDownloadCompleted;
             AggregateNotifications = current.AggregateNotifications;
             LanguageIndex = current.AppLanguage switch
@@ -250,6 +258,7 @@ namespace Kunai.ViewModels
             TempPath = string.Empty;
             ProxyModeIndex = (int)ProxyMode.None;
             ProxyAddress = string.Empty;
+            HostHeaderOverride = string.Empty;
             NotifyOnDownloadCompleted = true;
             AggregateNotifications = false;
             LanguageIndex = 0;
@@ -288,6 +297,8 @@ namespace Kunai.ViewModels
         }
 
         partial void OnProxyAddressChanged(string value) => Persist();
+
+        partial void OnHostHeaderOverrideChanged(string value) => Persist();
 
         partial void OnNotifyOnDownloadCompletedChanged(bool value)
         {
@@ -395,6 +406,7 @@ namespace Kunai.ViewModels
             current.TempPath = TempPath;
             current.ProxyMode = (ProxyMode)ProxyModeIndex;
             current.ProxyAddress = ProxyAddress;
+            current.HostHeaderOverride = HostHeaderOverride;
             current.NotifyOnDownloadCompleted = NotifyOnDownloadCompleted;
             current.AggregateNotifications = AggregateNotifications;
             current.AppLanguage = LanguageIndex switch

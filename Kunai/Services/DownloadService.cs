@@ -699,6 +699,25 @@ namespace Kunai.Services
                 client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", AppSettings.DefaultUserAgent);
             }
 
+            // A forced Host lets a mission reach a server that only answers to a specific name (an
+            // IP-only mirror, a CDN origin). Only the header is replaced: the connection still goes
+            // to the URL's own host, so SNI and certificate validation are unchanged.
+            var hostOverride = settings.HostHeaderOverride?.Trim() ?? string.Empty;
+            if (hostOverride.Length > 0)
+            {
+                try
+                {
+                    client.DefaultRequestHeaders.Host = hostOverride;
+                    _logger.LogInformation("Host header forced to {Host}.", hostOverride);
+                }
+                catch (FormatException)
+                {
+                    _logger.LogWarning(
+                        "Ignoring the invalid Host header override {Host}; requests use the URL's own host.",
+                        hostOverride);
+                }
+            }
+
             return client;
         }
 

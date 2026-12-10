@@ -302,6 +302,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   <data name="Set_ProxyAddressBox.PlaceholderText" xml:space="preserve">
     <value>http://127.0.0.1:7890</value>
   </data>
+  <data name="Set_HostHeader.Text" xml:space="preserve">
+    <value>HTTP 请求头 Host 字段</value>
+  </data>
+  <data name="Set_HostHeaderDesc.Text" xml:space="preserve">
+    <value>强制所有请求使用该 Host 字段。留空则使用各任务网址自身的 Host。</value>
+  </data>
+  <data name="Set_HostHeaderBox.PlaceholderText" xml:space="preserve">
+    <value>cdn.example.com</value>
+  </data>
   <data name="Set_ResetTitle.Text" xml:space="preserve">
     <value>重置设置</value>
   </data>
