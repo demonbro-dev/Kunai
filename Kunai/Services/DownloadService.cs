@@ -43,6 +43,14 @@ namespace Kunai.Services
 
         private const long MaximumChunkBytes = 32 * 1024 * 1024;
 
+        /// <summary>Attempts per request. Transient network errors are the norm, not the exception.</summary>
+        private const int TransferAttempts = 4;
+
+        /// <summary>The probe is retried too: a mission should not die on one reset connection.</summary>
+        private const int ProbeAttempts = 3;
+
+        private static readonly TimeSpan RetryBaseDelay = TimeSpan.FromMilliseconds(500);
+
         private readonly ILogger<DownloadService> _logger;
         private readonly ISettingsService _settings;
         private readonly IMissionStore _store;
@@ -462,7 +470,9 @@ namespace Kunai.Services
                 {
                     mission.BytesPerSecond = 0;
                     mission.State = MissionState.Failed;
-                    mission.FailureReason = ex.Message;
+                    mission.FailureReason = ex is SourceChangedException
+                        ? Loc.Get("Status_SourceChanged")
+                        : ex.Message;
                     RaiseMissionUpdated(mission);
                 });
 
@@ -484,8 +494,20 @@ namespace Kunai.Services
 
         /// <summary>
         /// One-byte range request: yields the total size and whether the server honours ranges.
+        /// Retried on transient failures; a probe that dies on one reset would fail the mission for
+        /// no reason.
         /// </summary>
-        private async Task<TransferPlan> ProbeAsync(
+        private Task<TransferPlan> ProbeAsync(
+            HttpClient client,
+            DownloadMission mission,
+            CancellationToken token) =>
+            WithRetryAsync(
+                () => ProbeOnceAsync(client, mission, token),
+                $"Probe for {mission.FileName}",
+                ProbeAttempts,
+                token);
+
+        private async Task<TransferPlan> ProbeOnceAsync(
             HttpClient client,
             DownloadMission mission,
             CancellationToken token)
@@ -530,7 +552,8 @@ namespace Kunai.Services
                 connections,
                 ResolvePartPath(mission),
                 lastModified,
-                ReadSuggestedFileName(response));
+                ReadSuggestedFileName(response),
+                ReadValidator(response));
         }
 
         /// <summary>
@@ -572,6 +595,10 @@ namespace Kunai.Services
             var chunkSize = mission.ChunkSize;
             var cursor = -1;
 
+            // Only a resumed transfer needs If-Range: on a fresh one there is nothing on disk to
+            // protect, and a server that mishandles the header would fail a download for no reason.
+            var resumed = done.Any(finished => finished);
+
             var tasks = new Task[plan.Connections];
 
             for (var i = 0; i < plan.Connections; i++)
@@ -596,8 +623,31 @@ namespace Kunai.Services
                             var from = index * chunkSize;
                             var to = Math.Min(from + chunkSize - 1, plan.TotalBytes - 1);
 
-                            await DownloadChunkAsync(client, mission, handle, pump, progress, from, to, token)
-                                .ConfigureAwait(false);
+                            await WithRetryAsync(
+                                async () =>
+                                {
+                                    var checkpoint = progress.Received;
+
+                                    try
+                                    {
+                                        await DownloadChunkAsync(
+                                                client, mission, handle, pump, progress,
+                                                from, to, resumed, plan.Validator, token)
+                                            .ConfigureAwait(false);
+
+                                        return true;
+                                    }
+                                    catch (Exception ex) when (IsTransient(ex, token))
+                                    {
+                                        // A retry fetches the chunk from its start again, so the
+                                        // bytes this attempt counted have to come back off.
+                                        progress.ResetTo(checkpoint);
+                                        throw;
+                                    }
+                                },
+                                $"Chunk {index} of {mission.FileName}",
+                                TransferAttempts,
+                                token).ConfigureAwait(false);
 
                             done[index] = true;
                         }
@@ -617,10 +667,19 @@ namespace Kunai.Services
             TransferProgress progress,
             long from,
             long to,
+            bool resumed,
+            string? validator,
             CancellationToken token)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, mission.SourceUri);
             request.Headers.Range = new RangeHeaderValue(from, to);
+
+            if (resumed && !string.IsNullOrEmpty(validator))
+            {
+                // If the file changed since the checkpoint, the server answers 200 with the whole
+                // body instead of 206.
+                request.Headers.IfRange = new RangeConditionHeaderValue(validator);
+            }
 
             using var response = await client
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
@@ -628,6 +687,11 @@ namespace Kunai.Services
 
             if (response.StatusCode != HttpStatusCode.PartialContent)
             {
+                if (resumed && !string.IsNullOrEmpty(validator))
+                {
+                    throw new SourceChangedException(mission.FileName);
+                }
+
                 // The probe negotiated ranges, so a 200 here means the server changed its mind.
                 // Streaming that body from `from` would silently shift every byte.
                 throw new HttpRequestException(
@@ -676,8 +740,49 @@ namespace Kunai.Services
             }
         }
 
-        /// <summary>Server ignores ranges: one stream, always from zero.</summary>
+        /// <summary>
+        /// Server ignores ranges: one stream, always from zero. A failure can only be retried by
+        /// starting the stream again, which is why the progress counter is rolled back first.
+        /// </summary>
         private async Task DownloadWholeAsync(
+            HttpClient client,
+            DownloadMission mission,
+            SafeFileHandle handle,
+            ProgressPump pump,
+            TransferProgress progress,
+            CancellationToken token)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var checkpoint = progress.Received;
+
+                try
+                {
+                    await DownloadWholeAttemptAsync(client, mission, handle, pump, progress, token)
+                        .ConfigureAwait(false);
+
+                    return;
+                }
+                catch (Exception ex) when (attempt < TransferAttempts && IsTransient(ex, token))
+                {
+                    progress.ResetTo(checkpoint);
+
+                    var delay = RetryBaseDelay * Math.Pow(2, attempt - 1);
+
+                    _logger.LogWarning(
+                        "Stream for {FileName} failed (attempt {Attempt}/{Attempts}); restarting in {Delay} ms: {Message}",
+                        mission.FileName,
+                        attempt,
+                        TransferAttempts,
+                        (int)delay.TotalMilliseconds,
+                        ex.Message);
+
+                    await Task.Delay(delay, token).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private async Task DownloadWholeAttemptAsync(
             HttpClient client,
             DownloadMission mission,
             SafeFileHandle handle,
@@ -714,7 +819,8 @@ namespace Kunai.Services
         /// <summary>
         /// Decides the chunk map for this run. Kept when the file still matches the checkpoint,
         /// reset when it does not: a different size means the old map points at the wrong bytes,
-        /// and a missing part file means the bytes it claims are gone.
+        /// a missing part file means the bytes it claims are gone, and a different ETag or
+        /// Last-Modified means the file itself was replaced.
         /// </summary>
         private void PrepareChunkState(DownloadMission mission, TransferPlan plan)
         {
@@ -723,6 +829,7 @@ namespace Kunai.Services
                 // A single stream always restarts, so there is nothing to carry over.
                 mission.ChunkSize = 0;
                 mission.ChunkDone = [];
+                mission.Validator = string.Empty;
 
                 if (File.Exists(plan.PartPath))
                 {
@@ -738,12 +845,9 @@ namespace Kunai.Services
                 MaximumChunkBytes);
 
             var chunkCount = (int)((plan.TotalBytes + chunkSize - 1) / chunkSize);
+            var partExists = File.Exists(plan.PartPath);
 
-            var reusable = mission.ChunkSize == chunkSize
-                           && mission.ChunkDone.Length == chunkCount
-                           && File.Exists(plan.PartPath);
-
-            if (reusable)
+            if (CanReuseCheckpoint(mission, chunkSize, chunkCount, partExists, plan.Validator))
             {
                 return;
             }
@@ -751,16 +855,35 @@ namespace Kunai.Services
             if (mission.ChunkDone.Length > 0)
             {
                 _logger.LogInformation(
-                    "Restarting {FileName} from zero: checkpoint {ChunkSize} B x {Chunks} no longer matches the file (part file present: {PartExists}).",
+                    "Restarting {FileName} from zero: checkpoint {ChunkSize} B x {Chunks} no longer matches the file "
+                    + "(part file present: {PartExists}, validator '{OldValidator}' vs '{NewValidator}').",
                     mission.FileName,
                     mission.ChunkSize,
                     mission.ChunkDone.Length,
-                    File.Exists(plan.PartPath));
+                    partExists,
+                    mission.Validator,
+                    plan.Validator ?? "<none>");
             }
 
             mission.ChunkSize = chunkSize;
             mission.ChunkDone = new bool[chunkCount];
+            mission.Validator = plan.Validator ?? string.Empty;
         }
+
+        /// <summary>
+        /// A checkpoint can only be continued when it describes the same file: same chunking, the
+        /// part file is still there, and the server still reports the same ETag or Last-Modified.
+        /// </summary>
+        internal static bool CanReuseCheckpoint(
+            DownloadMission mission,
+            long chunkSize,
+            int chunkCount,
+            bool partFileExists,
+            string? validator) =>
+            mission.ChunkSize == chunkSize
+            && mission.ChunkDone.Length == chunkCount
+            && partFileExists
+            && string.Equals(mission.Validator, validator ?? string.Empty, StringComparison.Ordinal);
 
         /// <summary>Bytes the checkpoint says are already in the part file.</summary>
         private static long CompletedBytes(DownloadMission mission, long totalBytes)
@@ -1092,6 +1215,14 @@ namespace Kunai.Services
         }
 
         /// <summary>
+        /// Identifies the version of the file being downloaded, so a resume can tell whether the
+        /// bytes on disk still belong to what the server has.
+        /// </summary>
+        private static string? ReadValidator(HttpResponseMessage response) =>
+            response.Headers.ETag?.ToString()
+            ?? (response.Content.Headers.LastModified is { } modified ? modified.ToString("R") : null);
+
+        /// <summary>
         /// Turns a server-supplied name into something safe to create: no path separators, no
         /// characters Windows rejects, no trailing dot or space, and short enough for MAX_PATH.
         /// </summary>
@@ -1179,7 +1310,9 @@ namespace Kunai.Services
                 name = name.Replace(invalid, '_');
             }
 
-            return name;
+            // The OS allows 255 characters per component; leave room for the folder and the
+            // ".part" suffix the engine adds while the transfer runs.
+            return name.Length > 180 ? name[..180] : name;
         }
 
         /// <summary>
@@ -1227,6 +1360,66 @@ namespace Kunai.Services
             {
                 _logger.LogDebug(ex, "Could not clear part files for mission {Id}.", missionId);
             }
+        }
+
+        /// <summary>
+        /// Runs <paramref name="action"/>, retrying transient network failures with exponential
+        /// backoff. Permanent failures - a 404, a source that changed - surface on the first try,
+        /// and cancelling the mission stops the retries as well.
+        /// </summary>
+        private async Task<T> WithRetryAsync<T>(
+            Func<Task<T>> action,
+            string description,
+            int attempts,
+            CancellationToken token)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await action().ConfigureAwait(false);
+                }
+                catch (Exception ex) when (attempt < attempts && IsTransient(ex, token))
+                {
+                    var delay = RetryBaseDelay * Math.Pow(2, attempt - 1);
+
+                    _logger.LogWarning(
+                        "{Description} failed (attempt {Attempt}/{Attempts}); retrying in {Delay} ms: {Message}",
+                        description,
+                        attempt,
+                        attempts,
+                        (int)delay.TotalMilliseconds,
+                        ex.Message);
+
+                    await Task.Delay(delay, token).ConfigureAwait(false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether another attempt could succeed: no response at all (DNS, connect, reset),
+        /// a timeout, a throttling reply, a server error, or a local I/O hiccup. A status the
+        /// server will keep returning is not worth retrying.
+        /// </summary>
+        internal static bool IsTransient(Exception exception, CancellationToken token)
+        {
+            if (token.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            if (exception is HttpRequestException http)
+            {
+                if (http.StatusCode is null)
+                {
+                    return true;
+                }
+
+                return http.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests
+                       || (int)http.StatusCode >= 500;
+            }
+
+            return exception is IOException;
         }
 
         private static void TryCancel(CancellationTokenSource cts)
@@ -1321,7 +1514,15 @@ namespace Kunai.Services
             int Connections,
             string PartPath,
             DateTimeOffset? LastModified,
-            string? SuggestedFileName);
+            string? SuggestedFileName,
+            string? Validator);
+
+        /// <summary>
+        /// The server no longer serves the bytes the checkpoint was built from. Not retryable: the
+        /// chunk map describes a different file, so the mission has to start over.
+        /// </summary>
+        private sealed class SourceChangedException(string fileName)
+            : Exception($"The source file changed on the server: {fileName}.");
 
         /// <summary>
         /// Bytes accounted for by the current run. Chunks are claimed from a shared queue, so the
@@ -1333,7 +1534,12 @@ namespace Kunai.Services
 
             public TransferProgress(long alreadyDone) => _received = alreadyDone;
 
+            public long Received => Interlocked.Read(ref _received);
+
             public long Add(int bytes) => Interlocked.Add(ref _received, bytes);
+
+            /// <summary>Rolls the counter back to a checkpoint after an attempt is thrown away.</summary>
+            public void ResetTo(long value) => Interlocked.Exchange(ref _received, value);
         }
 
         /// <summary>

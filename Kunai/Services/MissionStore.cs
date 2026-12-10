@@ -161,6 +161,7 @@ namespace Kunai.Services
             SupportsResume = mission.SupportsResume,
             ChunkSize = mission.ChunkSize,
             ChunkDone = mission.ChunkDone.Length == 0 ? null : mission.ChunkDone,
+            Validator = string.IsNullOrEmpty(mission.Validator) ? null : mission.Validator,
             CompletedAt = mission.CompletedAt,
         };
 
@@ -199,6 +200,7 @@ namespace Kunai.Services
                 SupportsResume = record.SupportsResume,
                 ChunkSize = Math.Max(0, record.ChunkSize),
                 ChunkDone = record.ChunkDone ?? [],
+                Validator = record.Validator ?? string.Empty,
                 CompletedAt = record.CompletedAt,
             };
         }

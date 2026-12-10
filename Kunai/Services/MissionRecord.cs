@@ -39,6 +39,9 @@ namespace Kunai.Services
         /// </summary>
         public bool[]? ChunkDone { get; set; }
 
+        /// <summary>ETag or Last-Modified the checkpoint belongs to; empty for older records.</summary>
+        public string? Validator { get; set; }
+
         public DateTimeOffset? CompletedAt { get; set; }
     }
 }

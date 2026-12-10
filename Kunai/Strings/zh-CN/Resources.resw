@@ -412,6 +412,9 @@ https://example.com/another-file.iso</value>
   <data name="Status_ClosedWhileDownloading" xml:space="preserve">
     <value>应用关闭时中断，且无法续传。</value>
   </data>
+  <data name="Status_SourceChanged" xml:space="preserve">
+    <value>服务器上的文件已改变，无法继续续传，请重新开始下载。</value>
+  </data>
   <data name="Status_QueuedCount" xml:space="preserve">
     <value>已创建 {0} 个下载任务。</value>
   </data>

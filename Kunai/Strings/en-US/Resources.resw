@@ -412,6 +412,9 @@ https://example.com/another-file.iso</value>
   <data name="Status_ClosedWhileDownloading" xml:space="preserve">
     <value>Interrupted when the app closed, and it cannot resume.</value>
   </data>
+  <data name="Status_SourceChanged" xml:space="preserve">
+    <value>The file changed on the server, so this download cannot continue. Start it again.</value>
+  </data>
   <data name="Status_QueuedCount" xml:space="preserve">
     <value>Queued {0} task(s).</value>
   </data>

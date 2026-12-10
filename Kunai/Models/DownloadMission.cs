@@ -76,6 +76,13 @@ namespace Kunai.Models
         /// <summary>One flag per chunk; true means the bytes are already in the part file.</summary>
         public bool[] ChunkDone { get; set; } = [];
 
+        /// <summary>
+        /// ETag or Last-Modified of the file the checkpoint was built from. A resume only continues
+        /// when the server still reports the same value; anything else means the bytes on disk
+        /// belong to a different file.
+        /// </summary>
+        public string Validator { get; set; } = string.Empty;
+
         /// <summary>Localized reason shown when <see cref="State"/> is Failed.</summary>
         [ObservableProperty]
         public partial string FailureReason { get; set; } = string.Empty;
