@@ -1,80 +1,108 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"
-     role="img" aria-labelledby="kunai-title">
-  <title id="kunai-title">Kunai</title>
-
-  <!--
-    Fluent Design 应用图标母版 · 48x48 网格 · 冷中性灰
-    ============================================================
-    隐喻   单隐喻：苦无 = 叶形刃 + 柄 + 尾环；无文字、无装饰、最多一个语义元素
-    网格   48x48；外曲面圆角 1.12px（2.24 描边 + round join），内曲面约 1px
-    剪影   内容盒 36.6x36.6，四边留白 5.70（旋转后解析计算，非目测）
-    朝向   平面内 -45° 旋转，刃尖指向屏幕右下；正面平视，无 3/4 视角/透视
-    色板   冷中性灰：#8A949E / #79838D / #5F6973（刃，三停 = 1 段过渡）
-           #7D8791 / #6A747E（尾环中间调） / #5E6872 / #565F69（柄）
-    光源   左上；屏幕空间渐变方向约 120°
-    对比   全部落在 L=0.10~0.30 窄带，逐块都独立过 3.0:1：
-           #8A949E 3.08:1(白) 6.81:1(黑)   #79838D ~4.0:1 / ~5.3:1
-           #5F6973 5.59:1 / 3.75:1          #737D87 4.19:1 / 5.01:1
-           #5A646E ~6.2:1 / ~3.4:1
-    层次   刃 > 尾环 > 柄 的明度分离代替投影；透明底，不烘焙底板与外投影
-    导出   由本文件等比生成 100/125/150/200/250/300/400% 与 targetsize 全集
-  -->
-
-  <defs>
-    <!-- 刃面：屏幕空间左上亮 → 右下暗 -->
-    <linearGradient id="kunai-blade" gradientUnits="userSpaceOnUse"
-                    x1="25.4" y1="23" x2="22.6" y2="46">
-      <stop offset="0"    stop-color="#8A949E"/>
-      <stop offset="0.55" stop-color="#79838D"/>
-      <stop offset="1"    stop-color="#5F6973"/>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="48"
+   height="48"
+   viewBox="0 0 48 48"
+   role="img"
+   aria-labelledby="kunai-title"
+   version="1.1"
+   id="svg7"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <title
+     id="kunai-title">Kunai</title>
+  <defs
+     id="defs7">
+    <linearGradient
+       id="kunai-blade"
+       gradientUnits="userSpaceOnUse"
+       x1="25.4"
+       y1="23"
+       x2="22.6"
+       y2="46">
+      <stop
+         offset="0"
+         stop-color="#8A949E"
+         id="stop1" />
+      <stop
+         offset="0.55"
+         stop-color="#79838D"
+         id="stop2" />
+      <stop
+         offset="1"
+         stop-color="#5F6973"
+         id="stop3" />
     </linearGradient>
-
-    <!-- 尾环：刃与柄之间的中间调 -->
-    <linearGradient id="kunai-ring" gradientUnits="userSpaceOnUse"
-                    x1="27.6" y1="5" x2="20.4" y2="11.6">
-      <stop offset="0" stop-color="#7D8791"/>
-      <stop offset="1" stop-color="#6A747E"/>
+    <linearGradient
+       id="kunai-ring"
+       gradientUnits="userSpaceOnUse"
+       x1="27.6"
+       y1="5"
+       x2="20.4"
+       y2="11.6">
+      <stop
+         offset="0"
+         stop-color="#7D8791"
+         id="stop4" />
+      <stop
+         offset="1"
+         stop-color="#6A747E"
+         id="stop5" />
     </linearGradient>
-
-    <!-- 柄：压暗，让刃成为焦点 -->
-    <linearGradient id="kunai-grip" gradientUnits="userSpaceOnUse"
-                    x1="26.4" y1="11" x2="21.6" y2="22.8">
-      <stop offset="0" stop-color="#5E6872"/>
-      <stop offset="1" stop-color="#565F69"/>
+    <linearGradient
+       id="kunai-grip"
+       gradientUnits="userSpaceOnUse"
+       x1="26.4"
+       y1="11"
+       x2="21.6"
+       y2="22.8">
+      <stop
+         offset="0"
+         stop-color="#5E6872"
+         id="stop6" />
+      <stop
+         offset="1"
+         stop-color="#565F69"
+         id="stop7" />
     </linearGradient>
   </defs>
-
-  <!--
-    translate(23.84 23.84) scale(1.12) rotate(-45) translate(-24 -24)
-    = 以 (24,24) 为轴转到“右下”朝向，再整体放大 1.12 撑满 36.6 安全区，
-      并把解析算出的 0.16 偏心补回正中
-  -->
-  <g transform="translate(23.84 23.84) scale(1.12) rotate(-45) translate(-24 -24)">
-
-    <!-- 尾环（最底层）：外径 8.2，环壁 1.8 -->
-    <circle cx="24" cy="8.3" r="3.2"
-            fill="none" stroke="url(#kunai-ring)" stroke-width="1.8"/>
-
-    <!-- 柄：内缩于刃颈，形成刃根台阶 -->
-    <rect x="21.4" y="11.4" width="5.2" height="11.2" rx="1.3"
-          fill="url(#kunai-grip)"/>
-
-    <!-- 叶形刃（最上层）：长宽比 1.97，两段三次贝塞尔做微凹刃线 -->
-    <path d="M24 45.9
-             C22.3 40.6 20.0 34.4 18.3 29.5
-             C19.2 27.2 20.5 24.6 21.6 23.4
-             C22.8 23.15 25.2 23.15 26.4 23.4
-             C27.5 24.6 28.8 27.2 29.7 29.5
-             C28.0 34.4 25.7 40.6 24 45.9 Z"
-          fill="url(#kunai-blade)" stroke="url(#kunai-blade)"
-          stroke-width="2.0" stroke-linejoin="round"/>
+  <g
+     transform="translate(23.84 23.84) scale(1.12) rotate(-45) translate(-24 -24)"
+     id="g7">
+    <circle
+       cx="24"
+       cy="8.3"
+       r="3.2"
+       fill="none"
+       stroke="url(#kunai-ring)"
+       stroke-width="1.8"
+       id="circle7" />
+    <rect
+       x="21.4"
+       y="11.4"
+       width="5.2"
+       height="11.2"
+       rx="1.3"
+       fill="url(#kunai-grip)"
+       id="rect7" />
+    <path
+       d="M24 45.9              C22.3 40.6 20.0 34.4 18.3 29.5              C19.2 27.2 20.5 24.6 21.6 23.4              C22.8 23.15 25.2 23.15 26.4 23.4              C27.5 24.6 28.8 27.2 29.7 29.5              C28.0 34.4 25.7 40.6 24 45.9 Z"
+       fill="url(#kunai-blade)"
+       stroke="url(#kunai-blade)"
+       stroke-width="2.0"
+       stroke-linejoin="round"
+       id="path7" />
   </g>
-
-  <!--
-    可选：Fluent 层间投影（只在 48x48 上渲染再缩放，否则各尺寸阴影不一致）
-    <filter id="kunai-layer" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#20262C" flood-opacity="0.4"/>
-    </filter>
-    给“柄”加 filter="url(#kunai-layer)"。透明底图标默认不加。
-  -->
+  <metadata
+     id="metadata7">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:title>Kunai</dc:title>
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
 </svg>

@@ -335,5 +335,14 @@ namespace Kunai.Views
                 ViewModel.RefreshTargets();
             }
         }
+
+        /// <summary>
+        /// Mirrors the box's text into the view model. Every reason is applied: the filter is a
+        /// pure function of the text, so a programmatic set (restoring the page) has to filter too.
+        /// </summary>
+        private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+        {
+            ViewModel.SearchText = sender.Text;
+        }
     }
 }

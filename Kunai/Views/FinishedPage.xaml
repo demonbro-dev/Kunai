@@ -22,10 +22,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="16,8,16,4">
+        <Grid Grid.Row="0" Margin="16,8,16,4" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
@@ -70,10 +71,29 @@
                         <TextBlock x:Uid="Common_MultiSelect" Text="Multi-select" />
                     </StackPanel>
                 </ToggleButton>
+
+                <!-- Rounded vertical separator between the actions and the search box. -->
+                <Border
+                    Width="2"
+                    Height="20"
+                    Margin="6,0"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource ControlStrokeColorDefaultBrush}"
+                    CornerRadius="1" />
             </StackPanel>
 
-            <TextBlock
+            <!-- Stretches into the space between the buttons and the task summary. -->
+            <AutoSuggestBox
+                x:Uid="Common_Search"
                 Grid.Column="1"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Stretch"
+                QueryIcon="Find"
+                PlaceholderText="Search tasks"
+                TextChanged="OnSearchTextChanged" />
+
+            <TextBlock
+                Grid.Column="2"
                 VerticalAlignment="Center"
                 HorizontalAlignment="Right"
                 Style="{StaticResource CaptionTextBlockStyle}"
@@ -94,7 +114,7 @@
                 x:Name="MissionsList"
                 Margin="16,0,16,16"
                 Visibility="{x:Bind ViewModel.ListVisibility, Mode=OneWay}"
-                ItemsSource="{x:Bind ViewModel.Missions}"
+                ItemsSource="{x:Bind ViewModel.VisibleMissions}"
                 DoubleTapped="OnMissionDoubleTapped"
                 RightTapped="OnMissionRightTapped"
                 SelectionChanged="OnMissionSelectionChanged"
@@ -181,6 +201,26 @@
                     Style="{StaticResource BodyTextBlockStyle}"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="Completed missions land here so you can reopen them or clear the history." />
+            </StackPanel>
+
+            <StackPanel
+                MaxWidth="360"
+                Spacing="8"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Visibility="{x:Bind ViewModel.NoMatchesVisibility, Mode=OneWay}">
+                <FontIcon
+                    HorizontalAlignment="Center"
+                    FontSize="40"
+                    Glyph="&#xE721;"
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <TextBlock
+                    x:Uid="Common_NoMatches"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="No tasks match your search." />
             </StackPanel>
         </Grid>
     </Grid>

@@ -59,20 +59,40 @@ namespace Kunai.ViewModels
                 mission.PropertyChanged += OnMissionPropertyChanged;
             }
 
+            RebuildVisibleMissions();
+
             _logger.LogInformation("FinishedViewModel created with {Count} missions.", Missions.Count);
         }
 
         public ObservableCollection<DownloadMission> Missions => _downloads.CompletedMissions;
 
+        /// <summary>Filter text from the toolbar search box; empty shows everything.</summary>
+        [ObservableProperty]
+        public partial string SearchText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// What the list is bound to: <see cref="Missions"/> narrowed by <see cref="SearchText"/>.
+        /// The two collections are kept in step rather than swapping ItemsSource, which would drop
+        /// the selection on every keystroke.
+        /// </summary>
+        public ObservableCollection<DownloadMission> VisibleMissions { get; } = [];
+
         public bool IsEmpty => Missions.Count == 0;
 
         public Visibility EmptyStateVisibility => IsEmpty ? Visibility.Visible : Visibility.Collapsed;
 
-        public Visibility ListVisibility => IsEmpty ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>True when there are finished missions but the search hides all of them.</summary>
+        public bool HasNoMatches => !IsEmpty && VisibleMissions.Count == 0;
 
-        public string SummaryText => Missions.Count == 1
-            ? Loc.Get("Finished_Summary_One")
-            : Loc.Format("Finished_Summary_Many", Missions.Count);
+        public Visibility NoMatchesVisibility => HasNoMatches ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility ListVisibility => VisibleMissions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public string SummaryText => (SearchText.Length == 0 ? Missions.Count : VisibleMissions.Count) switch
+        {
+            1 => Loc.Get("Finished_Summary_One"),
+            var count => Loc.Format("Finished_Summary_Many", count),
+        };
 
         /// <summary>Raised when the view should confirm before a mission is removed.</summary>
         public event EventHandler<IReadOnlyList<DownloadMission>>? DeleteRequested;
@@ -201,6 +221,8 @@ namespace Kunai.ViewModels
 
         private void OnMissionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
+            SyncVisibleList(e);
+
             // Rows added while multi-select is on still need their checkbox visible.
             if (e.NewItems is not null)
             {
@@ -223,6 +245,8 @@ namespace Kunai.ViewModels
             OnPropertyChanged(nameof(EmptyStateVisibility));
             OnPropertyChanged(nameof(ListVisibility));
             OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(HasNoMatches));
+            OnPropertyChanged(nameof(NoMatchesVisibility));
         }
 
         /// <summary>
@@ -235,6 +259,92 @@ namespace Kunai.ViewModels
             if (e.PropertyName == nameof(DownloadMission.IsChecked))
             {
                 RefreshTargets();
+            }
+            else if (e.PropertyName == nameof(DownloadMission.FileName) && sender is DownloadMission mission)
+            {
+                // A mission can be renamed after its probe, so the filter has to follow it.
+                SyncVisibleMembership(mission);
+
+                OnPropertyChanged(nameof(SummaryText));
+                OnPropertyChanged(nameof(ListVisibility));
+                OnPropertyChanged(nameof(HasNoMatches));
+                OnPropertyChanged(nameof(NoMatchesVisibility));
+            }
+        }
+
+        partial void OnSearchTextChanged(string value)
+        {
+            RebuildVisibleMissions();
+
+            OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(ListVisibility));
+            OnPropertyChanged(nameof(HasNoMatches));
+            OnPropertyChanged(nameof(NoMatchesVisibility));
+        }
+
+        /// <summary>Case-insensitive "contains" on the file name; an empty box matches everything.</summary>
+        private bool Matches(DownloadMission mission)
+        {
+            var query = SearchText.Trim();
+
+            return query.Length == 0
+                || mission.FileName.Contains(query, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void RebuildVisibleMissions()
+        {
+            VisibleMissions.Clear();
+
+            foreach (var mission in Missions)
+            {
+                if (Matches(mission))
+                {
+                    VisibleMissions.Add(mission);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Adds or removes one row, so a renamed mission lands in the right place without
+        /// disturbing the rest of the list.
+        /// </summary>
+        private void SyncVisibleMembership(DownloadMission mission)
+        {
+            var shouldShow = Matches(mission);
+            var isShown = VisibleMissions.Contains(mission);
+
+            if (shouldShow && !isShown)
+            {
+                VisibleMissions.Add(mission);
+            }
+            else if (!shouldShow && isShown)
+            {
+                VisibleMissions.Remove(mission);
+            }
+        }
+
+        private void SyncVisibleList(NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                RebuildVisibleMissions();
+                return;
+            }
+
+            if (e.OldItems is not null)
+            {
+                foreach (DownloadMission mission in e.OldItems)
+                {
+                    VisibleMissions.Remove(mission);
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (DownloadMission mission in e.NewItems)
+                {
+                    SyncVisibleMembership(mission);
+                }
             }
         }
     }
