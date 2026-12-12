@@ -30,7 +30,6 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
@@ -114,13 +113,6 @@
                 PlaceholderText="Search tasks"
                 TextChanged="OnSearchTextChanged" />
 
-            <TextBlock
-                Grid.Column="2"
-                VerticalAlignment="Center"
-                HorizontalAlignment="Right"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}" />
         </Grid>
 
         <InfoBar

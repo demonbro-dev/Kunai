@@ -91,12 +91,6 @@ namespace Kunai.ViewModels
 
         public Visibility ListVisibility => VisibleMissions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        public string SummaryText => (SearchText.Length == 0 ? Missions.Count : VisibleMissions.Count) switch
-        {
-            1 => Loc.Get("Downloading_Summary_One"),
-            var count => Loc.Format("Downloading_Summary_Many", count),
-        };
-
         /// <summary>Raised when the view should prompt for URLs; the page owns the dialog.</summary>
         public event EventHandler? NewMissionsRequested;
 
@@ -235,7 +229,6 @@ namespace Kunai.ViewModels
                 // A mission can be renamed after its probe, so the filter has to follow it.
                 SyncVisibleMembership(mission);
 
-                OnPropertyChanged(nameof(SummaryText));
                 OnPropertyChanged(nameof(ListVisibility));
                 OnPropertyChanged(nameof(HasNoMatches));
                 OnPropertyChanged(nameof(NoMatchesVisibility));
@@ -303,7 +296,6 @@ namespace Kunai.ViewModels
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(EmptyStateVisibility));
             OnPropertyChanged(nameof(ListVisibility));
-            OnPropertyChanged(nameof(SummaryText));
             OnPropertyChanged(nameof(HasNoMatches));
             OnPropertyChanged(nameof(NoMatchesVisibility));
         }
@@ -312,7 +304,6 @@ namespace Kunai.ViewModels
         {
             RebuildVisibleMissions();
 
-            OnPropertyChanged(nameof(SummaryText));
             OnPropertyChanged(nameof(ListVisibility));
             OnPropertyChanged(nameof(HasNoMatches));
             OnPropertyChanged(nameof(NoMatchesVisibility));

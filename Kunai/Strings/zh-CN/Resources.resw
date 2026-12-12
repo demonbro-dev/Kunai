@@ -364,19 +364,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   <data name="Mission_Speed" xml:space="preserve">
     <value>{0}/秒</value>
   </data>
-
-  <data name="Downloading_Summary_One" xml:space="preserve">
-    <value>1 个任务</value>
-  </data>
-  <data name="Downloading_Summary_Many" xml:space="preserve">
-    <value>{0} 个任务</value>
-  </data>
-  <data name="Finished_Summary_One" xml:space="preserve">
-    <value>已完成 1 个任务</value>
-  </data>
-  <data name="Finished_Summary_Many" xml:space="preserve">
-    <value>已完成 {0} 个任务</value>
-  </data>
   <data name="Settings_AppDescription" xml:space="preserve">
     <value>简单易用的下载管理器，基于 WinUI 3.</value>
   </data>

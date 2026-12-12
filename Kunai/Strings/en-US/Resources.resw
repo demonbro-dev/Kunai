@@ -364,19 +364,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   <data name="Mission_Speed" xml:space="preserve">
     <value>{0}/s</value>
   </data>
-
-  <data name="Downloading_Summary_One" xml:space="preserve">
-    <value>1 task</value>
-  </data>
-  <data name="Downloading_Summary_Many" xml:space="preserve">
-    <value>{0} tasks</value>
-  </data>
-  <data name="Finished_Summary_One" xml:space="preserve">
-    <value>1 completed task</value>
-  </data>
-  <data name="Finished_Summary_Many" xml:space="preserve">
-    <value>{0} completed tasks</value>
-  </data>
   <data name="Settings_AppDescription" xml:space="preserve">
     <value>A simple, easy-to-use download manager built on WinUI 3.</value>
   </data>
