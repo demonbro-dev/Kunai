@@ -227,9 +227,12 @@ namespace Kunai.Services
             Current.TempPath = loaded.TempPath ?? string.Empty;
             Current.ProxyMode = Enum.IsDefined(loaded.ProxyMode) ? loaded.ProxyMode : ProxyMode.None;
             Current.ProxyAddress = loaded.ProxyAddress ?? string.Empty;
+            Current.ProxyUsername = loaded.ProxyUsername ?? string.Empty;
+            Current.ProxyPassword = loaded.ProxyPassword ?? string.Empty;
             Current.HostHeaderOverride = loaded.HostHeaderOverride ?? string.Empty;
             Current.NotifyOnDownloadCompleted = loaded.NotifyOnDownloadCompleted;
             Current.AggregateNotifications = loaded.AggregateNotifications;
+            Current.PriorityNotifications = loaded.PriorityNotifications;
             Current.AppLanguage = loaded.AppLanguage ?? string.Empty;
             Current.AppTheme = Enum.IsDefined(loaded.AppTheme) ? loaded.AppTheme : AppTheme.System;
             Current.UseServerLastModified = loaded.UseServerLastModified;

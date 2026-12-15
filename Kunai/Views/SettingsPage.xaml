@@ -410,12 +410,25 @@
                             x:Uid="Set_ProxyAddress"
                             Style="{StaticResource BodyStrongTextBlockStyle}"
                             Text="Proxy address" />
-                        <TextBox
-                            x:Uid="Set_ProxyAddressBox"
-                            HorizontalAlignment="Stretch"
-                            IsEnabled="{x:Bind ViewModel.IsCustomProxy, Mode=OneWay}"
-                            PlaceholderText="http://127.0.0.1:7890"
-                            Text="{x:Bind ViewModel.ProxyAddress, Mode=TwoWay}" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                x:Uid="Set_ProxyAddressBox"
+                                HorizontalAlignment="Stretch"
+                                IsEnabled="{x:Bind ViewModel.IsCustomProxy, Mode=OneWay}"
+                                PlaceholderText="http://127.0.0.1:7890"
+                                Text="{x:Bind ViewModel.ProxyAddress, Mode=TwoWay}" />
+                            <Button
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                IsEnabled="{x:Bind ViewModel.IsCustomProxy, Mode=OneWay}"
+                                Click="OnProxyCredentialsClick">
+                                <TextBlock x:Uid="Set_ProxyCredentials" Text="Sign-in" />
+                            </Button>
+                        </Grid>
                     </StackPanel>
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
@@ -539,6 +552,46 @@
                                 VerticalAlignment="Center"
                                 IsOn="{x:Bind ViewModel.AggregateNotifications, Mode=TwoWay}"
                                 IsEnabled="{x:Bind ViewModel.CanAggregateNotifications, Mode=OneWay}"
+                                MinWidth="0"
+                                Padding="0"
+                                OffContent=""
+                                OnContent="" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <!-- Priority notifications: only meaningful while notifications are on. -->
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_PriorityNotification"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Priority notifications" />
+                            <TextBlock
+                                x:Uid="Set_PriorityNotificationDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Show download notifications as Windows priority notifications."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="0,0,-12,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.PriorityToggleText, Mode=OneWay}" />
+                            <ToggleSwitch
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind ViewModel.PriorityNotifications, Mode=TwoWay}"
+                                IsEnabled="{x:Bind ViewModel.CanPriorityNotifications, Mode=OneWay}"
                                 MinWidth="0"
                                 Padding="0"
                                 OffContent=""

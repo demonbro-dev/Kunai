@@ -39,6 +39,42 @@ namespace Kunai.Views
         private async void OnBrowseTempPathClick(object sender, RoutedEventArgs e) =>
             await PickFolderAsync(path => ViewModel.TempPath = path);
 
+        private bool _isCredentialsDialogOpen;
+
+        /// <summary>
+        /// Edits the custom proxy's sign-in in a dialog. The view model is only touched when the
+        /// user confirms; closing the dialog leaves the saved credentials as they were.
+        /// </summary>
+        private async void OnProxyCredentialsClick(object sender, RoutedEventArgs e)
+        {
+            if (XamlRoot is null || _isCredentialsDialogOpen)
+            {
+                return;
+            }
+
+            _isCredentialsDialogOpen = true;
+
+            try
+            {
+                var (confirmed, username, password) = await ProxyCredentialsPrompt.ShowAsync(
+                    XamlRoot,
+                    ViewModel.ProxyUsername,
+                    ViewModel.ProxyPassword);
+
+                if (!confirmed)
+                {
+                    return;
+                }
+
+                ViewModel.ProxyUsername = username;
+                ViewModel.ProxyPassword = password;
+            }
+            finally
+            {
+                _isCredentialsDialogOpen = false;
+            }
+        }
+
         /// <summary>
         /// Shared picker body. <c>CreateFolderPicker</c> associates the picker with the window for
         /// us; the file type filter is a legacy requirement of the picker even though a folder

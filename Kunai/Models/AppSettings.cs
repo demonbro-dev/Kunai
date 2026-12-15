@@ -37,6 +37,15 @@ namespace Kunai.Models
         public string ProxyAddress { get; set; } = string.Empty;
 
         /// <summary>
+        /// Custom-proxy credentials. An empty user name means the proxy needs no authentication.
+        /// The password is stored as plain text in settings.json - the same file the rest of the
+        /// settings live in - so a shared machine can read it.
+        /// </summary>
+        public string ProxyUsername { get; set; } = string.Empty;
+
+        public string ProxyPassword { get; set; } = string.Empty;
+
+        /// <summary>
         /// Value forced into the HTTP Host header of every request. Empty keeps each URL's own
         /// host, which is what a plain download needs; a value is for servers that only answer
         /// when addressed by a specific name (an IP-only mirror, a CDN origin, and so on).
@@ -51,6 +60,12 @@ namespace Kunai.Models
         /// firing one toast per mission. Only meaningful while notifications are enabled.
         /// </summary>
         public bool AggregateNotifications { get; set; }
+
+        /// <summary>
+        /// Show download notifications as priority notifications (Windows 11's urgent toast
+        /// scenario, which keeps the banner up and marks the toast as time-sensitive).
+        /// </summary>
+        public bool PriorityNotifications { get; set; }
 
         /// <summary>
         /// BCP-47 tag such as "en-US" or "zh-CN". Empty means follow the system language.

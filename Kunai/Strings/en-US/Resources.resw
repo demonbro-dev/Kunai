@@ -212,6 +212,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   <data name="Set_AggregateNotificationDesc.Text" xml:space="preserve">
     <value>One summary after every task has finished.</value>
   </data>
+  <data name="Set_PriorityNotification.Text" xml:space="preserve">
+    <value>Priority notifications</value>
+  </data>
+  <data name="Set_PriorityNotificationDesc.Text" xml:space="preserve">
+    <value>Show download notifications as Windows priority notifications.</value>
+  </data>
   <data name="Notification_FailedTitle" xml:space="preserve">
     <value>Download failed</value>
   </data>
@@ -302,7 +308,30 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   <data name="Set_ProxyAddressBox.PlaceholderText" xml:space="preserve">
     <value>http://127.0.0.1:7890</value>
   </data>
-  <data name="Set_HostHeader.Text" xml:space="preserve">
+  <data name="Set_ProxyCredentials.Text" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="ProxyLogin_Title" xml:space="preserve">
+    <value>Proxy sign-in</value>
+  </data>
+  <data name="ProxyLogin_Body" xml:space="preserve">
+    <value>Leave the user name empty if the proxy needs no authentication.</value>
+  </data>
+  <data name="ProxyLogin_Username" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="ProxyLogin_UsernamePlaceholder" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="ProxyLogin_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="ProxyLogin_PasswordPlaceholder" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="ProxyLogin_Confirm" xml:space="preserve">
+    <value>OK</value>
+  </data>  <data name="Set_HostHeader.Text" xml:space="preserve">
     <value>HTTP Host header</value>
   </data>
   <data name="Set_HostHeaderDesc.Text" xml:space="preserve">

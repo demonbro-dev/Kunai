@@ -1012,7 +1012,17 @@ namespace Kunai.Services
 
                 case ProxyMode.Custom when Uri.TryCreate(settings.ProxyAddress, UriKind.Absolute, out var proxyUri):
                     handler.UseProxy = true;
-                    handler.Proxy = new WebProxy(proxyUri);
+
+                    var proxy = new WebProxy(proxyUri);
+
+                    // An empty user name means the proxy is open; otherwise answer its 407 with
+                    // these credentials.
+                    if (!string.IsNullOrEmpty(settings.ProxyUsername))
+                    {
+                        proxy.Credentials = new NetworkCredential(settings.ProxyUsername, settings.ProxyPassword);
+                    }
+
+                    handler.Proxy = proxy;
                     break;
 
                 case ProxyMode.System:

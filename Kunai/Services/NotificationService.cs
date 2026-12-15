@@ -148,14 +148,34 @@ namespace Kunai.Services
 
             try
             {
-                var notification = new AppNotificationBuilder()
+                var priority = _settings.Current.PriorityNotifications;
+
+                var builder = new AppNotificationBuilder()
                     .AddText(title)
-                    .AddText(body)
-                    .BuildNotification();
+                    .AddText(body);
+
+                if (priority && AppNotificationBuilder.IsUrgentScenarioSupported())
+                {
+                    // Windows' priority notification is the "urgent" toast scenario: it can break
+                    // through Do Not Disturb and is shown as important. The scenario only exists
+                    // from Windows 10 19041 on, so older builds fall back to an ordinary toast.
+                    builder.SetScenario(AppNotificationScenario.Urgent);
+                }
+
+                var notification = builder.BuildNotification();
 
                 AppNotificationManager.Default.Show(notification);
 
-                _logger.LogInformation("Notification shown: {Title} | {Body}", title, body);
+                if (priority)
+                {
+                    // The payload is the only proof that the scenario reached the toast; it is
+                    // logged only for priority notifications so ordinary logs stay short.
+                    _logger.LogInformation("Notification shown: {Title} | {Body} | payload: {Payload}", title, body, notification.Payload);
+                }
+                else
+                {
+                    _logger.LogInformation("Notification shown: {Title} | {Body}", title, body);
+                }
             }
             catch (Exception ex)
             {

@@ -86,6 +86,12 @@ namespace Kunai.ViewModels
         [ObservableProperty]
         public partial string ProxyAddress { get; set; } = string.Empty;
 
+        [ObservableProperty]
+        public partial string ProxyUsername { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial string ProxyPassword { get; set; } = string.Empty;
+
         /// <summary>
         /// Forced HTTP Host header. Empty means "use whatever host the URL names", so the field
         /// stays blank by default and the engine only overrides when the user typed something.
@@ -98,6 +104,10 @@ namespace Kunai.ViewModels
 
         [ObservableProperty]
         public partial bool AggregateNotifications { get; set; }
+
+        /// <summary>Windows 11 priority (urgent) notifications for download events.</summary>
+        [ObservableProperty]
+        public partial bool PriorityNotifications { get; set; }
 
         [ObservableProperty]
         public partial int LanguageIndex { get; set; }
@@ -136,6 +146,12 @@ namespace Kunai.ViewModels
         /// <summary>Aggregation is meaningless when notifications themselves are off.</summary>
         public bool CanAggregateNotifications => NotifyOnDownloadCompleted;
 
+        /// <summary>Priority only applies to notifications, which have to be on first.</summary>
+        public bool CanPriorityNotifications => NotifyOnDownloadCompleted;
+
+        public string PriorityToggleText =>
+            PriorityNotifications ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
         [ObservableProperty]
         public partial string StatusMessage { get; set; } = string.Empty;
 
@@ -159,9 +175,12 @@ namespace Kunai.ViewModels
             TempPath = current.TempPath;
             ProxyModeIndex = (int)current.ProxyMode;
             ProxyAddress = current.ProxyAddress;
+            ProxyUsername = current.ProxyUsername;
+            ProxyPassword = current.ProxyPassword;
             HostHeaderOverride = current.HostHeaderOverride;
             NotifyOnDownloadCompleted = current.NotifyOnDownloadCompleted;
             AggregateNotifications = current.AggregateNotifications;
+            PriorityNotifications = current.PriorityNotifications;
             LanguageIndex = current.AppLanguage switch
             {
                 "en-US" => 1,
@@ -277,9 +296,12 @@ namespace Kunai.ViewModels
             TempPath = string.Empty;
             ProxyModeIndex = (int)ProxyMode.None;
             ProxyAddress = string.Empty;
+            ProxyUsername = string.Empty;
+            ProxyPassword = string.Empty;
             HostHeaderOverride = string.Empty;
             NotifyOnDownloadCompleted = true;
             AggregateNotifications = false;
+            PriorityNotifications = false;
             LanguageIndex = 0;
             ThemeIndex = 0;
             UseServerLastModified = true;
@@ -324,20 +346,26 @@ namespace Kunai.ViewModels
 
         partial void OnProxyAddressChanged(string value) => Persist();
 
+        partial void OnProxyUsernameChanged(string value) => Persist();
+
+        partial void OnProxyPasswordChanged(string value) => Persist();
+
         partial void OnHostHeaderOverrideChanged(string value) => Persist();
 
         partial void OnNotifyOnDownloadCompletedChanged(bool value)
         {
-            // Turning notifications off must also clear aggregation, not merely disable its
-            // switch: a remembered "on" would silently reactivate the moment notifications are
-            // switched back on, which is not what the user asked for.
+            // Turning notifications off must also clear aggregation and priority, not merely
+            // disable their switches: a remembered "on" would silently reactivate the moment
+            // notifications are switched back on, which is not what the user asked for.
             if (!value)
             {
                 AggregateNotifications = false;
+                PriorityNotifications = false;
             }
 
             OnPropertyChanged(nameof(NotificationToggleText));
             OnPropertyChanged(nameof(CanAggregateNotifications));
+            OnPropertyChanged(nameof(CanPriorityNotifications));
             Persist();
         }
 
@@ -368,6 +396,12 @@ namespace Kunai.ViewModels
         partial void OnAggregateNotificationsChanged(bool value)
         {
             OnPropertyChanged(nameof(AggregateToggleText));
+            Persist();
+        }
+
+        partial void OnPriorityNotificationsChanged(bool value)
+        {
+            OnPropertyChanged(nameof(PriorityToggleText));
             Persist();
         }
 
@@ -432,9 +466,12 @@ namespace Kunai.ViewModels
             current.TempPath = TempPath;
             current.ProxyMode = (ProxyMode)ProxyModeIndex;
             current.ProxyAddress = ProxyAddress;
+            current.ProxyUsername = ProxyUsername;
+            current.ProxyPassword = ProxyPassword;
             current.HostHeaderOverride = HostHeaderOverride;
             current.NotifyOnDownloadCompleted = NotifyOnDownloadCompleted;
             current.AggregateNotifications = AggregateNotifications;
+            current.PriorityNotifications = PriorityNotifications;
             current.AppLanguage = LanguageIndex switch
             {
                 1 => "en-US",
