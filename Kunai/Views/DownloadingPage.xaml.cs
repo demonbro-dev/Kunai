@@ -332,6 +332,9 @@ namespace Kunai.Views
                     PlaceholderText = Loc.Get("NewDialog_Placeholder"),
                 };
 
+                // Stable hook for UI automation: the visible label differs by UI language.
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_urisBox, "NewUrisBox");
+
                 var content = new StackPanel { Spacing = 8 };
                 content.Children.Add(new TextBlock
                 {

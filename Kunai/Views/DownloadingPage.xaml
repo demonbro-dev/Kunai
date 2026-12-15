@@ -35,6 +35,7 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
                 <Button
                     Command="{x:Bind ViewModel.NewMissionCommand}"
+                    AutomationProperties.AutomationId="NewMissionButton"
                     Style="{StaticResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="14" Glyph="&#xE710;" />
@@ -106,6 +107,7 @@
             <!-- Stretches into the space between the buttons and the task summary. -->
             <AutoSuggestBox
                 x:Uid="Common_Search"
+                AutomationProperties.AutomationId="TaskSearchBox"
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 HorizontalAlignment="Stretch"
@@ -126,6 +128,7 @@
         <Grid Grid.Row="2">
             <ListView
                 x:Name="MissionsList"
+                AutomationProperties.AutomationId="MissionList"
                 Margin="16,0,16,16"
                 Visibility="{x:Bind ViewModel.ListVisibility, Mode=OneWay}"
                 ItemsSource="{x:Bind ViewModel.VisibleMissions}"

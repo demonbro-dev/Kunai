@@ -487,6 +487,7 @@ $RECYCLE.BIN/
 *.swp
 
 # UI verification screenshots
+ui-smoke-artifacts/
 artifacts/
 
 # Partner Center submission notes - internal checklist with placeholders, not for publication

@@ -1,0 +1,70 @@
+name: ui-smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ui-smoke:
+    # A WinUI 3 app needs a real desktop session. GitHub's windows-latest runner is an
+    # interactive admin session, which is what lets UI Automation drive the installed app.
+    # This job is a spike: it proves whether that holds for our app and how stable it is.
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          # 11 is what build.yml uses for the SDK (global.json rolls forward);
+          # 10 brings the .NET 10 runtime the Debug (framework-dependent) package wants.
+          dotnet-version: |
+            11.0.x
+            10.0.x
+
+      # The package is unsigned, so loose registration only loads with sideloading enabled.
+      - name: Enable sideloading for the unsigned test package
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+          New-Item -Path $key -Force | Out-Null
+          Set-ItemProperty -Path $key -Name AllowAllTrustedApps -Value 1
+          Set-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -Value 1
+
+      - name: Restore
+        run: dotnet restore Kunai/Kunai.csproj -p:Platform=x64
+
+      # The Debug package depends on the Windows App Runtime framework package. The runner image
+      # does not ship our version, but the restored Microsoft.WindowsAppSDK.Runtime package does.
+      - name: Install the Windows App Runtime MSIX packages
+        shell: pwsh
+        run: |
+          $runtime = Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windowsappsdk.runtime\2.7.0\tools\MSIX\win10-x64'
+          if (-not (Test-Path $runtime)) { throw "Runtime MSIX folder not found: $runtime" }
+          Get-ChildItem $runtime -Filter '*.msix' | ForEach-Object {
+            Write-Host "Adding $($_.Name)"
+            Add-AppxPackage -Path $_.FullName -ErrorAction Continue
+          }
+          $framework = Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2' -ErrorAction SilentlyContinue
+          if (-not $framework) { throw 'Microsoft.WindowsAppRuntime.2 is still missing after installing the runtime MSIX packages.' }
+          $framework | Format-Table Name, Version, Architecture
+
+      - name: Build the Debug package and register it
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/build-msix.ps1 -Deploy
+
+      - name: Run the UI smoke test
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ui-smoke.ps1
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke-artifacts
+          path: ui-smoke-artifacts
+          if-no-files-found: warn
