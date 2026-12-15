@@ -1,9 +1,8 @@
 name: ui-smoke
 
+# Manual only: the spike works on windows-latest, but a UI test that depends on an interactive
+# desktop session is not something to put in front of every push. Run it from the Actions tab.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
