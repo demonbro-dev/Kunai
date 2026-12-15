@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Kunai.Infrastructure;
 using Kunai.Localization;
 using Kunai.Models;
@@ -136,28 +137,29 @@ namespace Kunai
         }
 
         /// <summary>Another launch was redirected here: surface the existing window.</summary>
-        private void BringWindowToFront()
+        private void BringWindowToFront() => DispatcherQueue?.TryEnqueue(ShowWindowToFront);
+
+        /// <summary>Shows the window if the tray hid it, then activates it. UI thread only.</summary>
+        private static void ShowWindowToFront()
         {
-            DispatcherQueue?.TryEnqueue(() =>
+            if (Window is null)
             {
-                if (Window is null)
-                {
-                    return;
-                }
+                return;
+            }
 
-                try
-                {
-                    // The window may be hidden to the tray; show it again before activating.
-                    Window.AppWindow?.Show();
-                }
-                catch (Exception ex)
-                {
-                    _logger?.LogDebug(ex, "Could not show a hidden window before activating it.");
-                }
+            try
+            {
+                // The window may be hidden to the tray; show it again before activating.
+                Window.AppWindow?.Show();
+            }
+            catch (Exception ex)
+            {
+                App.Services?.GetService<ILogger<App>>()
+                    ?.LogDebug(ex, "Could not show a hidden window before activating it.");
+            }
 
-                Window.Activate();
-                WinUIEx.WindowExtensions.SetForegroundWindow(Window);
-            });
+            Window.Activate();
+            WinUIEx.WindowExtensions.SetForegroundWindow(Window);
         }
 
         /// <summary>Tray icon clicked: bring the (possibly hidden) window back.</summary>
@@ -166,17 +168,26 @@ namespace Kunai
             DispatcherQueue?.TryEnqueue(BringWindowToFront);
         }
 
+        private const uint WmClose = 0x0010;
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
         /// <summary>
         /// Tray menu Exit: behave like closing the window. Showing it first matters because the
         /// close prompt lives on the window and the user has to be able to see it.
+        ///
+        /// It posts WM_CLOSE rather than calling Window.Close(): Window.Close() raises Window.Closed
+        /// but not AppWindow.Closing, so the close handler (prompt, pause / fail settlement) would
+        /// be skipped and the app would exit with every mission still marked Downloading.
         /// </summary>
         private void OnTrayExit()
         {
             DispatcherQueue?.TryEnqueue(() =>
             {
-                BringWindowToFront();
+                ShowWindowToFront();
                 _exitFromTray = true;
-                Window.Close();
+                PostMessageW(WindowHandle, WmClose, IntPtr.Zero, IntPtr.Zero);
             });
         }
 
@@ -386,6 +397,9 @@ namespace Kunai
 
             if (!confirmed)
             {
+                // A cancelled tray-exit must not disarm close-to-tray for the rest of the session:
+                // the next X click should hide to the tray again.
+                _exitFromTray = false;
                 return;
             }
 
