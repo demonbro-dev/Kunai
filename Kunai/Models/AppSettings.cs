@@ -99,5 +99,29 @@ namespace Kunai.Models
         /// user may have redirected away from %USERPROFILE%\Downloads.
         /// </summary>
         public string DownloadPath { get; set; } = string.Empty;
+
+        /// <summary>Default number of missions allowed to transfer at the same time.</summary>
+        public const int DefaultMaxConcurrentDownloads = 3;
+
+        /// <summary>
+        /// How many missions may transfer at once. Extra missions stay Queued until a slot frees
+        /// up. 0 means no limit.
+        /// </summary>
+        public int MaxConcurrentDownloads { get; set; } = DefaultMaxConcurrentDownloads;
+
+        /// <summary>Extra Referer header. Empty sends none.</summary>
+        public string RequestReferer { get; set; } = string.Empty;
+
+        /// <summary>Extra Cookie header, for links that need a session. Empty sends none.</summary>
+        public string RequestCookie { get; set; } = string.Empty;
+
+        /// <summary>Extra Authorization header (for example "Bearer ..."). Empty sends none.</summary>
+        public string RequestAuthorization { get; set; } = string.Empty;
+
+        /// <summary>Action that runs once every mission of the current batch finished successfully.</summary>
+        public CompletionAction AfterAllDownloads { get; set; } = CompletionAction.None;
+
+        /// <summary>Closing the window hides it to the tray instead of leaving the app.</summary>
+        public bool CloseToTray { get; set; }
     }
 }

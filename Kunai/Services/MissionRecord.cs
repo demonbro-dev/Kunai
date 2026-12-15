@@ -43,5 +43,8 @@ namespace Kunai.Services
         public string? Validator { get; set; }
 
         public DateTimeOffset? CompletedAt { get; set; }
+
+        /// <summary>SHA-256 of the finished file, computed after it was committed.</summary>
+        public string? Sha256 { get; set; }
     }
 }

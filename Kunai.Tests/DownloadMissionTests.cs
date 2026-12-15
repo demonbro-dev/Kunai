@@ -39,10 +39,21 @@ namespace Kunai.Tests
         [InlineData(MissionState.Queued, true)]
         [InlineData(MissionState.Downloading, false)]
         [InlineData(MissionState.Completed, false)]
-        [InlineData(MissionState.Failed, false)]
-        public void CanResume_covers_only_paused_and_queued(MissionState state, bool expected)
+        [InlineData(MissionState.Failed, true)]
+        public void CanResume_covers_paused_queued_and_failed(MissionState state, bool expected)
         {
             Assert.Equal(expected, Mission(state).CanResume);
+        }
+
+        [Fact]
+        public void A_failed_mission_is_retryable_even_when_range_support_is_unknown()
+        {
+            // A failure before the first probe (a 407, a dead host) leaves SupportsResume false;
+            // after fixing the cause the retry has to be offered, because it probes again.
+            var mission = Mission(MissionState.Failed, supportsResume: false);
+
+            Assert.True(mission.CanResume);
+            Assert.False(mission.CanPause);
         }
 
         [Fact]

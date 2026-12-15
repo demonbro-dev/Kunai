@@ -1,9 +1,14 @@
+using Kunai.Infrastructure;
+using Kunai.ViewModels;
 using Kunai.Views;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Windows.ApplicationModel.DataTransfer;
 using WinUIEx;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -89,6 +94,67 @@ namespace Kunai
             if (args.SelectedItem is NavigationViewItem item)
             {
                 NavigateTo(item.Tag as string);
+            }
+        }
+
+        /// <summary>
+        /// Links dragged into the window are accepted as text or as a URL; anything else (files,
+        /// images) gets the no-drop cursor.
+        /// </summary>
+        private void OnWindowDragOver(object sender, DragEventArgs e)
+        {
+            var hasLink = e.DataView.Contains(StandardDataFormats.Text)
+                || e.DataView.Contains(StandardDataFormats.WebLink);
+
+            e.AcceptedOperation = hasLink ? DataPackageOperation.Copy : DataPackageOperation.None;
+
+            if (hasLink && e.DragUIOverride is not null)
+            {
+                e.DragUIOverride.Caption = Localization.Loc.Get("Drop_Caption");
+                e.DragUIOverride.IsCaptionVisible = true;
+                e.DragUIOverride.IsContentVisible = false;
+            }
+        }
+
+        /// <summary>A dropped link becomes a mission, exactly as if it had been typed into New.</summary>
+        private async void OnWindowDrop(object sender, DragEventArgs e)
+        {
+            try
+            {
+                string? text = null;
+
+                if (e.DataView.Contains(StandardDataFormats.Text))
+                {
+                    text = await e.DataView.GetTextAsync();
+                }
+                else if (e.DataView.Contains(StandardDataFormats.WebLink))
+                {
+                    var link = await e.DataView.GetWebLinkAsync();
+                    text = link?.ToString();
+                }
+
+                var urls = DroppedLinks.Parse(text);
+                if (urls.Count == 0)
+                {
+                    _logger.LogInformation("A drop carried no http(s) link.");
+                    return;
+                }
+
+                _logger.LogInformation("Dropped {Count} link(s) on the window.", urls.Count);
+
+                // Show the list the new tasks land in.
+                if (NavView.MenuItems[0] is NavigationViewItem first)
+                {
+                    NavView.SelectedItem = first;
+                    NavigateTo(first.Tag as string);
+                }
+
+                var downloading = App.Services.GetRequiredService<DownloadingViewModel>();
+                await downloading.AddMissionsAsync(urls);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not add the dropped links.");
             }
         }
 

@@ -135,6 +135,83 @@
                                 OnContent="" />
                         </StackPanel>
                     </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_CloseToTray"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Close to the tray" />
+                            <TextBlock
+                                x:Uid="Set_CloseToTrayDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Closing the window keeps downloads running in the background; the tray icon brings it back or exits."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="0,0,-12,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.CloseToTrayToggleText, Mode=OneWay}" />
+                            <ToggleSwitch
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind ViewModel.CloseToTray, Mode=TwoWay}"
+                                MinWidth="0"
+                                Padding="0"
+                                OffContent=""
+                                OnContent="" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_StartAtLogin"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Start automatically at sign-in" />
+                            <TextBlock
+                                x:Uid="Set_StartAtLoginDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Opens Kunai when you sign in to Windows."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="0,0,-12,0">
+                            <TextBlock
+                                x:Name="StartupToggleText"
+                                VerticalAlignment="Center" />
+                            <ToggleSwitch
+                                x:Name="StartupToggle"
+                                VerticalAlignment="Center"
+                                MinWidth="0"
+                                Padding="0"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="OnStartupToggled" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Expander>
 
@@ -190,6 +267,35 @@
                             VerticalAlignment="Center"
                             ItemsSource="{x:Bind ViewModel.ThreadOptions}"
                             SelectedIndex="{x:Bind ViewModel.ThreadCountIndex, Mode=TwoWay}" />
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <!-- Tasks downloading at once -->
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_MaxConcurrent"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Tasks downloading at once" />
+                            <TextBlock
+                                x:Uid="Set_MaxConcurrentDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Tasks beyond this wait in the queue and start as others finish."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox
+                            PointerWheelChanged="OnComboBoxPointerWheelChanged"
+                            Grid.Column="1"
+                            MinWidth="160"
+                            VerticalAlignment="Center"
+                            ItemsSource="{x:Bind ViewModel.MaxConcurrentOptions}"
+                            SelectedIndex="{x:Bind ViewModel.MaxConcurrentIndex, Mode=TwoWay}" />
                     </Grid>
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
@@ -358,6 +464,35 @@
                                 OnContent="" />
                         </StackPanel>
                     </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <!-- What to do once every mission of the batch finished successfully -->
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_AfterAll"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="When all downloads finish" />
+                            <TextBlock
+                                x:Uid="Set_AfterAllDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Runs once after the last queued task has finished. Sleep and shutdown only happen when every task succeeded."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox
+                            PointerWheelChanged="OnComboBoxPointerWheelChanged"
+                            Grid.Column="1"
+                            MinWidth="200"
+                            VerticalAlignment="Center"
+                            ItemsSource="{x:Bind ViewModel.AfterAllOptions}"
+                            SelectedIndex="{x:Bind ViewModel.AfterAllIndex, Mode=TwoWay}" />
+                    </Grid>
                 </StackPanel>
             </Expander>
 
@@ -433,25 +568,44 @@
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
 
-                    <!-- Host header override -->
+                    <!-- Extra request headers, Host included -->
                     <StackPanel Padding="0,6" Spacing="8">
                         <StackPanel Spacing="2">
                             <TextBlock
-                                x:Uid="Set_HostHeader"
+                                x:Uid="Set_RequestHeaders"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
-                                Text="Host header" />
+                                Text="Extra request headers" />
                             <TextBlock
-                                x:Uid="Set_HostHeaderDesc"
+                                x:Uid="Set_RequestHeadersDesc"
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Forces the Host header on every request. Leave empty to use each URL's own host."
+                                Text="Sent with every request. Leave a field empty to send no such header. Host replaces the request's Host header; the connection still goes to the URL's own host."
                                 TextWrapping="Wrap" />
                         </StackPanel>
                         <TextBox
                             x:Uid="Set_HostHeaderBox"
                             HorizontalAlignment="Stretch"
+                            Header="Host"
                             PlaceholderText="cdn.example.com"
                             Text="{x:Bind ViewModel.HostHeaderOverride, Mode=TwoWay}" />
+                        <TextBox
+                            x:Uid="Set_RefererBox"
+                            HorizontalAlignment="Stretch"
+                            Header="Referer"
+                            PlaceholderText="https://example.com/page"
+                            Text="{x:Bind ViewModel.RequestReferer, Mode=TwoWay}" />
+                        <TextBox
+                            x:Uid="Set_CookieBox"
+                            HorizontalAlignment="Stretch"
+                            Header="Cookie"
+                            PlaceholderText="sessionid=..."
+                            Text="{x:Bind ViewModel.RequestCookie, Mode=TwoWay}" />
+                        <TextBox
+                            x:Uid="Set_AuthorizationBox"
+                            HorizontalAlignment="Stretch"
+                            Header="Authorization"
+                            PlaceholderText="Bearer ..."
+                            Text="{x:Bind ViewModel.RequestAuthorization, Mode=TwoWay}" />
                     </StackPanel>
                 </StackPanel>
             </Expander>

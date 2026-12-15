@@ -66,6 +66,10 @@
         <desktop:Extension Category="windows.toastNotificationActivation">
           <desktop:ToastNotificationActivation ToastActivatorCLSID="8B7F1A2C-3D4E-4F5A-9B6C-7D8E9F0A1B2C" />
         </desktop:Extension>
+        <!-- Sign-in launch: starts disabled, the settings page turns it on via StartupTask. -->
+        <desktop:Extension Category="windows.startupTask" Executable="Kunai.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="KunaiStartup" Enabled="false" DisplayName="Kunai" />
+        </desktop:Extension>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
             <com:ExeServer

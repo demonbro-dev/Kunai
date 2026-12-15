@@ -331,11 +331,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   </data>
   <data name="ProxyLogin_Confirm" xml:space="preserve">
     <value>OK</value>
-  </data>  <data name="Set_HostHeader.Text" xml:space="preserve">
-    <value>HTTP Host header</value>
   </data>
-  <data name="Set_HostHeaderDesc.Text" xml:space="preserve">
-    <value>Forces the Host header on every request. Leave empty to use each URL's own host.</value>
+    <data name="Set_HostHeaderBox.Header" xml:space="preserve">
+    <value>Host</value>
   </data>
   <data name="Set_HostHeaderBox.PlaceholderText" xml:space="preserve">
     <value>cdn.example.com</value>
@@ -544,5 +542,161 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="Set_FeedbackButton.Content" xml:space="preserve">
     <value>Open</value>
+  </data>
+  <data name="Set_MaxConcurrent.Text" xml:space="preserve">
+    <value>Tasks downloading at once</value>
+  </data>
+  <data name="Set_MaxConcurrentDesc.Text" xml:space="preserve">
+    <value>Tasks beyond this wait in the queue and start as others finish.</value>
+  </data>
+  <data name="MaxConcurrent_Unlimited" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="Set_AfterAll.Text" xml:space="preserve">
+    <value>When all downloads finish</value>
+  </data>
+  <data name="Set_AfterAllDesc.Text" xml:space="preserve">
+    <value>Runs once after the last queued task has finished. Sleep and shutdown only happen when every task succeeded.</value>
+  </data>
+  <data name="Completion_None" xml:space="preserve">
+    <value>Do nothing</value>
+  </data>
+  <data name="Completion_OpenFolder" xml:space="preserve">
+    <value>Open the download folder</value>
+  </data>
+  <data name="Completion_Sleep" xml:space="preserve">
+    <value>Put the PC to sleep</value>
+  </data>
+  <data name="Completion_Shutdown" xml:space="preserve">
+    <value>Shut down the PC</value>
+  </data>
+  <data name="Set_CloseToTray.Text" xml:space="preserve">
+    <value>Close to the tray</value>
+  </data>
+  <data name="Set_CloseToTrayDesc.Text" xml:space="preserve">
+    <value>Closing the window keeps downloads running in the background; the tray icon brings it back or exits.</value>
+  </data>
+  <data name="Set_StartAtLogin.Text" xml:space="preserve">
+    <value>Start automatically at sign-in</value>
+  </data>
+  <data name="Set_StartAtLoginDesc.Text" xml:space="preserve">
+    <value>Opens Kunai when you sign in to Windows.</value>
+  </data>
+  <data name="Set_RequestHeaders.Text" xml:space="preserve">
+    <value>Extra request headers</value>
+  </data>
+  <data name="Set_RequestHeadersDesc.Text" xml:space="preserve">
+    <value>Sent with every request. Leave a field empty to send no such header. Host replaces the request's Host header; the connection still goes to the URL's own host, and an empty Host uses the URL's own.</value>
+  </data>
+  <data name="Set_RefererBox.Header" xml:space="preserve">
+    <value>Referer</value>
+  </data>
+  <data name="Set_RefererBox.PlaceholderText" xml:space="preserve">
+    <value>https://example.com/page</value>
+  </data>
+  <data name="Set_CookieBox.Header" xml:space="preserve">
+    <value>Cookie</value>
+  </data>
+  <data name="Set_CookieBox.PlaceholderText" xml:space="preserve">
+    <value>sessionid=...</value>
+  </data>
+  <data name="Set_AuthorizationBox.Header" xml:space="preserve">
+    <value>Authorization</value>
+  </data>
+  <data name="Set_AuthorizationBox.PlaceholderText" xml:space="preserve">
+    <value>Bearer ...</value>
+  </data>
+  <data name="AfterAll_ConfirmTitle" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="AfterAll_ConfirmSleep" xml:space="preserve">
+    <value>When every download succeeds, the PC will go to sleep. Turn this on?</value>
+  </data>
+  <data name="AfterAll_ConfirmShutdown" xml:space="preserve">
+    <value>When every download succeeds, the PC will shut down. Turn this on?</value>
+  </data>
+  <data name="AfterAll_ConfirmOk" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Status_StartupRefused" xml:space="preserve">
+    <value>Windows refused the startup setting (it may be disabled in Task Manager).</value>
+  </data>
+  <data name="Tray_Show" xml:space="preserve">
+    <value>Show Kunai</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Tray_BalloonTitle" xml:space="preserve">
+    <value>Kunai is still running</value>
+  </data>
+  <data name="Tray_BalloonBody" xml:space="preserve">
+    <value>Downloads continue in the background. Click the tray icon to reopen the window.</value>
+  </data>
+  <data name="Mission_Eta" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="Mission_AverageSpeed" xml:space="preserve">
+    <value>avg {0}/s</value>
+  </data>
+  <data name="Menu_Details" xml:space="preserve">
+    <value>Task details</value>
+  </data>
+  <data name="Menu_CopyLink" xml:space="preserve">
+    <value>Copy download link</value>
+  </data>
+  <data name="Menu_CopyPath" xml:space="preserve">
+    <value>Copy file path</value>
+  </data>
+  <data name="Details_Title" xml:space="preserve">
+    <value>Task details</value>
+  </data>
+  <data name="Details_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Details_FileName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="Details_Url" xml:space="preserve">
+    <value>Download URL</value>
+  </data>
+  <data name="Details_Path" xml:space="preserve">
+    <value>Saved to</value>
+  </data>
+  <data name="Details_State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Details_Progress" xml:space="preserve">
+    <value>Downloaded</value>
+  </data>
+  <data name="Details_AverageSpeed" xml:space="preserve">
+    <value>Average speed</value>
+  </data>
+  <data name="Details_Chunks" xml:space="preserve">
+    <value>Chunks</value>
+  </data>
+  <data name="Details_ChunksValue" xml:space="preserve">
+    <value>{0} / {1} chunks complete</value>
+  </data>
+  <data name="Details_Validator" xml:space="preserve">
+    <value>Validator</value>
+  </data>
+  <data name="Details_Sha256" xml:space="preserve">
+    <value>SHA-256</value>
+  </data>
+  <data name="Details_Failure" xml:space="preserve">
+    <value>Failure reason</value>
+  </data>
+  <data name="Details_CompletedAt" xml:space="preserve">
+    <value>Completed at</value>
+  </data>
+  <data name="Details_ShaPending" xml:space="preserve">
+    <value>Computing…</value>
+  </data>
+  <data name="Status_Copied" xml:space="preserve">
+    <value>Copied to the clipboard.</value>
+  </data>
+  <data name="Drop_Caption" xml:space="preserve">
+    <value>Drop to download</value>
   </data>
 </root>

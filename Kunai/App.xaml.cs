@@ -42,6 +42,12 @@ namespace Kunai
         /// </summary>
         private bool _closePromptOpen;
 
+        /// <summary>Set by the tray's Exit command: bypasses close-to-tray but not the prompt.</summary>
+        private bool _exitFromTray;
+
+        /// <summary>The notification-area icon; created on the UI thread once the window exists.</summary>
+        private TrayIcon? _tray;
+
         /// <summary>
         /// The main application window. Use <c>App.Window</c> from any class that needs
         /// the window reference (for dialogs, pickers, interop, etc.).
@@ -139,8 +145,75 @@ namespace Kunai
                     return;
                 }
 
+                try
+                {
+                    // The window may be hidden to the tray; show it again before activating.
+                    Window.AppWindow?.Show();
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogDebug(ex, "Could not show a hidden window before activating it.");
+                }
+
                 Window.Activate();
                 WinUIEx.WindowExtensions.SetForegroundWindow(Window);
+            });
+        }
+
+        /// <summary>Tray icon clicked: bring the (possibly hidden) window back.</summary>
+        private void OnTrayShow()
+        {
+            DispatcherQueue?.TryEnqueue(BringWindowToFront);
+        }
+
+        /// <summary>
+        /// Tray menu Exit: behave like closing the window. Showing it first matters because the
+        /// close prompt lives on the window and the user has to be able to see it.
+        /// </summary>
+        private void OnTrayExit()
+        {
+            DispatcherQueue?.TryEnqueue(() =>
+            {
+                BringWindowToFront();
+                _exitFromTray = true;
+                Window.Close();
+            });
+        }
+
+        /// <summary>
+        /// A toast was clicked. Per-mission toasts carry the mission id, so a click on a finished
+        /// download opens its file; anything else (aggregate toasts, a file that is gone) just
+        /// brings the window forward.
+        /// </summary>
+        private void OnNotificationActivated(object? sender, string argument)
+        {
+            DispatcherQueue?.TryEnqueue(() =>
+            {
+                BringWindowToFront();
+
+                var missionId = NotificationService.ParseMissionArgument(argument);
+                if (string.IsNullOrEmpty(missionId))
+                {
+                    return;
+                }
+
+                try
+                {
+                    var downloads = Services.GetRequiredService<IDownloadService>();
+                    var mission = downloads.CompletedMissions.FirstOrDefault(m => m.Id == missionId);
+                    if (mission is null || mission.IsFileMissing)
+                    {
+                        _logger?.LogInformation("Notification click: mission {Id} has no file to open.", missionId);
+                        return;
+                    }
+
+                    _ = downloads.OpenCompletedFileAsync(mission);
+                    _logger?.LogInformation("Notification click opened {FileName}.", mission.FileName);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogWarning(ex, "Could not open the file behind a notification.");
+                }
             });
         }
 
@@ -259,6 +332,16 @@ namespace Kunai
                 return;
             }
 
+            if (!_exitFromTray && Services.GetRequiredService<ISettingsService>().Current.CloseToTray)
+            {
+                // Hide rather than close: the window state (and every running transfer) stays.
+                args.Cancel = true;
+                Window.AppWindow.Hide();
+                _tray?.ShowBalloon(Loc.Get("Tray_BalloonTitle"), Loc.Get("Tray_BalloonBody"));
+                _logger?.LogInformation("Window hidden to the tray; downloads keep running.");
+                return;
+            }
+
             IDownloadService downloads;
             try
             {
@@ -371,6 +454,21 @@ namespace Kunai
             // download be settled before the process goes away.
             Window.AppWindow.Closing += OnWindowClosing;
 
+            // Resolving the service also registers the toast activator; subscribing here (before
+            // the first toast can fire) is what lets a click on a finished-download toast open it.
+            Services.GetRequiredService<INotificationService>().Activated += OnNotificationActivated;
+
+            try
+            {
+                var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+                _tray = new TrayIcon(iconPath, "Kunai", OnTrayShow, OnTrayExit);
+            }
+            catch (Exception ex)
+            {
+                // No tray icon is a degraded experience, not a reason to fail startup.
+                _logger?.LogWarning(ex, "Could not create the tray icon.");
+            }
+
             Window.Activate();
 
             // Developer option: view-only placeholder rows. Applied after activation so the
@@ -424,6 +522,9 @@ namespace Kunai
         {
             try
             {
+                _tray?.Dispose();
+                _tray = null;
+
                 var downloads = Services.GetRequiredService<IDownloadService>();
                 var store = Services.GetRequiredService<IMissionStore>();
 

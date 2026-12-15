@@ -163,6 +163,7 @@ namespace Kunai.Services
             ChunkDone = mission.ChunkDone.Length == 0 ? null : mission.ChunkDone,
             Validator = string.IsNullOrEmpty(mission.Validator) ? null : mission.Validator,
             CompletedAt = mission.CompletedAt,
+            Sha256 = string.IsNullOrEmpty(mission.Sha256) ? null : mission.Sha256,
         };
 
         /// <summary>
@@ -202,6 +203,7 @@ namespace Kunai.Services
                 ChunkDone = record.ChunkDone ?? [],
                 Validator = record.Validator ?? string.Empty,
                 CompletedAt = record.CompletedAt,
+                Sha256 = record.Sha256 ?? string.Empty,
             };
         }
     }

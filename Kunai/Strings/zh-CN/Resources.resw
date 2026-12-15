@@ -331,11 +331,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   </data>
   <data name="ProxyLogin_Confirm" xml:space="preserve">
     <value>确定</value>
-  </data>  <data name="Set_HostHeader.Text" xml:space="preserve">
-    <value>HTTP 请求头 Host 字段</value>
   </data>
-  <data name="Set_HostHeaderDesc.Text" xml:space="preserve">
-    <value>强制所有请求使用该 Host 字段。留空则使用各任务网址自身的 Host。</value>
+    <data name="Set_HostHeaderBox.Header" xml:space="preserve">
+    <value>Host</value>
   </data>
   <data name="Set_HostHeaderBox.PlaceholderText" xml:space="preserve">
     <value>cdn.example.com</value>
@@ -544,5 +542,161 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="Set_FeedbackButton.Content" xml:space="preserve">
     <value>打开</value>
+  </data>
+  <data name="Set_MaxConcurrent.Text" xml:space="preserve">
+    <value>同时下载的任务数</value>
+  </data>
+  <data name="Set_MaxConcurrentDesc.Text" xml:space="preserve">
+    <value>超出的任务会排队，等有任务结束后自动开始。</value>
+  </data>
+  <data name="MaxConcurrent_Unlimited" xml:space="preserve">
+    <value>不限制</value>
+  </data>
+  <data name="Set_AfterAll.Text" xml:space="preserve">
+    <value>全部下载完成后</value>
+  </data>
+  <data name="Set_AfterAllDesc.Text" xml:space="preserve">
+    <value>一批任务全部成功后执行一次；有失败或暂停的任务时不会执行。</value>
+  </data>
+  <data name="Completion_None" xml:space="preserve">
+    <value>不执行任何操作</value>
+  </data>
+  <data name="Completion_OpenFolder" xml:space="preserve">
+    <value>打开下载文件夹</value>
+  </data>
+  <data name="Completion_Sleep" xml:space="preserve">
+    <value>让电脑进入睡眠</value>
+  </data>
+  <data name="Completion_Shutdown" xml:space="preserve">
+    <value>关闭电脑</value>
+  </data>
+  <data name="Set_CloseToTray.Text" xml:space="preserve">
+    <value>关闭窗口时最小化到托盘</value>
+  </data>
+  <data name="Set_CloseToTrayDesc.Text" xml:space="preserve">
+    <value>下载会在后台继续。单击托盘图标可恢复窗口，右键可退出。</value>
+  </data>
+  <data name="Set_StartAtLogin.Text" xml:space="preserve">
+    <value>开机后自动启动</value>
+  </data>
+  <data name="Set_StartAtLoginDesc.Text" xml:space="preserve">
+    <value>登录 Windows 后自动打开 Kunai。</value>
+  </data>
+  <data name="Set_RequestHeaders.Text" xml:space="preserve">
+    <value>附加请求头</value>
+  </data>
+  <data name="Set_RequestHeadersDesc.Text" xml:space="preserve">
+    <value>随每个请求一起发送；留空则不发送该请求头。Host 会替换请求的 Host 头（连接仍按 URL 的主机名），留空则使用 URL 自己的主机名。</value>
+  </data>
+  <data name="Set_RefererBox.Header" xml:space="preserve">
+    <value>Referer</value>
+  </data>
+  <data name="Set_RefererBox.PlaceholderText" xml:space="preserve">
+    <value>https://example.com/page</value>
+  </data>
+  <data name="Set_CookieBox.Header" xml:space="preserve">
+    <value>Cookie</value>
+  </data>
+  <data name="Set_CookieBox.PlaceholderText" xml:space="preserve">
+    <value>sessionid=...</value>
+  </data>
+  <data name="Set_AuthorizationBox.Header" xml:space="preserve">
+    <value>Authorization</value>
+  </data>
+  <data name="Set_AuthorizationBox.PlaceholderText" xml:space="preserve">
+    <value>Bearer ...</value>
+  </data>
+  <data name="AfterAll_ConfirmTitle" xml:space="preserve">
+    <value>确认</value>
+  </data>
+  <data name="AfterAll_ConfirmSleep" xml:space="preserve">
+    <value>全部下载任务成功后，电脑会进入睡眠。确定要启用吗？</value>
+  </data>
+  <data name="AfterAll_ConfirmShutdown" xml:space="preserve">
+    <value>全部下载任务成功后，电脑会关机。确定要启用吗？</value>
+  </data>
+  <data name="AfterAll_ConfirmOk" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="Status_StartupRefused" xml:space="preserve">
+    <value>系统拒绝了开机启动设置（可能已在任务管理器中禁用）。</value>
+  </data>
+  <data name="Tray_Show" xml:space="preserve">
+    <value>显示主窗口</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="Tray_BalloonTitle" xml:space="preserve">
+    <value>Kunai 仍在后台运行</value>
+  </data>
+  <data name="Tray_BalloonBody" xml:space="preserve">
+    <value>下载会继续。单击托盘图标可重新打开窗口。</value>
+  </data>
+  <data name="Mission_Eta" xml:space="preserve">
+    <value>剩余 {0}</value>
+  </data>
+  <data name="Mission_AverageSpeed" xml:space="preserve">
+    <value>平均 {0}/秒</value>
+  </data>
+  <data name="Menu_Details" xml:space="preserve">
+    <value>任务详情</value>
+  </data>
+  <data name="Menu_CopyLink" xml:space="preserve">
+    <value>复制下载链接</value>
+  </data>
+  <data name="Menu_CopyPath" xml:space="preserve">
+    <value>复制保存路径</value>
+  </data>
+  <data name="Details_Title" xml:space="preserve">
+    <value>任务详情</value>
+  </data>
+  <data name="Details_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Details_FileName" xml:space="preserve">
+    <value>文件名</value>
+  </data>
+  <data name="Details_Url" xml:space="preserve">
+    <value>下载地址</value>
+  </data>
+  <data name="Details_Path" xml:space="preserve">
+    <value>保存位置</value>
+  </data>
+  <data name="Details_State" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="Details_Progress" xml:space="preserve">
+    <value>已下载</value>
+  </data>
+  <data name="Details_AverageSpeed" xml:space="preserve">
+    <value>平均速度</value>
+  </data>
+  <data name="Details_Chunks" xml:space="preserve">
+    <value>分块</value>
+  </data>
+  <data name="Details_ChunksValue" xml:space="preserve">
+    <value>{0} / {1} 个分块已完成</value>
+  </data>
+  <data name="Details_Validator" xml:space="preserve">
+    <value>校验器</value>
+  </data>
+  <data name="Details_Sha256" xml:space="preserve">
+    <value>SHA-256</value>
+  </data>
+  <data name="Details_Failure" xml:space="preserve">
+    <value>失败原因</value>
+  </data>
+  <data name="Details_CompletedAt" xml:space="preserve">
+    <value>完成时间</value>
+  </data>
+  <data name="Details_ShaPending" xml:space="preserve">
+    <value>正在计算…</value>
+  </data>
+  <data name="Status_Copied" xml:space="preserve">
+    <value>已复制到剪贴板。</value>
+  </data>
+  <data name="Drop_Caption" xml:space="preserve">
+    <value>释放以添加下载任务</value>
   </data>
 </root>

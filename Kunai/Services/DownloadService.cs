@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Kunai.Infrastructure;
 using Kunai.Localization;
@@ -76,7 +77,11 @@ namespace Kunai.Services
             CompletedMissions.CollectionChanged += OnCompletedMissionsChanged;
 
             _rateLimiter.UpdateLimit(settings.Current.SpeedLimitBytesPerSecond);
-            settings.Changed += (_, updated) => _rateLimiter.UpdateLimit(updated.SpeedLimitBytesPerSecond);
+            settings.Changed += (_, updated) =>
+            {
+                _rateLimiter.UpdateLimit(updated.SpeedLimitBytesPerSecond);
+                UiInvoke(ScheduleQueuedMissions);
+            };
 
             _logger.LogInformation(
                 "DownloadService ready ({Active} active, {Completed} completed; threads: {Threads}, proxy: {ProxyMode}, limit: {Limit} B/s).",
@@ -140,8 +145,12 @@ namespace Kunai.Services
                 ActiveMissions.Add(mission);
                 created.Add(mission);
 
-                StartMission(mission);
+                // A mission joins the notification batch when it is queued, not when a transfer
+                // slot frees up: otherwise a queue of ten would be summarised wave by wave.
+                _notifications.OnMissionStarted(mission);
             }
+
+            ScheduleQueuedMissions();
 
             _logger.LogInformation("Queued {Count} of {Requested} requested missions.", created.Count, sourceUris.Count());
 
@@ -173,6 +182,12 @@ namespace Kunai.Services
             if (_running.TryRemove(mission.Id, out var cts))
             {
                 TryCancel(cts);
+            }
+            else if (mission.State == MissionState.Queued)
+            {
+                // A queued mission never started, so the transfer loop will not report its end.
+                // Count it as cancelled here or the batch would never be seen as finished.
+                _notifications.OnMissionFinished(mission, MissionOutcome.Cancelled);
             }
 
             _pumps.TryRemove(mission.Id, out _);
@@ -215,7 +230,16 @@ namespace Kunai.Services
             }
 
             _logger.LogInformation("Resuming {FileName}.", mission.FileName);
-            StartMission(mission);
+
+            if (mission.State != MissionState.Queued)
+            {
+                // Paused or failed: the mission rejoins the batch now. A mission that is still
+                // queued was counted when it was created.
+                _notifications.OnMissionStarted(mission);
+            }
+
+            mission.State = MissionState.Queued;
+            ScheduleQueuedMissions();
             return Task.CompletedTask;
         }
 
@@ -351,6 +375,35 @@ namespace Kunai.Services
 
         // ---------------------------------------------------------------- transfer
 
+        /// <summary>
+        /// Starts as many queued missions as the concurrency setting allows. Runs on the UI
+        /// thread (it reads <see cref="ActiveMissions"/>), and <see cref="_running"/> is updated
+        /// synchronously by <see cref="StartMission"/>, so one pass cannot over-fill the slots.
+        /// </summary>
+        private void ScheduleQueuedMissions()
+        {
+            var limit = _settings.Current.MaxConcurrentDownloads;
+            if (limit <= 0)
+            {
+                limit = int.MaxValue;
+            }
+
+            foreach (var mission in ActiveMissions.ToList())
+            {
+                if (_running.Count >= limit)
+                {
+                    break;
+                }
+
+                if (mission.State != MissionState.Queued || _running.ContainsKey(mission.Id))
+                {
+                    continue;
+                }
+
+                StartMission(mission);
+            }
+        }
+
         private void StartMission(DownloadMission mission)
         {
             var cts = new CancellationTokenSource();
@@ -379,9 +432,6 @@ namespace Kunai.Services
                     mission.BytesPerSecond = 0;
                 });
 
-                // Lets the notification service know a mission entered the batch.
-                _notifications.OnMissionStarted(mission);
-
                 using var client = CreateClient();
 
                 var plan = await ProbeAsync(client, mission, token).ConfigureAwait(false);
@@ -398,6 +448,9 @@ namespace Kunai.Services
                     mission.TotalBytes = plan.TotalBytes;
                     mission.SegmentCount = plan.Connections;
                     mission.ReceivedBytes = doneBytes;
+                    mission.TransferStartedAt = DateTimeOffset.Now;
+                    mission.TransferStartBytes = doneBytes;
+                    mission.AverageBytesPerSecond = 0;
                     RaiseMissionUpdated(mission);
                 });
 
@@ -431,6 +484,10 @@ namespace Kunai.Services
 
                 // Announced after the file is committed, and only if the user wants toasts.
                 _notifications.OnMissionFinished(mission, MissionOutcome.Succeeded);
+
+                // After the success has been reported: hashing a large file takes a moment, and
+                // the hash is information, not a condition of being finished.
+                await TryHashCompletedFileAsync(mission).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -488,7 +545,48 @@ namespace Kunai.Services
                 // Snapshot on the UI thread: this runs on a worker, and enumerating the live
                 // ObservableCollection from here would race with user edits on the UI thread and
                 // throw InvalidOperationException out of the finally block.
-                UiInvoke(() => _ = _store.SaveActiveAsync(ActiveMissions.ToArray(), force: true));
+                UiInvoke(() =>
+                {
+                    // A slot just freed up: the next queued mission can start now.
+                    ScheduleQueuedMissions();
+                    _ = _store.SaveActiveAsync(ActiveMissions.ToArray(), force: true);
+                });
+            }
+        }
+
+        /// <summary>
+        /// Records the SHA-256 of a finished file for the details view. Runs after the mission is
+        /// already marked completed; a read failure is logged and leaves the hash empty.
+        /// </summary>
+        private async Task TryHashCompletedFileAsync(DownloadMission mission)
+        {
+            try
+            {
+                var path = mission.TargetPath;
+                if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                {
+                    return;
+                }
+
+                string hex;
+                await using (var stream = new FileStream(
+                    path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan))
+                {
+                    hex = Convert.ToHexString(await SHA256.HashDataAsync(stream).ConfigureAwait(false)).ToLowerInvariant();
+                }
+
+                UiInvoke(() =>
+                {
+                    mission.Sha256 = hex;
+                    _ = _store.SaveCompletedAsync(CompletedMissions.ToArray());
+                });
+
+                _logger.LogInformation("SHA-256 of {FileName}: {Sha256}", mission.FileName, hex);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Could not compute the SHA-256 of {FileName}.", mission.FileName);
             }
         }
 
@@ -1071,7 +1169,31 @@ namespace Kunai.Services
                 }
             }
 
+            // Optional request headers for servers that only serve a request that carries a
+            // session cookie, a Referer, or a bearer token. Empty fields send no header at all.
+            AddOptionalHeader(client, "Referer", settings.RequestReferer);
+            AddOptionalHeader(client, "Cookie", settings.RequestCookie);
+            AddOptionalHeader(client, "Authorization", settings.RequestAuthorization);
+
             return client;
+        }
+
+        private void AddOptionalHeader(HttpClient client, string name, string? value)
+        {
+            var trimmed = value?.Trim() ?? string.Empty;
+            if (trimmed.Length == 0)
+            {
+                return;
+            }
+
+            if (!client.DefaultRequestHeaders.TryAddWithoutValidation(name, trimmed))
+            {
+                _logger.LogWarning("Ignoring the {Header} header: the value was rejected.", name);
+                return;
+            }
+
+            // Not the value: a Cookie or Authorization header is a credential.
+            _logger.LogInformation("Sending the custom {Header} header.", name);
         }
 
         // ---------------------------------------------------------------- helpers
@@ -1080,12 +1202,17 @@ namespace Kunai.Services
         {
             foreach (var mission in _store.LoadActive())
             {
-                if (mission.State == MissionState.Downloading)
+                if (mission.State is MissionState.Downloading or MissionState.Queued)
                 {
+                    var oldState = mission.State;
+
+                    // Queued too: the scheduler would otherwise start it the next time any slot
+                    // frees up, without the batch accounting a queued mission normally gets.
                     mission.State = MissionState.Paused;
                     _logger.LogInformation(
-                        "Demoted \"{FileName}\" from Downloading to Paused during load.",
-                        mission.FileName);
+                        "Demoted \"{FileName}\" from {OldState} to Paused during load.",
+                        mission.FileName,
+                        oldState);
                 }
 
                 ActiveMissions.Add(mission);
@@ -1584,6 +1711,16 @@ namespace Kunai.Services
                 {
                     mission.ReceivedBytes = received;
                     mission.BytesPerSecond = speed;
+
+                    if (mission.TransferStartedAt is { } started)
+                    {
+                        var seconds = (DateTimeOffset.Now - started).TotalSeconds;
+                        if (seconds >= 0.5)
+                        {
+                            var thisRun = Math.Max(0, received - mission.TransferStartBytes);
+                            mission.AverageBytesPerSecond = thisRun / seconds;
+                        }
+                    }
                 });
             }
         }

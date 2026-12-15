@@ -18,6 +18,9 @@ namespace Kunai.ViewModels
         /// <summary>Allowed thread counts, in combo box order.</summary>
         private static readonly int[] ThreadOptionValues = [1, 2, 4, 8, 12, 16, 24, 32];
 
+        /// <summary>Allowed "tasks downloading at once" values; the last one (0) means no limit.</summary>
+        private static readonly int[] MaxConcurrentValues = [1, 2, 3, 4, 6, 8, 0];
+
         /// <summary>Speed cap candidates in bytes per second; 0 renders as "Unlimited".</summary>
         private static readonly long[] SpeedLimitByteValues =
         [
@@ -54,6 +57,30 @@ namespace Kunai.ViewModels
         /// <summary>Position in <see cref="ThreadOptions"/>, not the thread count itself.</summary>
         [ObservableProperty]
         public partial int ThreadCountIndex { get; set; }
+
+        /// <summary>Position in <see cref="MaxConcurrentOptions"/>.</summary>
+        [ObservableProperty]
+        public partial int MaxConcurrentIndex { get; set; }
+
+        /// <summary>Extra Referer header; empty sends none.</summary>
+        [ObservableProperty]
+        public partial string RequestReferer { get; set; } = string.Empty;
+
+        /// <summary>Extra Cookie header; empty sends none.</summary>
+        [ObservableProperty]
+        public partial string RequestCookie { get; set; } = string.Empty;
+
+        /// <summary>Extra Authorization header; empty sends none.</summary>
+        [ObservableProperty]
+        public partial string RequestAuthorization { get; set; } = string.Empty;
+
+        /// <summary>Position in <see cref="AfterAllOptions"/> == <see cref="CompletionAction"/> value.</summary>
+        [ObservableProperty]
+        public partial int AfterAllIndex { get; set; }
+
+        /// <summary>Closing the window hides it to the tray instead of exiting.</summary>
+        [ObservableProperty]
+        public partial bool CloseToTray { get; set; }
 
         /// <summary>Position in <see cref="SpeedLimitOptions"/>.</summary>
         [ObservableProperty]
@@ -143,6 +170,24 @@ namespace Kunai.ViewModels
         public string[] ThemeOptions { get; } =
             [Loc.Get("Theme_System"), Loc.Get("Theme_Light"), Loc.Get("Theme_Dark")];
 
+        public string[] MaxConcurrentOptions { get; } =
+            ["1", "2", "3", "4", "6", "8", Loc.Get("MaxConcurrent_Unlimited")];
+
+        /// <summary>Order must match the <see cref="CompletionAction"/> numbering.</summary>
+        public string[] AfterAllOptions { get; } =
+        [
+            Loc.Get("Completion_None"),
+            Loc.Get("Completion_OpenFolder"),
+            Loc.Get("Completion_Sleep"),
+            Loc.Get("Completion_Shutdown"),
+        ];
+
+        public int MaxConcurrentDownloads => MaxConcurrentValues[
+            Math.Clamp(MaxConcurrentIndex, 0, MaxConcurrentValues.Length - 1)];
+
+        public string CloseToTrayToggleText =>
+            CloseToTray ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
         /// <summary>Aggregation is meaningless when notifications themselves are off.</summary>
         public bool CanAggregateNotifications => NotifyOnDownloadCompleted;
 
@@ -171,6 +216,12 @@ namespace Kunai.ViewModels
 
             ThreadCountIndex = IndexOfThreadCount(current.ThreadCount);
             SpeedLimitIndex = IndexOfSpeedLimit(current.SpeedLimitBytesPerSecond);
+            MaxConcurrentIndex = IndexOfMaxConcurrent(current.MaxConcurrentDownloads);
+            RequestReferer = current.RequestReferer;
+            RequestCookie = current.RequestCookie;
+            RequestAuthorization = current.RequestAuthorization;
+            AfterAllIndex = (int)current.AfterAllDownloads;
+            CloseToTray = current.CloseToTray;
             UserAgent = current.UserAgent;
             TempPath = current.TempPath;
             ProxyModeIndex = (int)current.ProxyMode;
@@ -292,6 +343,12 @@ namespace Kunai.ViewModels
 
             ThreadCountIndex = DefaultThreadIndex;
             SpeedLimitIndex = 0;
+            MaxConcurrentIndex = IndexOfMaxConcurrent(AppSettings.DefaultMaxConcurrentDownloads);
+            RequestReferer = string.Empty;
+            RequestCookie = string.Empty;
+            RequestAuthorization = string.Empty;
+            AfterAllIndex = 0;
+            CloseToTray = false;
             UserAgent = string.Empty;
             TempPath = string.Empty;
             ProxyModeIndex = (int)ProxyMode.None;
@@ -324,6 +381,26 @@ namespace Kunai.ViewModels
         partial void OnSpeedLimitIndexChanged(int value)
         {
             OnPropertyChanged(nameof(SpeedLimitBytesPerSecond));
+            Persist();
+        }
+
+        partial void OnMaxConcurrentIndexChanged(int value)
+        {
+            OnPropertyChanged(nameof(MaxConcurrentDownloads));
+            Persist();
+        }
+
+        partial void OnRequestRefererChanged(string value) => Persist();
+
+        partial void OnRequestCookieChanged(string value) => Persist();
+
+        partial void OnRequestAuthorizationChanged(string value) => Persist();
+
+        partial void OnAfterAllIndexChanged(int value) => Persist();
+
+        partial void OnCloseToTrayChanged(bool value)
+        {
+            OnPropertyChanged(nameof(CloseToTrayToggleText));
             Persist();
         }
 
@@ -429,6 +506,15 @@ namespace Kunai.ViewModels
 
         private static bool IsValidSpeedIndex(int index) => index >= 0 && index < SpeedLimitByteValues.Length;
 
+        private static bool IsValidMaxConcurrentIndex(int index) =>
+            index >= 0 && index < MaxConcurrentValues.Length;
+
+        private static int IndexOfMaxConcurrent(int maxConcurrent)
+        {
+            var index = Array.IndexOf(MaxConcurrentValues, maxConcurrent);
+            return index >= 0 ? index : Array.IndexOf(MaxConcurrentValues, AppSettings.DefaultMaxConcurrentDownloads);
+        }
+
         private static int IndexOfThreadCount(int threadCount)
         {
             var index = Array.IndexOf(ThreadOptionValues, threadCount);
@@ -454,7 +540,8 @@ namespace Kunai.ViewModels
             if (_isInitializing
                 || ProxyModeIndex is < 0 or > (int)ProxyMode.Custom
                 || !IsValidThreadIndex(ThreadCountIndex)
-                || !IsValidSpeedIndex(SpeedLimitIndex))
+                || !IsValidSpeedIndex(SpeedLimitIndex)
+                || !IsValidMaxConcurrentIndex(MaxConcurrentIndex))
             {
                 return;
             }
@@ -462,6 +549,14 @@ namespace Kunai.ViewModels
             var current = _settings.Current;
             current.ThreadCount = ThreadCount;
             current.SpeedLimitBytesPerSecond = SpeedLimitBytesPerSecond;
+            current.MaxConcurrentDownloads = MaxConcurrentDownloads;
+            current.RequestReferer = RequestReferer;
+            current.RequestCookie = RequestCookie;
+            current.RequestAuthorization = RequestAuthorization;
+            current.AfterAllDownloads = Enum.IsDefined((CompletionAction)AfterAllIndex)
+                ? (CompletionAction)AfterAllIndex
+                : CompletionAction.None;
+            current.CloseToTray = CloseToTray;
             current.UserAgent = UserAgent;
             current.TempPath = TempPath;
             current.ProxyMode = (ProxyMode)ProxyModeIndex;

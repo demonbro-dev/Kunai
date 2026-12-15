@@ -131,39 +131,24 @@
                 ItemsSource="{x:Bind ViewModel.VisibleMissions}"
                 RightTapped="OnMissionRightTapped"
                 SelectionChanged="OnMissionSelectionChanged"
-                SelectionMode="Single">
+                SelectionMode="{x:Bind ViewModel.SelectionMode, Mode=OneWay}">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="models:DownloadMission">
                         <Grid Padding="4,10" ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <!--
-                                Only present in multi-select mode. ShowsCheckBox is set on every
-                                mission by the view model when the mode is toggled, so the template
-                                does not need to reach out of its data context.
-                            -->
-                            <CheckBox
-                                Grid.Column="0"
-                                MinWidth="0"
-                                VerticalAlignment="Center"
-                                IsChecked="{x:Bind IsTicked, Mode=OneWay}"
-                                Checked="OnMissionCheckedChanged"
-                                Unchecked="OnMissionCheckedChanged"
-                                Visibility="{x:Bind ShowsCheckBox, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-
                             <FontIcon
-                                Grid.Column="1"
+                                Grid.Column="0"
                                 VerticalAlignment="Center"
                                 FontSize="18"
                                 Glyph="&#xE896;"
                                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
 
-                            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock
                                     Style="{StaticResource BodyStrongTextBlockStyle}"
                                     Text="{x:Bind FileName, Mode=OneWay}"
@@ -185,6 +170,16 @@
                                         Text="{x:Bind SpeedText, Mode=OneWay}" />
                                     <TextBlock
                                         Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind AverageSpeedText, Mode=OneWay}"
+                                        Visibility="{x:Bind ShowsAverageSpeed, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind EtaText, Mode=OneWay}"
+                                        Visibility="{x:Bind ShowsEta, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock
+                                        Style="{StaticResource CaptionTextBlockStyle}"
                                         Foreground="{x:Bind ProgressKind, Mode=OneWay, Converter={StaticResource ProgressKindToBrush}}"
                                         Text="{x:Bind ResumeHintText, Mode=OneWay}"
                                         Visibility="{x:Bind ShowsResumeHint, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
@@ -192,7 +187,7 @@
                             </StackPanel>
 
                             <StackPanel
-                                Grid.Column="3"
+                                Grid.Column="2"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Right"
                                 Spacing="4">

@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace Kunai.Views
 {
@@ -45,7 +46,7 @@ namespace Kunai.Views
 
         private void OnMissionSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            ViewModel.SelectedMission = MissionsList.SelectedItem as DownloadMission;
+            ViewModel.SetSelection(MissionsList.SelectedItems.OfType<DownloadMission>().ToList());
         }
 
         /// <summary>
@@ -128,20 +129,11 @@ namespace Kunai.Views
                 return;
             }
 
-            // In multi-select mode the menu acts on the tick set, so right-clicking an unticked
-            // row ticks it rather than silently switching the target. Otherwise the clicked row
-            // becomes the single selection, as before.
-            if (ViewModel.IsMultiSelectMode)
+            // The menu acts on the whole selection. Right-clicking a row that is already selected
+            // keeps that selection (so a group can be opened or deleted in one go); right-clicking
+            // any other row makes it the only selected row, the way Explorer behaves.
+            if (!MissionsList.SelectedItems.Contains(mission))
             {
-                if (!mission.IsTicked)
-                {
-                    mission.IsChecked = true;
-                    ViewModel.RefreshTargets();
-                }
-            }
-            else
-            {
-                ViewModel.SelectedMission = mission;
                 MissionsList.SelectedItem = mission;
             }
 
@@ -180,6 +172,10 @@ namespace Kunai.Views
             flyout.Items.Add(reveal);
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(delete);
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateDetailsItem(mission));
+            flyout.Items.Add(CreateCopyItem("Menu_CopyLink", mission.SourceUri));
+            flyout.Items.Add(CreateCopyItem("Menu_CopyPath", mission.TargetPath));
 
             flyout.ShowAt(MissionsList, new FlyoutShowOptions
             {
@@ -187,6 +183,69 @@ namespace Kunai.Views
             });
 
             e.Handled = true;
+        }
+
+        private MenuFlyoutItem CreateDetailsItem(DownloadMission mission)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = Loc.Get("Menu_Details"),
+                Icon = new FontIcon { Glyph = "\uE946" },
+            };
+
+            item.Click += async (_, _) =>
+            {
+                if (XamlRoot is null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    await MissionDetailsDialog.ShowAsync(XamlRoot, mission);
+                }
+                catch (Exception ex)
+                {
+                    App.Services.GetRequiredService<ILogger<FinishedPage>>()
+                        .LogWarning(ex, "Could not show the mission details.");
+                }
+            };
+
+            return item;
+        }
+
+        private MenuFlyoutItem CreateCopyItem(string textKey, string value)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = Loc.Get(textKey),
+                Icon = new FontIcon { Glyph = "\uE8C8" },
+            };
+
+            item.Click += (_, _) => CopyToClipboard(value);
+            return item;
+        }
+
+        private void CopyToClipboard(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+
+            try
+            {
+                var package = new DataPackage();
+                package.SetText(text);
+                Clipboard.SetContent(package);
+                ViewModel.StatusMessage = Loc.Get("Status_Copied");
+                ViewModel.IsStatusVisible = true;
+            }
+            catch (Exception ex)
+            {
+                App.Services.GetRequiredService<ILogger<FinishedPage>>()
+                    .LogWarning(ex, "Could not copy to the clipboard.");
+            }
         }
 
         private static T? FindAncestor<T>(DependencyObject? element)
@@ -203,20 +262,6 @@ namespace Kunai.Views
             }
 
             return null;
-        }
-
-        /// <summary>
-        /// Writes the tick back to the model and re-evaluates the toolbar. Done here rather than
-        /// through a two-way x:Bind because that binding is bool?-to-bool and silently drops the
-        /// update, leaving the row checked on screen but the model unchanged.
-        /// </summary>
-        private void OnMissionCheckedChanged(object sender, RoutedEventArgs e)
-        {
-            if (sender is CheckBox { DataContext: DownloadMission mission } box)
-            {
-                mission.IsChecked = box.IsChecked;
-                ViewModel.RefreshTargets();
-            }
         }
 
         /// <summary>

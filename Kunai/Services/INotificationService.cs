@@ -20,5 +20,12 @@ namespace Kunai.Services
         /// Never throws: a failed toast must not affect the transfer that just ended.
         /// </summary>
         void OnMissionFinished(DownloadMission mission, MissionOutcome outcome);
+
+        /// <summary>
+        /// Raised when the user clicks a notification. The argument is the toast's argument
+        /// string: "mission=&lt;id&gt;" for a per-mission toast, empty for an aggregate one.
+        /// The event can arrive on a background thread.
+        /// </summary>
+        event EventHandler<string>? Activated;
     }
 }

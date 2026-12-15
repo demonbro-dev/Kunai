@@ -5,6 +5,7 @@ using Kunai.Models;
 using Kunai.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -22,23 +23,40 @@ namespace Kunai.ViewModels
         private readonly IDownloadService _downloads;
         private readonly ILogger<DownloadingViewModel> _logger;
 
-        [ObservableProperty]
-        public partial DownloadMission? SelectedMission { get; set; }
-
         /// <summary>
-        /// While on, every row shows a checkbox and the toolbar acts on everything ticked
-        /// instead of on the single selected row.
+        /// While on, the list switches to the control's Multiple mode so every row carries a
+        /// checkbox - the way to pick several rows by touch, where there is no Ctrl or Shift.
+        /// Off (the default) is Extended mode: plain click selects one row, Ctrl+click toggles a
+        /// row and Shift+click selects the run from the anchor to the clicked row.
         /// </summary>
         [ObservableProperty]
         public partial bool IsMultiSelectMode { get; set; }
 
+        /// <summary>The ListView's selection mode; see <see cref="IsMultiSelectMode"/>.</summary>
+        public ListViewSelectionMode SelectionMode =>
+            IsMultiSelectMode ? ListViewSelectionMode.Multiple : ListViewSelectionMode.Extended;
+
+        private readonly List<DownloadMission> _selection = [];
+
         /// <summary>
-        /// Rows the toolbar and the context menu act on: everything ticked in multi-select mode,
-        /// otherwise just the selected row.
+        /// Rows the toolbar and the context menu act on. The ListView owns the selection -
+        /// Ctrl/Shift and the checkboxes are its own behaviour - and the page hands the
+        /// resulting set over on every SelectionChanged.
         /// </summary>
-        public IReadOnlyList<DownloadMission> Targets => IsMultiSelectMode
-            ? Missions.Where(mission => mission.IsTicked).ToList()
-            : SelectedMission is { } single ? [single] : [];
+        public IReadOnlyList<DownloadMission> Targets => _selection;
+
+        /// <summary>
+        /// Takes the selection the ListView reports. An item removed from the list (filtered
+        /// out, or a finished download leaving this page) has already dropped out of SelectedItems
+        /// before this runs; that is intended - it leaves with its selection.
+        /// </summary>
+        public void SetSelection(IEnumerable<DownloadMission> missions)
+        {
+            _selection.Clear();
+            _selection.AddRange(missions);
+
+            RefreshTargets();
+        }
 
         /// <summary>Filter text from the toolbar search box; empty shows everything.</summary>
         [ObservableProperty]
@@ -138,7 +156,6 @@ namespace Kunai.ViewModels
             }
 
             await _downloads.RemoveMissionAsync(mission, deleteLocalFile);
-            SelectedMission = null;
             ShowStatus(Loc.Format("Status_Deleted", mission.FileName));
         }
 
@@ -180,10 +197,6 @@ namespace Kunai.ViewModels
             }
         }
 
-        /// <summary>Flips multi-select and keeps every row's checkbox in step with it.</summary>
-        [RelayCommand]
-        private void ToggleMultiSelect() => IsMultiSelectMode = !IsMultiSelectMode;
-
         private bool CanDeleteSelected() => Targets.Count > 0;
 
         /// <summary>
@@ -202,29 +215,19 @@ namespace Kunai.ViewModels
         }
 
         /// <summary>
-        /// Called by the page when a row's checkbox changes, so the toolbar buttons re-evaluate
-        /// what the current tick set allows.
+        /// Re-evaluates the toolbar buttons against the current selection. Called whenever the
+        /// selection changes and when a selected mission's state changes.
         /// </summary>
         public void RefreshTargets()
         {
-
             DeleteSelectedCommand.NotifyCanExecuteChanged();
             StartSelectedCommand.NotifyCanExecuteChanged();
             PauseSelectedCommand.NotifyCanExecuteChanged();
         }
 
-        /// <summary>
-        /// Ticking a row has to re-evaluate the toolbar. This is driven by the model rather than
-        /// the CheckBox events because those fire before the two-way binding has written the new
-        /// value back, which made the buttons read a stale tick set.
-        /// </summary>
         private void OnMissionPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(DownloadMission.IsChecked))
-            {
-                RefreshTargets();
-            }
-            else if (e.PropertyName == nameof(DownloadMission.FileName) && sender is DownloadMission mission)
+            if (e.PropertyName == nameof(DownloadMission.FileName) && sender is DownloadMission mission)
             {
                 // A mission can be renamed after its probe, so the filter has to follow it.
                 SyncVisibleMembership(mission);
@@ -235,29 +238,7 @@ namespace Kunai.ViewModels
             }
         }
 
-        partial void OnIsMultiSelectModeChanged(bool value)
-        {
-            foreach (var mission in Missions)
-            {
-                mission.ShowsCheckBox = value;
-
-                // Leaving multi-select must not leave ticks behind, or the next entry would act
-                // on a set the user never chose.
-                if (!value)
-                {
-                    mission.IsChecked = false;
-                }
-            }
-
-            if (value)
-            {
-                SelectedMission = null;
-            }
-
-            RefreshTargets();
-        }
-
-        partial void OnSelectedMissionChanged(DownloadMission? value) => RefreshTargets();
+        partial void OnIsMultiSelectModeChanged(bool value) => OnPropertyChanged(nameof(SelectionMode));
 
         /// <summary>
         /// A mission entering or leaving the transfer state changes what Start / Pause can do,
@@ -265,7 +246,7 @@ namespace Kunai.ViewModels
         /// </summary>
         private void OnMissionUpdated(object? sender, DownloadMission mission)
         {
-            if (IsMultiSelectMode ? mission.IsTicked : ReferenceEquals(mission, SelectedMission))
+            if (_selection.Contains(mission))
             {
                 RefreshTargets();
             }
@@ -275,13 +256,11 @@ namespace Kunai.ViewModels
         {
             SyncVisibleList(e);
 
-            // Rows added while multi-select is on still need their checkbox visible.
             if (e.NewItems is not null)
             {
                 foreach (DownloadMission mission in e.NewItems)
                 {
                     mission.PropertyChanged += OnMissionPropertyChanged;
-                    mission.ShowsCheckBox = IsMultiSelectMode;
                 }
             }
 

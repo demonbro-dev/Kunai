@@ -40,25 +40,6 @@ namespace Kunai.Models
         public partial bool IsFileMissing { get; set; }
 
         /// <summary>
-        /// Ticked while the page is in multi-select mode. Nullable because that is the type
-        /// <see cref="CheckBox.IsChecked"/> uses; a bool here makes the two-way binding silently
-        /// drop updates.
-        /// </summary>
-        [ObservableProperty]
-        public partial bool? IsChecked { get; set; }
-
-        /// <summary>Readable form of <see cref="IsChecked"/> for LINQ: null counts as not ticked.</summary>
-        public bool IsTicked => IsChecked == true;
-
-        /// <summary>
-        /// Drives the per-row checkbox. The view model flips this across every mission when
-        /// multi-select is toggled on or off, so the row template does not have to reach out of
-        /// its data context to find the page's state.
-        /// </summary>
-        [ObservableProperty]
-        public partial bool ShowsCheckBox { get; set; }
-
-        /// <summary>
         /// True when the server honoured a byte-range request, which is what makes resuming
         /// (and therefore multi-segment downloading) possible.
         /// </summary>
@@ -105,6 +86,22 @@ namespace Kunai.Models
         [ObservableProperty]
         public partial DateTimeOffset? CompletedAt { get; set; }
 
+        /// <summary>
+        /// When the current transfer run started and how many bytes were already on disk then.
+        /// Average speed is measured from these two, so a resumed transfer does not count the
+        /// bytes of the previous run against its own clock.
+        /// </summary>
+        public DateTimeOffset? TransferStartedAt { get; set; }
+
+        public long TransferStartBytes { get; set; }
+
+        [ObservableProperty]
+        public partial double AverageBytesPerSecond { get; set; }
+
+        /// <summary>Hex SHA-256 of the finished file, filled in once it has been committed.</summary>
+        [ObservableProperty]
+        public partial string Sha256 { get; set; } = string.Empty;
+
         /// <summary>0-100, safe against a zero or unknown total size.</summary>
         public double ProgressPercent =>
             TotalBytes <= 0 ? 0 : Math.Clamp(ReceivedBytes * 100d / TotalBytes, 0, 100);
@@ -123,6 +120,31 @@ namespace Kunai.Models
         public string SizeText => $"{FormatBytes(ReceivedBytes)} / {FormatBytes(TotalBytes)}";
 
         public string TotalSizeText => FormatBytes(TotalBytes);
+
+        /// <summary>Rough time left at the current speed; empty while the speed is unknown.</summary>
+        public string EtaText => ShowsEta
+            ? Loc.Format("Mission_Eta", FormatDuration(TimeSpan.FromSeconds((TotalBytes - ReceivedBytes) / BytesPerSecond)))
+            : string.Empty;
+
+        public bool ShowsEta =>
+            State == MissionState.Downloading && BytesPerSecond > 0 && TotalBytes > ReceivedBytes;
+
+        /// <summary>Average speed over the current run, including the time spent at the start.</summary>
+        public string AverageSpeedText => AverageBytesPerSecond > 0
+            ? Loc.Format("Mission_AverageSpeed", FormatBytes((long)AverageBytesPerSecond))
+            : string.Empty;
+
+        public bool ShowsAverageSpeed => State == MissionState.Downloading && AverageBytesPerSecond > 0;
+
+        private static string FormatDuration(TimeSpan span)
+        {
+            var total = span.TotalSeconds >= 1 ? Math.Ceiling(span.TotalSeconds) : 1;
+            var rounded = TimeSpan.FromSeconds(total);
+
+            return rounded.TotalHours >= 1
+                ? $"{(int)rounded.TotalHours}:{rounded.Minutes:00}:{rounded.Seconds:00}"
+                : $"{rounded.Minutes}:{rounded.Seconds:00}";
+        }
 
         public string SpeedText => State switch
         {
@@ -183,9 +205,14 @@ namespace Kunai.Models
         /// True when a paused or queued mission can continue from where it stopped. That needs the
         /// server to honour byte ranges: without them the engine truncates the part file and starts
         /// over, so offering "Start" would silently throw the transfer away.
+        ///
+        /// A failed mission is always retryable: the retry probes again, so even a failure before
+        /// the first probe (a 407, a dead host) can be attempted once the cause is fixed, and a
+        /// failed non-resumable transfer simply starts over.
         /// </summary>
         public bool CanResume =>
-            (State is MissionState.Paused or MissionState.Queued) && SupportsResume;
+            State == MissionState.Failed
+            || ((State is MissionState.Paused or MissionState.Queued) && SupportsResume);
 
         public static string FormatBytes(long bytes)
         {
@@ -222,6 +249,8 @@ namespace Kunai.Models
 
         partial void OnSupportsResumeChanged(bool value) => RaiseDerived();
 
+        partial void OnAverageBytesPerSecondChanged(double value) => RaiseDerived();
+
         private void RaiseDerived()
         {
             OnPropertyChanged(nameof(ProgressPercent));
@@ -237,6 +266,10 @@ namespace Kunai.Models
             OnPropertyChanged(nameof(ProgressKind));
             OnPropertyChanged(nameof(CanPause));
             OnPropertyChanged(nameof(CanResume));
+            OnPropertyChanged(nameof(EtaText));
+            OnPropertyChanged(nameof(ShowsEta));
+            OnPropertyChanged(nameof(AverageSpeedText));
+            OnPropertyChanged(nameof(ShowsAverageSpeed));
 
             // Both depend on SupportsResume, which only becomes known after the probe.
             OnPropertyChanged(nameof(ResumeHintText));

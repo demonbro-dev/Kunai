@@ -1,0 +1,95 @@
+using Kunai.Localization;
+using Kunai.Models;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace Kunai.Views
+{
+    /// <summary>
+    /// Read-only details for one mission: where it comes from, where it goes, how far it got,
+    /// the validator the checkpoint belongs to, and the SHA-256 of a finished file.
+    /// </summary>
+    internal static class MissionDetailsDialog
+    {
+        public static async Task ShowAsync(XamlRoot xamlRoot, DownloadMission mission)
+        {
+            var panel = new StackPanel { Spacing = 10 };
+
+            void AddRow(string labelKey, string? value, bool monospace = false)
+            {
+                var label = new TextBlock
+                {
+                    Text = Loc.Get(labelKey),
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    VerticalAlignment = VerticalAlignment.Top,
+                };
+
+                var content = new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(value) ? "—" : value,
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                    VerticalAlignment = VerticalAlignment.Top,
+                };
+
+                if (monospace)
+                {
+                    content.FontFamily = new FontFamily("Consolas");
+                }
+
+                var row = new Grid { ColumnSpacing = 16 };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                Grid.SetColumn(label, 0);
+                Grid.SetColumn(content, 1);
+                row.Children.Add(label);
+                row.Children.Add(content);
+                panel.Children.Add(row);
+            }
+
+            var chunksDone = mission.ChunkDone.Count(done => done);
+            var chunks = mission.ChunkDone.Length > 0
+                ? Loc.Format("Details_ChunksValue", chunksDone, mission.ChunkDone.Length)
+                : string.Empty;
+
+            var average = mission.AverageBytesPerSecond > 0
+                ? Loc.Format("Mission_AverageSpeed", DownloadMission.FormatBytes((long)mission.AverageBytesPerSecond))
+                : string.Empty;
+
+            var sha = !string.IsNullOrEmpty(mission.Sha256)
+                ? mission.Sha256
+                : mission.State == MissionState.Completed ? Loc.Get("Details_ShaPending") : string.Empty;
+
+            AddRow("Details_FileName", mission.FileName);
+            AddRow("Details_Url", mission.SourceUri);
+            AddRow("Details_Path", mission.TargetPath);
+            AddRow("Details_State", mission.StatusText);
+            AddRow("Details_Progress", mission.SizeText);
+            AddRow("Details_AverageSpeed", average);
+            AddRow("Details_Chunks", chunks);
+            AddRow("Details_Validator", mission.Validator);
+            AddRow("Details_Sha256", sha, monospace: true);
+            AddRow("Details_Failure", mission.FailureReason);
+            AddRow("Details_CompletedAt", mission.CompletedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty);
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = xamlRoot,
+                Title = Loc.Get("Details_Title"),
+                CloseButtonText = Loc.Get("Details_Close"),
+                DefaultButton = ContentDialogButton.Close,
+                Content = new ScrollViewer
+                {
+                    Content = panel,
+                    MaxHeight = 520,
+                    MaxWidth = 640,
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                    HorizontalScrollMode = ScrollMode.Disabled,
+                },
+            };
+
+            await dialog.ShowAsync();
+        }
+    }
+}

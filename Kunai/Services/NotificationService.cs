@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Kunai.Infrastructure;
 using Kunai.Localization;
 using Kunai.Models;
 using Microsoft.Extensions.Logging;
@@ -18,6 +21,9 @@ namespace Kunai.Services
     ///  * per mission - one toast per finished mission, immediately.
     ///  * aggregate   - results are counted while any mission is still running, then reported
     ///                  once when the last one stops. Suits "queue ten links, walk away".
+    ///
+    /// It also owns two batch-wide side effects that share the same "last mission stopped"
+    /// moment: the optional completion action (open folder / sleep / shut down).
     /// </summary>
     public sealed class NotificationService : INotificationService, IDisposable
     {
@@ -26,27 +32,42 @@ namespace Kunai.Services
 
         private bool _registered;
 
-        /// <summary>Missions currently transferring or queued for this batch.</summary>
+        /// <summary>
+        /// Missions currently queued or transferring in this batch. A mission counts from the
+        /// moment it is queued, so a concurrency-limited queue is still one batch.
+        /// </summary>
         private int _activeCount;
 
         private int _pendingSucceeded;
         private int _pendingFailed;
+        private int _pendingCancelled;
 
         public NotificationService(ILogger<NotificationService> logger, ISettingsService settings)
         {
             _logger = logger;
             _settings = settings;
 
+            // The manager insists that handlers are attached before Register is called.
+            try
+            {
+                AppNotificationManager.Default.NotificationInvoked += OnNotificationInvoked;
+                _invokedSubscribed = true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not subscribe to notification activations.");
+            }
+
             Register();
         }
 
+        private bool _invokedSubscribed;
+
+        /// <summary>Raised when the user clicks a toast; the argument is the toast's argument string.</summary>
+        public event EventHandler<string>? Activated;
+
         public void OnMissionStarted(DownloadMission mission)
         {
-            if (!_settings.Current.NotifyOnDownloadCompleted)
-            {
-                return;
-            }
-
             Interlocked.Increment(ref _activeCount);
         }
 
@@ -60,11 +81,6 @@ namespace Kunai.Services
                 remaining = 0;
             }
 
-            if (!_settings.Current.NotifyOnDownloadCompleted)
-            {
-                return;
-            }
-
             switch (outcome)
             {
                 case MissionOutcome.Succeeded:
@@ -74,16 +90,20 @@ namespace Kunai.Services
                 case MissionOutcome.Failed:
                     Interlocked.Increment(ref _pendingFailed);
                     break;
+
+                default:
+                    Interlocked.Increment(ref _pendingCancelled);
+                    break;
             }
 
-            if (!_settings.Current.AggregateNotifications)
+            var settings = _settings.Current;
+
+            if (settings.NotifyOnDownloadCompleted && !settings.AggregateNotifications)
             {
                 if (outcome != MissionOutcome.Cancelled)
                 {
                     ShowPerMission(mission, outcome == MissionOutcome.Succeeded);
                 }
-
-                return;
             }
 
             if (remaining > 0)
@@ -94,13 +114,19 @@ namespace Kunai.Services
 
             var succeeded = Interlocked.Exchange(ref _pendingSucceeded, 0);
             var failed = Interlocked.Exchange(ref _pendingFailed, 0);
+            var cancelled = Interlocked.Exchange(ref _pendingCancelled, 0);
 
-            if (succeeded + failed == 0)
+            if (settings.NotifyOnDownloadCompleted && settings.AggregateNotifications && succeeded + failed > 0)
             {
-                return;
+                ShowAggregate(succeeded, failed);
             }
 
-            ShowAggregate(succeeded, failed);
+            // Only a clean batch triggers the completion action: a failure or a pause means the
+            // user may still want the machine awake to deal with it.
+            if (cancelled == 0 && failed == 0 && succeeded > 0)
+            {
+                RunCompletionAction(settings.AfterAllDownloads, succeeded);
+            }
         }
 
         public void Dispose()
@@ -112,6 +138,12 @@ namespace Kunai.Services
 
             try
             {
+                if (_invokedSubscribed)
+                {
+                    AppNotificationManager.Default.NotificationInvoked -= OnNotificationInvoked;
+                    _invokedSubscribed = false;
+                }
+
                 AppNotificationManager.Default.Unregister();
                 _logger.LogInformation("App notifications unregistered.");
             }
@@ -121,11 +153,26 @@ namespace Kunai.Services
             }
         }
 
+        private void OnNotificationInvoked(AppNotificationManager sender, AppNotificationActivatedEventArgs args)
+        {
+            try
+            {
+                var argument = args.Argument ?? string.Empty;
+                _logger.LogInformation("Notification activated: '{Argument}'.", argument);
+                Activated?.Invoke(this, argument);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Handling a notification activation failed.");
+            }
+        }
+
         private void ShowPerMission(DownloadMission mission, bool succeeded)
         {
             Show(
                 Loc.Get(succeeded ? "Notification_CompletedTitle" : "Notification_FailedTitle"),
-                Loc.Format(succeeded ? "Notification_CompletedBody" : "Notification_FailedBody", mission.FileName));
+                Loc.Format(succeeded ? "Notification_CompletedBody" : "Notification_FailedBody", mission.FileName),
+                mission.Id);
         }
 
         private void ShowAggregate(int succeeded, int failed)
@@ -136,10 +183,10 @@ namespace Kunai.Services
                     ? Loc.Format("Notification_AggregateAllFailed", failed)
                     : Loc.Format("Notification_AggregateMixed", succeeded, failed);
 
-            Show(Loc.Get("Notification_AggregateTitle"), body);
+            Show(Loc.Get("Notification_AggregateTitle"), body, null);
         }
 
-        private void Show(string title, string body)
+        private void Show(string title, string body, string? missionId)
         {
             if (!_registered)
             {
@@ -153,6 +200,12 @@ namespace Kunai.Services
                 var builder = new AppNotificationBuilder()
                     .AddText(title)
                     .AddText(body);
+
+                // The click handler reads this back to know which finished file to open.
+                if (missionId is not null)
+                {
+                    builder.AddArgument("mission", missionId);
+                }
 
                 if (priority && AppNotificationBuilder.IsUrgentScenarioSupported())
                 {
@@ -183,6 +236,85 @@ namespace Kunai.Services
                 _logger.LogWarning(ex, "Failed to show a notification.");
             }
         }
+
+        private void RunCompletionAction(CompletionAction action, int succeeded)
+        {
+            if (action == CompletionAction.None)
+            {
+                return;
+            }
+
+            try
+            {
+                switch (action)
+                {
+                    case CompletionAction.OpenFolder:
+                    {
+                        var folder = string.IsNullOrWhiteSpace(_settings.Current.DownloadPath)
+                            ? AppPaths.DownloadsFolder
+                            : _settings.Current.DownloadPath;
+                        Directory.CreateDirectory(folder);
+                        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+                        break;
+                    }
+
+                    case CompletionAction.Sleep:
+                        SetSuspendState(false, true, false);
+                        break;
+
+                    case CompletionAction.Shutdown:
+                        Process.Start(new ProcessStartInfo("shutdown.exe", "/s /t 0")
+                        {
+                            UseShellExecute = false,
+                            CreateNoWindow = true,
+                        });
+                        break;
+                }
+
+                _logger.LogInformation(
+                    "Completion action {Action} ran after {Succeeded} successful mission(s).",
+                    action,
+                    succeeded);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Completion action {Action} failed.", action);
+            }
+        }
+
+        /// <summary>
+        /// Reads the mission id out of a toast argument string ("mission=abc", possibly followed
+        /// by other key=value pairs). Returns null when the toast carries none.
+        /// </summary>
+        internal static string? ParseMissionArgument(string? argument)
+        {
+            if (string.IsNullOrEmpty(argument))
+            {
+                return null;
+            }
+
+            foreach (var part in argument.Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var separator = part.IndexOf('=');
+                if (separator <= 0)
+                {
+                    continue;
+                }
+
+                if (!string.Equals(part[..separator].Trim(), "mission", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var value = Uri.UnescapeDataString(part[(separator + 1)..]).Trim();
+                return value.Length == 0 ? null : value;
+            }
+
+            return null;
+        }
+
+        [DllImport("powrprof.dll", SetLastError = true)]
+        private static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
 
         private void Register()
         {

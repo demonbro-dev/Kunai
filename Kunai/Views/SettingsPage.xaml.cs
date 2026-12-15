@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using Kunai.Infrastructure;
 using Kunai.Localization;
+using Kunai.Models;
 using Kunai.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -28,7 +30,132 @@ namespace Kunai.Views
 
             // Bindings write their initial values during InitializeComponent; only after the page
             // is up should a change be treated as user input.
-            Loaded += (_, _) => ViewModel.MarkUiReady();
+            Loaded += async (_, _) =>
+            {
+                ViewModel.MarkUiReady();
+                _uiReady = true;
+                await SyncStartupToggleAsync();
+            };
+
+            ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+
+        private bool _uiReady;
+        private bool _syncingStartupToggle;
+        private bool _confirmingAfterAll;
+
+        /// <summary>
+        /// Selecting "sleep" or "shut down" changes what happens when a long download ends, so a
+        /// slip of the wheel should not be able to arm it. Cancel puts the choice back to None.
+        /// </summary>
+        private async void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (!_uiReady || _confirmingAfterAll || e.PropertyName != nameof(SettingsViewModel.AfterAllIndex))
+            {
+                return;
+            }
+
+            var action = (CompletionAction)ViewModel.AfterAllIndex;
+            if (action is not (CompletionAction.Sleep or CompletionAction.Shutdown) || XamlRoot is null)
+            {
+                return;
+            }
+
+            _confirmingAfterAll = true;
+
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = Loc.Get("AfterAll_ConfirmTitle"),
+                    Content = new TextBlock
+                    {
+                        Text = Loc.Get(action == CompletionAction.Shutdown
+                            ? "AfterAll_ConfirmShutdown"
+                            : "AfterAll_ConfirmSleep"),
+                        TextWrapping = TextWrapping.Wrap,
+                    },
+                    PrimaryButtonText = Loc.Get("AfterAll_ConfirmOk"),
+                    CloseButtonText = Loc.Get("NewDialog_Cancel"),
+                    DefaultButton = ContentDialogButton.Close,
+                };
+
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                {
+                    ViewModel.AfterAllIndex = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Services.GetRequiredService<ILogger<SettingsPage>>()
+                    .LogWarning(ex, "Could not show the after-all confirmation; reverting to None.");
+                ViewModel.AfterAllIndex = 0;
+            }
+            finally
+            {
+                _confirmingAfterAll = false;
+            }
+        }
+
+        /// <summary>Reads the system-owned startup-task state into the switch.</summary>
+        private async Task SyncStartupToggleAsync()
+        {
+            try
+            {
+                _syncingStartupToggle = true;
+                var enabled = await StartupRegistration.IsEnabledAsync();
+                if (StartupToggle.IsOn != enabled)
+                {
+                    StartupToggle.IsOn = enabled;
+                }
+            }
+            finally
+            {
+                _syncingStartupToggle = false;
+                UpdateStartupToggleText();
+            }
+        }
+
+        /// <summary>State word to the left of the switch, matching the other toggles on the page.</summary>
+        private void UpdateStartupToggleText()
+        {
+            StartupToggleText.Text = StartupToggle.IsOn ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+        }
+
+        private async void OnStartupToggled(object sender, RoutedEventArgs e)
+        {
+            if (_syncingStartupToggle || !_uiReady)
+            {
+                return;
+            }
+
+            var wanted = StartupToggle.IsOn;
+
+            try
+            {
+                var actual = await StartupRegistration.SetEnabledAsync(wanted);
+
+                _syncingStartupToggle = true;
+                if (StartupToggle.IsOn != actual)
+                {
+                    StartupToggle.IsOn = actual;
+                }
+                _syncingStartupToggle = false;
+                UpdateStartupToggleText();
+
+                if (actual != wanted)
+                {
+                    // Typically DisabledByUser / DisabledByPolicy: the system refused.
+                    ViewModel.ShowStatus(Loc.Get("Status_StartupRefused"));
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Services.GetRequiredService<ILogger<SettingsPage>>()
+                    .LogWarning(ex, "Could not change the startup task.");
+                await SyncStartupToggleAsync();
+            }
         }
 
         /// <summary>Folder picker for the download path.</summary>

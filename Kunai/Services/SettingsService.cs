@@ -239,6 +239,14 @@ namespace Kunai.Services
             Current.ShowDemoTasks = loaded.ShowDemoTasks;
             Current.AutoPasteClipboard = loaded.AutoPasteClipboard;
             Current.DownloadPath = loaded.DownloadPath ?? string.Empty;
+            Current.MaxConcurrentDownloads = Math.Clamp(loaded.MaxConcurrentDownloads, 0, 32);
+            Current.RequestReferer = loaded.RequestReferer ?? string.Empty;
+            Current.RequestCookie = loaded.RequestCookie ?? string.Empty;
+            Current.RequestAuthorization = loaded.RequestAuthorization ?? string.Empty;
+            Current.AfterAllDownloads = Enum.IsDefined(loaded.AfterAllDownloads)
+                ? loaded.AfterAllDownloads
+                : CompletionAction.None;
+            Current.CloseToTray = loaded.CloseToTray;
         }
 
         private static string Truncate(string value, int maxLength) =>
