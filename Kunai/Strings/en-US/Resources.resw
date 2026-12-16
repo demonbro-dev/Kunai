@@ -699,4 +699,16 @@ https://example.com/another-file.iso</value>
   <data name="Drop_Caption" xml:space="preserve">
     <value>Drop to download</value>
   </data>
+  <data name="Set_SearchPlacement.Text" xml:space="preserve">
+    <value>Search box position</value>
+  </data>
+  <data name="SearchPlacement_InPage" xml:space="preserve">
+    <value>In the task page</value>
+  </data>
+  <data name="Set_SearchPlacementDesc.Text" xml:space="preserve">
+    <value>Above the task list, or centred in the window's title bar.</value>
+  </data>
+  <data name="SearchPlacement_TitleBar" xml:space="preserve">
+    <value>Title bar</value>
+  </data>
 </root>

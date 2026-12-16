@@ -1,4 +1,6 @@
 using Kunai.Infrastructure;
+using Kunai.Models;
+using Kunai.Services;
 using Kunai.ViewModels;
 using Kunai.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,15 +28,23 @@ namespace Kunai
     public sealed partial class MainWindow : WindowEx
     {
         private readonly ILogger<MainWindow> _logger;
+        private readonly ISettingsService _settings;
 
-        public MainWindow(ILogger<MainWindow> logger)
+        /// <summary>The navigation tag of the page currently in the frame ("downloading", …).</summary>
+        private string? _currentTag;
+
+        public MainWindow(ILogger<MainWindow> logger, ISettingsService settings)
         {
             _logger = logger;
+            _settings = settings;
 
             InitializeComponent();
 
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
+
+            // The search box placement can change at run time; settings are saved off the UI thread.
+            _settings.Changed += OnSettingsChanged;
 
             // Resolve the icon against the app directory: a relative path depends on the
             // process working directory, which differs between "dotnet run", a packaged
@@ -172,13 +182,70 @@ namespace Kunai
                 _ => null,
             };
 
-            if (pageType is null || ContentFrame.CurrentSourcePageType == pageType)
+            if (pageType is null)
             {
                 return;
             }
 
-            ContentFrame.Navigate(pageType, null, new EntranceNavigationTransitionInfo());
-            _logger.LogInformation("Navigated to {Page}.", pageType.Name);
+            _currentTag = tag;
+
+            if (ContentFrame.CurrentSourcePageType != pageType)
+            {
+                ContentFrame.Navigate(pageType, null, new EntranceNavigationTransitionInfo());
+                _logger.LogInformation("Navigated to {Page}.", pageType.Name);
+            }
+
+            UpdateTitleSearch();
+        }
+
+        private void OnSettingsChanged(object? sender, AppSettings updated) =>
+            DispatcherQueue?.TryEnqueue(UpdateTitleSearch);
+
+        /// <summary>
+        /// Shows the title-bar search box while the setting asks for it and a task page is
+        /// open, and mirrors that page's filter text into the box. On the settings page there is
+        /// nothing to search, so the box stays hidden there.
+        /// </summary>
+        private void UpdateTitleSearch()
+        {
+            var onTaskPage = _currentTag is "downloading" or "finished";
+            var showInTitle = onTaskPage && _settings.Current.SearchBoxPlacement == SearchBoxPlacement.TitleBar;
+
+            TitleSearchBox.Visibility = showInTitle ? Visibility.Visible : Visibility.Collapsed;
+
+            if (showInTitle)
+            {
+                var text = CurrentSearchText();
+                if (TitleSearchBox.Text != text)
+                {
+                    TitleSearchBox.Text = text;
+                }
+            }
+        }
+
+        private string CurrentSearchText() => _currentTag switch
+        {
+            "downloading" => App.Services.GetRequiredService<DownloadingViewModel>().SearchText,
+            "finished" => App.Services.GetRequiredService<FinishedViewModel>().SearchText,
+            _ => string.Empty,
+        };
+
+        /// <summary>
+        /// The title-bar box edits whichever task list is on screen. The page view models keep
+        /// owning the filter text, so switching pages swaps the text with them.
+        /// </summary>
+        private void OnTitleSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+        {
+            switch (_currentTag)
+            {
+                case "downloading":
+                    App.Services.GetRequiredService<DownloadingViewModel>().SearchText = sender.Text;
+                    break;
+
+                case "finished":
+                    App.Services.GetRequiredService<FinishedViewModel>().SearchText = sender.Text;
+                    break;
+            }
         }
     }
 }

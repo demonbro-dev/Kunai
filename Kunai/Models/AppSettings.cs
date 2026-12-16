@@ -123,5 +123,11 @@ namespace Kunai.Models
 
         /// <summary>Closing the window hides it to the tray instead of leaving the app.</summary>
         public bool CloseToTray { get; set; }
+
+        /// <summary>
+        /// Where the task search box is shown: in the page toolbar (default) or centred in the
+        /// window's title bar.
+        /// </summary>
+        public SearchBoxPlacement SearchBoxPlacement { get; set; } = SearchBoxPlacement.InPage;
     }
 }

@@ -699,4 +699,16 @@ https://example.com/another-file.iso</value>
   <data name="Drop_Caption" xml:space="preserve">
     <value>释放以添加下载任务</value>
   </data>
+  <data name="Set_SearchPlacement.Text" xml:space="preserve">
+    <value>搜索框位置</value>
+  </data>
+  <data name="SearchPlacement_InPage" xml:space="preserve">
+    <value>任务界面内</value>
+  </data>
+  <data name="Set_SearchPlacementDesc.Text" xml:space="preserve">
+    <value>显示在任务列表上方，或窗口顶栏的居中位置。</value>
+  </data>
+  <data name="SearchPlacement_TitleBar" xml:space="preserve">
+    <value>窗口边框</value>
+  </data>
 </root>

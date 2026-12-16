@@ -23,6 +23,25 @@
         </TitleBar>
 
         <!--
+            Shown only while the "Search box position" setting is "Title bar" and a task page is
+            open. It sits over the title bar as its own element (not in TitleBar.Content) so that
+            it is centred on the window, not on the TitleBar control's content column.
+        -->
+        <AutoSuggestBox
+            x:Name="TitleSearchBox"
+            x:Uid="Common_Search"
+            Grid.Row="0"
+            AutomationProperties.AutomationId="TitleSearchBox"
+            MinWidth="360"
+            Margin="270,0,270,0"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center"
+            Visibility="Collapsed"
+            QueryIcon="Find"
+            PlaceholderText="Search tasks"
+            TextChanged="OnTitleSearchTextChanged" />
+
+        <!--
             Left pane with a fixed open width and the built-in pane toggle above the first item,
             matching the design sketch: Downloading and Finished in the body, Settings pinned to
             the footer. Selecting an item drives the content Frame.

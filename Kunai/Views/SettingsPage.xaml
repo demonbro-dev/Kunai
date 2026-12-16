@@ -106,6 +106,35 @@
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
 
+                    <!-- Search box placement -->
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_SearchPlacement"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Search box position" />
+                            <TextBlock
+                                x:Uid="Set_SearchPlacementDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Above the task list, or centred in the window's title bar."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox
+                            PointerWheelChanged="OnComboBoxPointerWheelChanged"
+                            Grid.Column="1"
+                            MinWidth="160"
+                            VerticalAlignment="Center"
+                            ItemsSource="{x:Bind ViewModel.SearchPlacementOptions}"
+                            SelectedIndex="{x:Bind ViewModel.SearchPlacementIndex, Mode=TwoWay}" />
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
                     <Grid ColumnSpacing="16" Padding="0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

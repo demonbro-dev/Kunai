@@ -1,5 +1,6 @@
 using Kunai.Localization;
 using Kunai.Models;
+using Kunai.Services;
 using Kunai.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,9 @@ namespace Kunai.Views
     {
         public FinishedViewModel ViewModel { get; }
 
+        /// <summary>The settings service whose Changed event keeps the page search box visibility in step.</summary>
+        private ISettingsService? _settings;
+
         public FinishedPage()
         {
             ViewModel = App.Services.GetRequiredService<FinishedViewModel>();
@@ -36,13 +40,36 @@ namespace Kunai.Views
 
             ViewModel.DeleteRequested -= OnDeleteRequested;
             ViewModel.DeleteRequested += OnDeleteRequested;
+
+            _settings = App.Services.GetRequiredService<ISettingsService>();
+            _settings.Changed -= OnSettingsChanged;
+            _settings.Changed += OnSettingsChanged;
+            ApplySearchBoxPlacement(_settings.Current);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             ViewModel.DeleteRequested -= OnDeleteRequested;
+
+            if (_settings is not null)
+            {
+                _settings.Changed -= OnSettingsChanged;
+            }
+
             base.OnNavigatedFrom(e);
         }
+
+        private void OnSettingsChanged(object? sender, AppSettings updated) =>
+            DispatcherQueue?.TryEnqueue(() => ApplySearchBoxPlacement(updated));
+
+        /// <summary>
+        /// The page keeps its toolbar search box only while the setting says "in the task page".
+        /// In title-bar mode the window's TitleBar hosts the box instead.
+        /// </summary>
+        private void ApplySearchBoxPlacement(AppSettings settings) =>
+            PageSearchBox.Visibility = settings.SearchBoxPlacement == SearchBoxPlacement.TitleBar
+                ? Visibility.Collapsed
+                : Visibility.Visible;
 
         private void OnMissionSelectionChanged(object sender, SelectionChangedEventArgs e)
         {

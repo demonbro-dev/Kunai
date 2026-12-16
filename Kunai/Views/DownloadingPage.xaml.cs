@@ -22,6 +22,9 @@ namespace Kunai.Views
         private TextBox? _urisBox;
         private bool _isDialogOpen;
 
+        /// <summary>The settings service whose Changed event keeps the page search box visibility in step.</summary>
+        private ISettingsService? _settings;
+
         /// <summary>
         /// Resolved from the container before <see cref="Page.InitializeComponent"/> runs,
         /// because the generated x:Bind code reads it during initialization.
@@ -48,14 +51,37 @@ namespace Kunai.Views
 
             ViewModel.DeleteRequested -= OnDeleteRequested;
             ViewModel.DeleteRequested += OnDeleteRequested;
+
+            _settings = App.Services.GetRequiredService<ISettingsService>();
+            _settings.Changed -= OnSettingsChanged;
+            _settings.Changed += OnSettingsChanged;
+            ApplySearchBoxPlacement(_settings.Current);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             ViewModel.NewMissionsRequested -= OnNewMissionsRequested;
             ViewModel.DeleteRequested -= OnDeleteRequested;
+
+            if (_settings is not null)
+            {
+                _settings.Changed -= OnSettingsChanged;
+            }
+
             base.OnNavigatedFrom(e);
         }
+
+        private void OnSettingsChanged(object? sender, AppSettings updated) =>
+            DispatcherQueue?.TryEnqueue(() => ApplySearchBoxPlacement(updated));
+
+        /// <summary>
+        /// The page keeps its toolbar search box only while the setting says "in the task page".
+        /// In title-bar mode the window's TitleBar hosts the box instead.
+        /// </summary>
+        private void ApplySearchBoxPlacement(AppSettings settings) =>
+            PageSearchBox.Visibility = settings.SearchBoxPlacement == SearchBoxPlacement.TitleBar
+                ? Visibility.Collapsed
+                : Visibility.Visible;
 
         /// <summary>
         /// Confirms a removal and its optional payload deletion. async void for the same reason

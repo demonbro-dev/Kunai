@@ -83,7 +83,9 @@
 
             <!-- Stretches into the space between the buttons and the task summary. -->
             <AutoSuggestBox
+                x:Name="PageSearchBox"
                 x:Uid="Common_Search"
+                AutomationProperties.AutomationId="TaskSearchBox"
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 HorizontalAlignment="Stretch"

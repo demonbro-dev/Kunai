@@ -142,6 +142,10 @@ namespace Kunai.ViewModels
         [ObservableProperty]
         public partial int ThemeIndex { get; set; }
 
+        /// <summary>Position in <see cref="SearchPlacementOptions"/> == <see cref="SearchBoxPlacement"/> value.</summary>
+        [ObservableProperty]
+        public partial int SearchPlacementIndex { get; set; }
+
         [ObservableProperty]
         public partial bool UseServerLastModified { get; set; }
 
@@ -169,6 +173,13 @@ namespace Kunai.ViewModels
 
         public string[] ThemeOptions { get; } =
             [Loc.Get("Theme_System"), Loc.Get("Theme_Light"), Loc.Get("Theme_Dark")];
+
+        /// <summary>Order must match the <see cref="SearchBoxPlacement"/> numbering.</summary>
+        public string[] SearchPlacementOptions { get; } =
+        [
+            Loc.Get("SearchPlacement_InPage"),
+            Loc.Get("SearchPlacement_TitleBar"),
+        ];
 
         public string[] MaxConcurrentOptions { get; } =
             ["1", "2", "3", "4", "6", "8", Loc.Get("MaxConcurrent_Unlimited")];
@@ -239,6 +250,7 @@ namespace Kunai.ViewModels
                 _ => 0,
             };
             ThemeIndex = (int)current.AppTheme;
+            SearchPlacementIndex = (int)current.SearchBoxPlacement;
             UseServerLastModified = current.UseServerLastModified;
             ShowDemoTasks = current.ShowDemoTasks;
             AutoPasteClipboard = current.AutoPasteClipboard;
@@ -361,6 +373,7 @@ namespace Kunai.ViewModels
             PriorityNotifications = false;
             LanguageIndex = 0;
             ThemeIndex = 0;
+            SearchPlacementIndex = 0;
             UseServerLastModified = true;
             ShowDemoTasks = false;
             AutoPasteClipboard = true;
@@ -502,6 +515,8 @@ namespace Kunai.ViewModels
             Persist();
         }
 
+        partial void OnSearchPlacementIndexChanged(int value) => Persist();
+
         private static bool IsValidThreadIndex(int index) => index >= 0 && index < ThreadOptionValues.Length;
 
         private static bool IsValidSpeedIndex(int index) => index >= 0 && index < SpeedLimitByteValues.Length;
@@ -574,6 +589,9 @@ namespace Kunai.ViewModels
                 _ => string.Empty,
             };
             current.AppTheme = (AppTheme)ThemeIndex;
+            current.SearchBoxPlacement = Enum.IsDefined((SearchBoxPlacement)SearchPlacementIndex)
+                ? (SearchBoxPlacement)SearchPlacementIndex
+                : SearchBoxPlacement.InPage;
             current.UseServerLastModified = UseServerLastModified;
             current.ShowDemoTasks = ShowDemoTasks;
             current.AutoPasteClipboard = AutoPasteClipboard;

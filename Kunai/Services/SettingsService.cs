@@ -247,6 +247,9 @@ namespace Kunai.Services
                 ? loaded.AfterAllDownloads
                 : CompletionAction.None;
             Current.CloseToTray = loaded.CloseToTray;
+            Current.SearchBoxPlacement = Enum.IsDefined(loaded.SearchBoxPlacement)
+                ? loaded.SearchBoxPlacement
+                : SearchBoxPlacement.InPage;
         }
 
         private static string Truncate(string value, int maxLength) =>
