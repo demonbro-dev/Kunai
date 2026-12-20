@@ -19,7 +19,6 @@ namespace Kunai.Views
     /// </summary>
     public sealed partial class DownloadingPage : Page
     {
-        private TextBox? _urisBox;
         private bool _isDialogOpen;
 
         /// <summary>The settings service whose Changed event keeps the page search box visibility in step.</summary>
@@ -35,6 +34,7 @@ namespace Kunai.Views
         {
             ViewModel = App.Services.GetRequiredService<DownloadingViewModel>();
             InitializeComponent();
+            TotalSpeedChart.History = App.Services.GetRequiredService<IDownloadService>().TotalSpeed;
         }
 
         /// <summary>
@@ -181,9 +181,30 @@ namespace Kunai.Views
             var flyout = new MenuFlyout();
             flyout.Items.Add(start);
             flyout.Items.Add(pause);
+            flyout.Items.Add(CreatePriorityMenu(targets.ToArray()));
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(delete);
             flyout.Items.Add(new MenuFlyoutSeparator());
+            var replace = new MenuFlyoutItem
+            {
+                Text = Loc.Get("Replace_Title"),
+                Icon = new FontIcon { Glyph = "\uE71B" },
+                IsEnabled = targets.Count == 1 && !mission.IsDemo
+                    && mission.State is MissionState.Failed or MissionState.Paused or MissionState.Ready,
+            };
+            replace.Click += async (_, _) =>
+            {
+                try
+                {
+                    await ReplaceSourceDialog.ShowAsync(XamlRoot, mission, App.Services.GetRequiredService<IDownloadService>());
+                }
+                catch (Exception ex)
+                {
+                    App.Services.GetRequiredService<ILogger<DownloadingPage>>()
+                        .LogWarning(ex, "Could not show the replacement dialog.");
+                }
+            };
+            flyout.Items.Add(replace);
             flyout.Items.Add(CreateDetailsItem(mission));
             flyout.Items.Add(CreateCopyItem("Menu_CopyLink", mission.SourceUri));
             flyout.Items.Add(CreateCopyItem("Menu_CopyPath", mission.TargetPath));
@@ -275,132 +296,21 @@ namespace Kunai.Views
             return null;
         }
 
-        /// <summary>
-        /// Wide multi-line prompt: one URL per line becomes one mission. The dialog is built in
-        /// code because it carries no bindable state and lives for a single interaction.
-        ///
-        /// async void: nothing above this frame can catch a failure, so it must be handled here
-        /// or the process dies silently.
-        /// </summary>
-        /// <summary>
-        /// Fills the new-task box with whatever link the clipboard holds, when the option is on.
-        /// The whole clipboard block is pasted as long as at least one line parses as an http(s)
-        /// URL, so a copied list of links works too.
-        /// </summary>
-        private async Task TryPrefillFromClipboardAsync()
-        {
-            if (_urisBox is null)
-            {
-                return;
-            }
-
-            var settings = App.Services.GetRequiredService<ISettingsService>().Current;
-            if (!settings.AutoPasteClipboard)
-            {
-                return;
-            }
-
-            try
-            {
-                var content = Clipboard.GetContent();
-                if (!content.Contains(StandardDataFormats.Text))
-                {
-                    return;
-                }
-
-                var text = (await content.GetTextAsync()).Trim();
-                if (text.Length == 0)
-                {
-                    return;
-                }
-
-                var hasLink = text
-                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(line => line.Trim())
-                    .Any(IsWebLink);
-
-                if (hasLink)
-                {
-                    _urisBox.Text = text;
-                }
-            }
-            catch (Exception ex)
-            {
-                // The clipboard is shared: another app may be holding it. Not worth a dialog.
-                App.Services
-                    .GetRequiredService<ILogger<DownloadingPage>>()
-                    .LogDebug(ex, "Could not read the clipboard for auto-paste.");
-            }
-        }
-
-        private static bool IsWebLink(string candidate) =>
-            Uri.TryCreate(candidate, UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
-
         private async void OnNewMissionsRequested(object? sender, EventArgs e)
         {
+            if (XamlRoot is null || _isDialogOpen)
+            {
+                return;
+            }
+
+            _isDialogOpen = true;
             try
             {
-                // A detached page has no XamlRoot; showing a dialog from it would throw.
-                if (XamlRoot is null || _isDialogOpen)
-                {
-                    return;
-                }
-
-                _isDialogOpen = true;
-
-                _urisBox = new TextBox
-                {
-                    AcceptsReturn = true,
-                    TextWrapping = TextWrapping.Wrap,
-                    Height = 220,
-                    Width = 560,
-                    PlaceholderText = Loc.Get("NewDialog_Placeholder"),
-                };
-
-                // Stable hook for UI automation: the visible label differs by UI language.
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_urisBox, "NewUrisBox");
-
-                var content = new StackPanel { Spacing = 8 };
-                content.Children.Add(new TextBlock
-                {
-                    Text = Loc.Get("NewDialog_Hint"),
-                    TextWrapping = TextWrapping.Wrap,
-                });
-                content.Children.Add(_urisBox);
-
-                var dialog = new ContentDialog
-                {
-                    XamlRoot = XamlRoot,
-                    Title = Loc.Get("NewDialog_Title"),
-                    PrimaryButtonText = Loc.Get("NewDialog_Start"),
-                    CloseButtonText = Loc.Get("NewDialog_Cancel"),
-                    DefaultButton = ContentDialogButton.Primary,
-                    Content = content,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                };
-
-                // Prefill before showing so the user never sees the box empty for a moment.
-                await TryPrefillFromClipboardAsync();
-
-                var result = await dialog.ShowAsync();
-                if (result != ContentDialogResult.Primary)
-                {
-                    return;
-                }
-
-                var text = _urisBox.Text ?? string.Empty;
-                var uris = text
-                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .ToList();
-
-                await ViewModel.AddMissionsAsync(uris);
+                await NewDownloadDialog.ShowAsync(XamlRoot, ViewModel);
             }
             catch (Exception ex)
             {
-                App.Services
-                    .GetRequiredService<ILogger<DownloadingPage>>()
+                App.Services.GetRequiredService<ILogger<DownloadingPage>>()
                     .LogError(ex, "Failed to show the new-download dialog.");
             }
             finally

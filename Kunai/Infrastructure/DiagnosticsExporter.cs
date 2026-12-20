@@ -1,6 +1,9 @@
 using System.IO.Compression;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Kunai.Services;
 
 namespace Kunai.Infrastructure
 {
@@ -54,7 +57,33 @@ namespace Kunai.Infrastructure
                 {
                     if (File.Exists(path))
                     {
-                        archive.CreateEntryFromFile(path, name);
+                        if (name == "missions-active.json")
+                        {
+                            // Even encrypted credentials have no diagnostic value.
+                            try
+                            {
+                                if (JsonNode.Parse(File.ReadAllBytes(path)) is not JsonArray rows)
+                                {
+                                    continue;
+                                }
+                                foreach (var row in rows.OfType<JsonObject>())
+                                {
+                                    row.Remove(nameof(MissionRecord.ProtectedHeaders));
+                                }
+
+                                using var output = archive.CreateEntry(name).Open();
+                                using var json = new Utf8JsonWriter(output);
+                                rows.WriteTo(json);
+                            }
+                            catch (JsonException)
+                            {
+                                continue;
+                            }
+                        }
+                        else
+                        {
+                            archive.CreateEntryFromFile(path, name);
+                        }
                         included++;
                     }
                 }

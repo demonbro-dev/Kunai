@@ -1,0 +1,28 @@
+:root {
+    color-scheme: light dark;
+    font: 14px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    background: light-dark(#f6f6f6, #222);
+    --accent: light-dark(#0067c0, #80caff);
+    accent-color: var(--accent);
+}
+body { margin: 18px; width: 308px; }
+header, .switch { display: flex; align-items: center; gap: 8px; }
+h1 { font-size: 20px; margin: 0; }
+p, small { font-size: 12px; color: light-dark(#484848, #d6d6d6); }
+.switch { justify-content: space-between; font-weight: 600; }
+input[type=checkbox] { width: 18px; height: 18px; }
+fieldset { border: none; padding: 0; margin: 0; }
+fieldset:disabled { opacity: .6; }
+fieldset label { display: grid; gap: 4px; margin-top: 10px; }
+small { display: block; margin-top: 6px; }
+input, button {
+    border: 1px solid light-dark(#ccc, #555);
+    border-radius: 5px;
+    padding: 6px 9px;
+    font: inherit;
+}
+button { width: 100%; font-weight: 600; border: none; color: light-dark(white, #111); background: var(--accent); }
+button:enabled { cursor: pointer; }
+button:enabled:hover { opacity: .86; }
+button:disabled { opacity: .7; }
+#status.error { color: light-dark(#b52109, #ffa098); }

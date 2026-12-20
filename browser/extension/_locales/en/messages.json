@@ -1,0 +1,15 @@
+{
+  "description": { "message": "Send download links to Kunai on Windows. Optionally capture downloads by file size, extension and domain." },
+  "download": { "message": "Download with Kunai" },
+  "intro": { "message": "Right-click a link to download with Kunai." },
+  "queued": { "message": "Kunai accepted the last download." },
+  "failed": { "message": "Could not hand off the last link. Check the native host and duplicate tasks in Kunai." },
+  "auto": { "message": "Capture downloads automatically" },
+  "min": { "message": "Minimum size (MiB)" },
+  "types": { "message": "File extensions" },
+  "domains": { "message": "Domains and their subdomains" },
+  "hint": { "message": "Separate entries with commas. Blank lists match all. Set size to 0 to include unknown sizes." },
+  "privacy": { "message": "For public direct links only. Kunai gets the full URL without browser cookies. Once queued, the browser download is cancelled." },
+  "save": { "message": "Save" },
+  "saved": { "message": "Saved" }
+}

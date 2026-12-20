@@ -61,6 +61,19 @@ namespace Kunai.Tests
         }
 
         [Fact]
+        public void Export_omits_protected_mission_headers()
+        {
+            WriteFile("missions-active.json", """[{"FileName":"sample.zip","ProtectedHeaders":"private"}]""");
+            using var destination = new MemoryStream();
+            DiagnosticsExporter.Export(destination, DateTimeOffset.Now, _data);
+            using var archive = new ZipArchive(destination, ZipArchiveMode.Read);
+            using var reader = new StreamReader(archive.GetEntry("missions-active.json")!.Open());
+            var json = reader.ReadToEnd();
+            Assert.Contains("sample.zip", json);
+            Assert.DoesNotContain("private", json);
+        }
+
+        [Fact]
         public void Export_works_on_a_fresh_install_with_no_data_files()
         {
             // Only the environment summary should be produced; a missing settings file is normal

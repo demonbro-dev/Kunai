@@ -16,7 +16,8 @@ namespace Kunai.Views
         {
             var panel = new StackPanel { Spacing = 10 };
 
-            void AddRow(string labelKey, string? value, bool monospace = false)
+            var rows = new List<Action>();
+            void AddRow(string labelKey, Func<string?> value, bool monospace = false)
             {
                 var label = new TextBlock
                 {
@@ -27,7 +28,6 @@ namespace Kunai.Views
 
                 var content = new TextBlock
                 {
-                    Text = string.IsNullOrWhiteSpace(value) ? "—" : value,
                     TextWrapping = TextWrapping.Wrap,
                     IsTextSelectionEnabled = true,
                     VerticalAlignment = VerticalAlignment.Top,
@@ -46,32 +46,35 @@ namespace Kunai.Views
                 row.Children.Add(label);
                 row.Children.Add(content);
                 panel.Children.Add(row);
+                rows.Add(() =>
+                {
+                    var text = value();
+                    text = string.IsNullOrWhiteSpace(text) ? "—" : text;
+                    if (content.Text != text)
+                    {
+                        content.Text = text;
+                    }
+                });
             }
 
-            var chunksDone = mission.ChunkDone.Count(done => done);
-            var chunks = mission.ChunkDone.Length > 0
-                ? Loc.Format("Details_ChunksValue", chunksDone, mission.ChunkDone.Length)
-                : string.Empty;
+            if (mission.State != MissionState.Completed && !mission.IsDemo)
+            {
+                panel.Children.Add(new SpeedChart { History = mission.SpeedHistory });
+            }
 
-            var average = mission.AverageBytesPerSecond > 0
-                ? Loc.Format("Mission_AverageSpeed", DownloadMission.FormatBytes((long)mission.AverageBytesPerSecond))
-                : string.Empty;
-
-            var sha = !string.IsNullOrEmpty(mission.Sha256)
-                ? mission.Sha256
-                : mission.State == MissionState.Completed ? Loc.Get("Details_ShaPending") : string.Empty;
-
-            AddRow("Details_FileName", mission.FileName);
-            AddRow("Details_Url", mission.SourceUri);
-            AddRow("Details_Path", mission.TargetPath);
-            AddRow("Details_State", mission.StatusText);
-            AddRow("Details_Progress", mission.SizeText);
-            AddRow("Details_AverageSpeed", average);
-            AddRow("Details_Chunks", chunks);
-            AddRow("Details_Validator", mission.Validator);
-            AddRow("Details_Sha256", sha, monospace: true);
-            AddRow("Details_Failure", mission.FailureReason);
-            AddRow("Details_CompletedAt", mission.CompletedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty);
+            AddRow("Details_FileName", () => mission.FileName);
+            AddRow("Details_Url", () => mission.SourceUri);
+            AddRow("Details_Path", () => mission.TargetPath);
+            AddRow("Details_State", () => mission.StatusText);
+            AddRow("Details_Progress", () => mission.SizeText);
+            AddRow("Details_AverageSpeed", () => mission.AverageSpeedText);
+            AddRow("Details_Chunks", () => mission.ChunkDone.Length == 0 ? null :
+                Loc.Format("Details_ChunksValue", mission.ChunkDone.Count(done => done), mission.ChunkDone.Length));
+            AddRow("Details_Validator", () => mission.Validator);
+            AddRow("Details_Sha256", () => mission.State == MissionState.Completed && string.IsNullOrEmpty(mission.Sha256)
+                ? Loc.Get("Details_ShaPending") : mission.Sha256, monospace: true);
+            AddRow("Details_Failure", () => mission.FailureReason);
+            AddRow("Details_CompletedAt", () => mission.CompletedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty);
 
             var dialog = new ContentDialog
             {
@@ -89,7 +92,18 @@ namespace Kunai.Views
                 },
             };
 
-            await dialog.ShowAsync();
+            rows.ForEach(refresh => refresh());
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += (_, _) => rows.ForEach(refresh => refresh());
+            timer.Start();
+            try
+            {
+                await dialog.ShowAsync();
+            }
+            finally
+            {
+                timer.Stop();
+            }
         }
     }
 }

@@ -49,6 +49,8 @@ namespace Kunai
         /// <summary>The notification-area icon; created on the UI thread once the window exists.</summary>
         private TrayIcon? _tray;
 
+        private readonly CancellationTokenSource _browserLifetime = new();
+
         /// <summary>
         /// The main application window. Use <c>App.Window</c> from any class that needs
         /// the window reference (for dialogs, pickers, interop, etc.).
@@ -491,6 +493,20 @@ namespace Kunai
                 .SetDemoTasks(Services.GetRequiredService<ISettingsService>().Current.ShowDemoTasks);
 
             _logger?.LogInformation("Main window activated. Handle=0x{Handle:X}", WindowHandle);
+            _ = BrowserBridge.ListenAsync(AcceptBrowserLinkAsync, _logger, _browserLifetime.Token);
+        }
+
+        private async Task<bool> AcceptBrowserLinkAsync(string url)
+        {
+            if (_allowClose || _closePromptOpen || _browserLifetime.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            var downloads = Services.GetRequiredService<IDownloadService>();
+            var created = await downloads.CreateMissionsAsync(new[] { url }, fromBrowser: true);
+            _logger?.LogInformation("Accepted {Count} browser download(s).", created.Count);
+            return created.Count == 1;
         }
 
         /// <summary>
@@ -534,6 +550,7 @@ namespace Kunai
         /// </summary>
         private void OnWindowClosed(object sender, WindowEventArgs args)
         {
+            _browserLifetime.Cancel();
             try
             {
                 _tray?.Dispose();

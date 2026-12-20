@@ -158,6 +158,9 @@ namespace Kunai.ViewModels
         [ObservableProperty]
         public partial string DownloadPath { get; set; } = string.Empty;
 
+        [ObservableProperty]
+        public partial bool CategorizeDownloads { get; set; }
+
         /// <summary>Placeholder for the download path field: what applies when it is empty.</summary>
         public string DefaultDownloadPathHint => AppPaths.DownloadsFolder;
 
@@ -255,6 +258,7 @@ namespace Kunai.ViewModels
             ShowDemoTasks = current.ShowDemoTasks;
             AutoPasteClipboard = current.AutoPasteClipboard;
             DownloadPath = current.DownloadPath;
+            CategorizeDownloads = current.CategorizeDownloads;
 
             // Missions can already be loaded (and running) before this page is opened, so the
             // first value has to be sampled rather than waited for.
@@ -343,6 +347,9 @@ namespace Kunai.ViewModels
         public string AutoPasteToggleText =>
             AutoPasteClipboard ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
 
+        public string CategorizeToggleText =>
+            CategorizeDownloads ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
         /// <summary>
         /// Shown as the User-Agent placeholder: an empty field means "use this value".
         /// </summary>
@@ -378,6 +385,7 @@ namespace Kunai.ViewModels
             ShowDemoTasks = false;
             AutoPasteClipboard = true;
             DownloadPath = string.Empty;
+            CategorizeDownloads = false;
 
             _isInitializing = false;
 
@@ -482,6 +490,12 @@ namespace Kunai.ViewModels
         }
 
         partial void OnDownloadPathChanged(string value) => Persist();
+
+        partial void OnCategorizeDownloadsChanged(bool value)
+        {
+            OnPropertyChanged(nameof(CategorizeToggleText));
+            Persist();
+        }
 
         partial void OnAggregateNotificationsChanged(bool value)
         {
@@ -596,6 +610,7 @@ namespace Kunai.ViewModels
             current.ShowDemoTasks = ShowDemoTasks;
             current.AutoPasteClipboard = AutoPasteClipboard;
             current.DownloadPath = DownloadPath;
+            current.CategorizeDownloads = CategorizeDownloads;
 
             // TODO(persistence): await and surface failures once the store can actually fail.
             _ = _settings.SaveAsync();

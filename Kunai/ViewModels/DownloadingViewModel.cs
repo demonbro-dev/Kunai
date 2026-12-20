@@ -15,8 +15,6 @@ namespace Kunai.ViewModels
 {
     /// <summary>
     /// Backs the Downloading page: the live mission list plus the New / Delete actions.
-    /// All behaviour calls into <see cref="IDownloadService"/>, which is still a placeholder,
-    /// so the commands log and surface a hint instead of moving bytes.
     /// </summary>
     public partial class DownloadingViewModel : ObservableObject
     {
@@ -98,6 +96,12 @@ namespace Kunai.ViewModels
         /// <summary>Same instance the service owns, so background updates land in the list.</summary>
         public ObservableCollection<DownloadMission> Missions => _downloads.ActiveMissions;
 
+        public void SetPriority(IReadOnlyList<DownloadMission> selection, MissionPriority priority) =>
+            _downloads.ReorderMissions(selection, priority);
+
+        public void MoveBeside(IReadOnlyList<DownloadMission> selection, DownloadMission anchor, bool after) =>
+            _downloads.ReorderMissions(selection, anchor.Priority, anchor, after);
+
         public bool IsEmpty => Missions.Count == 0;
 
         public Visibility EmptyStateVisibility => IsEmpty ? Visibility.Visible : Visibility.Collapsed;
@@ -115,8 +119,7 @@ namespace Kunai.ViewModels
         [RelayCommand]
         private void NewMission() => NewMissionsRequested?.Invoke(this, EventArgs.Empty);
 
-        /// <summary>Creates one mission per line of input typed into the New dialog.</summary>
-        public async Task AddMissionsAsync(IReadOnlyList<string> sourceUris)
+        public async Task AddMissionsAsync(IReadOnlyList<string> sourceUris, DownloadOptions options, int repeatedCount)
         {
             if (sourceUris.Count == 0)
             {
@@ -124,10 +127,10 @@ namespace Kunai.ViewModels
                 return;
             }
 
-            var created = await _downloads.CreateMissionsAsync(sourceUris);
-
-            ShowStatus(created.Count == 0
-                ? Loc.Get("Status_NoValidUrls")
+            var created = await _downloads.CreateMissionsAsync(sourceUris, options);
+            var skipped = repeatedCount + sourceUris.Count - created.Count;
+            ShowStatus(skipped > 0
+                ? Loc.Format("NewDialog_Skipped", created.Count, skipped)
                 : Loc.Format("Status_QueuedCount", created.Count));
         }
 
@@ -162,7 +165,10 @@ namespace Kunai.ViewModels
         [RelayCommand(CanExecute = nameof(CanStartSelected))]
         private async Task StartSelectedAsync()
         {
-            var targets = Targets.Where(mission => !mission.IsDemo).ToList();
+            // Each resume can immediately occupy a slot. Honor queue order even when
+            // the user selected rows in reverse order with Ctrl+click.
+            var selected = Targets.ToHashSet();
+            var targets = Missions.Where(mission => !mission.IsDemo && selected.Contains(mission)).ToList();
             foreach (var mission in targets)
             {
                 await _downloads.ResumeMissionAsync(mission);
@@ -254,6 +260,22 @@ namespace Kunai.ViewModels
 
         private void OnMissionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
+            if (e.Action == NotifyCollectionChangedAction.Move)
+            {
+                var moved = Missions[e.NewStartingIndex];
+                var from = VisibleMissions.IndexOf(moved);
+                if (from >= 0)
+                {
+                    var to = VisibleIndex(e.NewStartingIndex);
+                    if (from != to)
+                    {
+                        VisibleMissions.Move(from, to);
+                    }
+                }
+
+                return;
+            }
+
             SyncVisibleList(e);
 
             if (e.NewItems is not null)
@@ -314,20 +336,25 @@ namespace Kunai.ViewModels
         /// Adds or removes one row, so an arriving mission or a renamed one lands in the right
         /// place without disturbing the rest of the list.
         /// </summary>
-        private void SyncVisibleMembership(DownloadMission mission)
+        private void SyncVisibleMembership(DownloadMission mission, int index = -1)
         {
             var shouldShow = Matches(mission);
             var isShown = VisibleMissions.Contains(mission);
 
             if (shouldShow && !isShown)
             {
-                VisibleMissions.Add(mission);
+                VisibleMissions.Insert(VisibleIndex(index < 0 ? Missions.IndexOf(mission) : index), mission);
             }
             else if (!shouldShow && isShown)
             {
                 VisibleMissions.Remove(mission);
             }
         }
+
+        // Moving or renaming a row under a filter must preserve the service's actual order.
+        private int VisibleIndex(int index) => string.IsNullOrWhiteSpace(SearchText)
+            ? index
+            : Missions.Take(index).Count(Matches);
 
         private void SyncVisibleList(NotifyCollectionChangedEventArgs e)
         {
@@ -347,9 +374,10 @@ namespace Kunai.ViewModels
 
             if (e.NewItems is not null)
             {
+                var index = e.NewStartingIndex;
                 foreach (DownloadMission mission in e.NewItems)
                 {
-                    SyncVisibleMembership(mission);
+                    SyncVisibleMembership(mission, index++);
                 }
             }
         }

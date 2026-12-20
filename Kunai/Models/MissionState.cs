@@ -19,5 +19,10 @@ namespace Kunai.Models
 
         /// <summary>Terminated by an error.</summary>
         Failed,
+
+        /// <summary>Restored before the first transfer. Waits for an explicit Start.</summary>
+        Ready,
+
+        WaitingForNetwork,
     }
 }

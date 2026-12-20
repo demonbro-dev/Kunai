@@ -427,7 +427,7 @@ https://example.com/another-file.iso</value>
     <value>应用关闭时中断，且无法续传。</value>
   </data>
   <data name="Status_SourceChanged" xml:space="preserve">
-    <value>服务器上的文件已改变，无法继续续传，请重新开始下载。</value>
+    <value>已下载的数据与源文件不匹配。请右键选择“更换下载链接”验证链接或重新下载。</value>
   </data>
   <data name="Status_QueuedCount" xml:space="preserve">
     <value>已创建 {0} 个下载任务。</value>
@@ -710,5 +710,119 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="SearchPlacement_TitleBar" xml:space="preserve">
     <value>窗口边框</value>
+  </data>
+  <data name="SpeedChart_Peak" xml:space="preserve">
+    <value>近 60 秒 · 峰值 {0}/秒</value>
+  </data>
+  <data name="Mission_NetworkRetry" xml:space="preserve">
+    <value>自动重试中</value>
+  </data>
+  <data name="Mission_WaitNetwork" xml:space="preserve">
+    <value>等待网络恢复</value>
+  </data>
+  <data name="Replace_Title" xml:space="preserve">
+    <value>更换下载链接</value>
+  </data>
+  <data name="Replace_Check" xml:space="preserve">
+    <value>验证并继续</value>
+  </data>
+  <data name="Replace_Invalid" xml:space="preserve">
+    <value>请输入不含用户名和密码的 HTTP 或 HTTPS 下载链接。</value>
+  </data>
+  <data name="Replace_Unavailable" xml:space="preserve">
+    <value>任务状态已更改，或其他任务已使用此链接。</value>
+  </data>
+  <data name="Replace_Error" xml:space="preserve">
+    <value>无法验证链接，请检查下载地址和网络连接。</value>
+  </data>
+  <data name="Replace_Mismatch" xml:space="preserve">
+    <value>无法确认新文件与已下载的数据一致。重新下载将放弃所有进度，取消可保留原任务。</value>
+  </data>
+  <data name="Replace_Restart" xml:space="preserve">
+    <value>从头下载</value>
+  </data>
+  <data name="QueuePriority_Menu" xml:space="preserve">
+    <value>队列优先级</value>
+  </data>
+  <data name="QueuePriority_High" xml:space="preserve">
+    <value>高优先级</value>
+  </data>
+  <data name="QueuePriority_Normal" xml:space="preserve">
+    <value>普通优先级</value>
+  </data>
+  <data name="QueuePriority_Low" xml:space="preserve">
+    <value>低优先级</value>
+  </data>
+  <data name="QueueDragTip.Text" xml:space="preserve">
+    <value>拖动可调整顺序，任务将采用目标行的优先级。</value>
+  </data>
+  <data name="QueueDrop_After" xml:space="preserve">
+    <value>移到下方 · {0}</value>
+  </data>
+  <data name="QueueDrop_Before" xml:space="preserve">
+    <value>移到上方 · {0}</value>
+  </data>
+  <data name="Set_Categorize.Text" xml:space="preserve">
+    <value>按文件类型自动分类</value>
+  </data>
+  <data name="Set_CategorizeDesc.Text" xml:space="preserve">
+    <value>将新下载的文件放入 Archives（压缩包）、Documents（文档）、Music（音乐）、Pictures（图片）、Programs（程序）和 Videos（视频）子文件夹，其他文件保留在下载目录。</value>
+  </data>
+  <data name="NewDialog_Categorize" xml:space="preserve">
+    <value>按文件类型保存到子文件夹</value>
+  </data>
+  <data name="NewDialog_Browse" xml:space="preserve">
+    <value>浏览…</value>
+  </data>
+  <data name="NewDialog_AutoName" xml:space="preserve">
+    <value>使用原文件名</value>
+  </data>
+  <data name="NewDialog_NameError" xml:space="preserve">
+    <value>请输入有效的 Windows 文件名，最多 180 个字符，不包含文件夹路径。</value>
+  </data>
+  <data name="NewDialog_FolderError" xml:space="preserve">
+    <value>请选择可写入的下载文件夹，并填写完整路径。</value>
+  </data>
+  <data name="NewDialog_DuplicateTitle" xml:space="preserve">
+    <value>发现重复下载</value>
+  </data>
+  <data name="NewDialog_DuplicateHint" xml:space="preserve">
+    <value>有 {0} 个链接与已有任务或文件名重复。选择保留副本时，重名文件会自动添加编号，已有文件不会被覆盖。</value>
+  </data>
+  <data name="NewDialog_Keep" xml:space="preserve">
+    <value>保留副本</value>
+  </data>
+  <data name="NewDialog_Skip" xml:space="preserve">
+    <value>跳过重复项</value>
+  </data>
+  <data name="NewDialog_Resume" xml:space="preserve">
+    <value>继续原任务</value>
+  </data>
+  <data name="NewDialog_SameName" xml:space="preserve">
+    <value>文件名重复 · {0}</value>
+  </data>
+  <data name="NewDialog_SameLink" xml:space="preserve">
+    <value>链接重复 · {0}</value>
+  </data>
+  <data name="NewDialog_Skipped" xml:space="preserve">
+    <value>已添加 {0} 个下载任务，跳过 {1} 个重复项。</value>
+  </data>
+  <data name="NewDialog_Headers" xml:space="preserve">
+    <value>本次下载的请求头</value>
+  </data>
+  <data name="NewDialog_HeadersHint" xml:space="preserve">
+    <value>每行一项，对本批所有新链接生效。同名项覆盖全局设置，值留空可停用该项。</value>
+  </data>
+  <data name="NewDialog_HeadersExample" xml:space="preserve">
+    <value>Referer: https://example.com/&#10;Cookie: sessionid=...&#10;X-Api-Key: ...</value>
+  </data>
+  <data name="NewDialog_HeadersInvalid" xml:space="preserve">
+    <value>请检查第 {0} 行。使用“名称: 值”格式和半角 ASCII 字符，名称不能重复。Range 等传输请求头由应用管理。</value>
+  </data>
+  <data name="NewDialog_HeadersProtectionFailed" xml:space="preserve">
+    <value>Windows 无法加密本次请求头，请重试或清空请求头。</value>
+  </data>
+  <data name="Mission_HeadersUnavailable" xml:space="preserve">
+    <value>无法恢复本次请求头，请新建任务并重新填写。</value>
   </data>
 </root>

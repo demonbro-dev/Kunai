@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Kunai</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header><img src="icon.png" alt="" width="28" height="28"><h1>Kunai</h1></header>
+  <p id="status" role="status"></p>
+  <form>
+    <label class="switch">
+      <span data-text="auto"></span>
+      <input id="enabled" type="checkbox" role="switch">
+    </label>
+    <fieldset disabled>
+      <label><span data-text="min"></span>
+        <input id="minMiB" type="number" min="0" max="1000000000" step="any" required>
+      </label>
+      <label><span data-text="types"></span>
+        <input id="types" placeholder="zip, iso, tar.gz" maxlength="1000">
+      </label>
+      <label><span data-text="domains"></span>
+        <input id="domains" placeholder="example.com, cdn.example.org" maxlength="2000">
+      </label>
+      <small data-text="hint"></small>
+    </fieldset>
+    <p data-text="privacy"></p>
+    <button data-text="save" disabled></button>
+  </form>
+</body>
+</html>

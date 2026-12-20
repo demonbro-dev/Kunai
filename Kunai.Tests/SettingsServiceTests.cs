@@ -64,6 +64,16 @@ namespace Kunai.Tests
         }
 
         [Fact]
+        public async Task File_type_sorting_is_opt_in_and_survives_a_restart()
+        {
+            var service = Load();
+            Assert.False(service.Current.CategorizeDownloads);
+            service.Current.CategorizeDownloads = true;
+            await service.SaveAsync();
+            Assert.True(Load().Current.CategorizeDownloads);
+        }
+
+        [Fact]
         public void A_file_from_a_newer_build_is_left_untouched()
         {
             const string content = """{ "ThreadCount": 3, "OptionFromTheFuture": true }""";

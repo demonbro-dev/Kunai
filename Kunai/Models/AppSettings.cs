@@ -100,6 +100,9 @@ namespace Kunai.Models
         /// </summary>
         public string DownloadPath { get; set; } = string.Empty;
 
+        /// <summary>Group new downloads into subfolders by extension.</summary>
+        public bool CategorizeDownloads { get; set; }
+
         /// <summary>Default number of missions allowed to transfer at the same time.</summary>
         public const int DefaultMaxConcurrentDownloads = 3;
 

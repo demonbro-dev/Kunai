@@ -422,6 +422,45 @@
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
 
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_Categorize"
+                                x:Name="CategorizeLabel"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Organize downloads by file type" />
+                            <TextBlock
+                                x:Uid="Set_CategorizeDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="0,0,-12,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.CategorizeToggleText, Mode=OneWay}" />
+                            <ToggleSwitch
+                                AutomationProperties.LabeledBy="{x:Bind CategorizeLabel}"
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind ViewModel.CategorizeDownloads, Mode=TwoWay}"
+                                MinWidth="0"
+                                Padding="0"
+                                OffContent=""
+                                OnContent="" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
                     <!-- Temporary path -->
                     <StackPanel Padding="0,6" Spacing="8">
                         <StackPanel Spacing="2">

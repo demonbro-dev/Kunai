@@ -239,6 +239,7 @@ namespace Kunai.Services
             Current.ShowDemoTasks = loaded.ShowDemoTasks;
             Current.AutoPasteClipboard = loaded.AutoPasteClipboard;
             Current.DownloadPath = loaded.DownloadPath ?? string.Empty;
+            Current.CategorizeDownloads = loaded.CategorizeDownloads;
             Current.MaxConcurrentDownloads = Math.Clamp(loaded.MaxConcurrentDownloads, 0, 32);
             Current.RequestReferer = loaded.RequestReferer ?? string.Empty;
             Current.RequestCookie = loaded.RequestCookie ?? string.Empty;

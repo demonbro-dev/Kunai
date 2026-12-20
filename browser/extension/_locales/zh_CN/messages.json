@@ -1,0 +1,15 @@
+{
+  "description": { "message": "将下载链接发送到 Windows 上的 Kunai，可按文件大小、扩展名和域名自动接管下载。" },
+  "download": { "message": "使用 Kunai 下载" },
+  "intro": { "message": "右键点击链接，选择「使用 Kunai 下载」。" },
+  "queued": { "message": "Kunai 已接收上一次下载任务。" },
+  "failed": { "message": "上次接管失败。请检查本机连接程序和 Kunai 中的重复任务。" },
+  "auto": { "message": "自动接管下载" },
+  "min": { "message": "最小文件大小（MiB）" },
+  "types": { "message": "文件扩展名" },
+  "domains": { "message": "域名及其子域名" },
+  "hint": { "message": "多项用逗号分隔，留空表示不限。大小设为 0 时包含大小未知的文件。" },
+  "privacy": { "message": "仅适用于公开直链。Kunai 会收到完整下载链接，不会收到浏览器 Cookie。任务入队后，浏览器会取消原下载。" },
+  "save": { "message": "保存" },
+  "saved": { "message": "已保存" }
+}

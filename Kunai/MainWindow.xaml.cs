@@ -160,7 +160,7 @@ namespace Kunai
                 }
 
                 var downloading = App.Services.GetRequiredService<DownloadingViewModel>();
-                await downloading.AddMissionsAsync(urls);
+                await NewDownloadDialog.AddAsync(ContentFrame.XamlRoot, downloading, urls);
             }
             catch (Exception ex)
             {

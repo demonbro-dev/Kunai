@@ -3,11 +3,15 @@ using Kunai.Models;
 
 namespace Kunai.Services
 {
+    public enum ReplacementResult { Started, Invalid, Unavailable, RestartRequired }
+
     /// <summary>
     /// Segment-based download engine.
     /// </summary>
     public interface IDownloadService
     {
+        SpeedHistory TotalSpeed { get; }
+
         /// <summary>Missions currently queued, running, paused, or failed.</summary>
         ObservableCollection<DownloadMission> ActiveMissions { get; }
 
@@ -23,7 +27,16 @@ namespace Kunai.Services
         /// </summary>
         Task<IReadOnlyList<DownloadMission>> CreateMissionsAsync(
             IEnumerable<string> sourceUris,
+            CancellationToken cancellationToken = default,
+            bool fromBrowser = false);
+
+        Task<IReadOnlyList<DownloadMission>> CreateMissionsAsync(
+            IEnumerable<string> sourceUris,
+            DownloadOptions options,
             CancellationToken cancellationToken = default);
+
+        Task<ReplacementResult> ReplaceSourceAsync(DownloadMission mission, string url,
+            bool restart, CancellationToken cancellationToken = default);
 
         /// <summary>Removes a mission; when <paramref name="deleteLocalFile"/> is true the payload goes too.</summary>
         Task RemoveMissionAsync(DownloadMission mission, bool deleteLocalFile, CancellationToken cancellationToken = default);
@@ -33,6 +46,13 @@ namespace Kunai.Services
 
         /// <summary>Continues a paused or queued mission from its stored offsets.</summary>
         Task ResumeMissionAsync(DownloadMission mission, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Sets priority or drops a selection beside another row. Running transfers are never
+        /// interrupted. Call on the UI thread, as the active collection is also the queue.
+        /// </summary>
+        void ReorderMissions(IReadOnlyList<DownloadMission> missions, MissionPriority priority,
+            DownloadMission? anchor = null, bool after = false);
 
         /// <summary>Opens the finished file with the shell.</summary>
         Task OpenCompletedFileAsync(DownloadMission mission, CancellationToken cancellationToken = default);

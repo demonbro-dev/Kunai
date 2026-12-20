@@ -1,0 +1,54 @@
+[CmdletBinding(DefaultParameterSetName = 'Install')]
+param(
+    [Parameter(ParameterSetName = 'Uninstall')][switch]$Uninstall,
+    [Parameter(ParameterSetName = 'Build')][string]$BuildOnly
+)
+
+$ErrorActionPreference = 'Stop'
+$hostId = 'dev.skarledd.kunai'
+$registrations = 'Google\Chrome', 'Microsoft\Edge' | ForEach-Object {
+    "HKCU:\Software\$_\NativeMessagingHosts\$hostId"
+}
+$folder = if ($BuildOnly) { [IO.Path]::GetFullPath($BuildOnly) } else {
+    Join-Path $env:LOCALAPPDATA 'Kunai\BrowserBridge'
+}
+$executable = Join-Path $folder 'Kunai.BrowserHost.exe'
+$json = Join-Path $folder "$hostId.json"
+$channel = Join-Path $folder 'channel.txt'
+
+if ($Uninstall) {
+    foreach ($key in $registrations) {
+        if ((Test-Path -LiteralPath $key) -and (Get-Item -LiteralPath $key).GetValue('') -eq $json) {
+            Remove-Item -LiteralPath $key
+        }
+    }
+    foreach ($file in $json, $channel, $executable) {
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
+    }
+    Write-Output 'Kunai browser host removed. Restart Kunai to close the listener.'
+    return
+}
+
+$compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+[IO.Directory]::CreateDirectory($folder) | Out-Null
+& $compiler /nologo /target:exe /optimize+ "/out:$executable" (Join-Path $PSScriptRoot 'NativeHost.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Failed to build the Kunai browser host.' }
+
+$manifest = [ordered]@{
+    name = $hostId
+    description = 'Kunai download manager'
+    path = $executable
+    type = 'stdio'
+    allowed_origins = @('chrome-extension://lenogbinjimahpllidhgflldadocoaah/')
+}
+[IO.File]::WriteAllText($json, ($manifest | ConvertTo-Json))
+if (-not (Test-Path -LiteralPath $channel)) {
+    [IO.File]::WriteAllText($channel, [Guid]::NewGuid().ToString('N'))
+}
+
+if ($BuildOnly) { return }
+foreach ($key in $registrations) {
+    if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
+    Set-Item -LiteralPath $key -Value $json
+}
+Write-Output "Restart Kunai, then load this unpacked extension in Chrome or Edge: $PSScriptRoot\extension"

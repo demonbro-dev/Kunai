@@ -18,7 +18,16 @@ namespace Kunai.Models
         [ObservableProperty]
         public partial string FileName { get; set; } = string.Empty;
 
-        public required string SourceUri { get; init; }
+        public required string SourceUri { get; set; }
+
+        public bool KeepFileName { get; set; }
+
+        internal string? ProtectedHeaders { get; set; }
+
+        public bool FromBrowser { get; init; }
+
+        // Keep the selected root for a server-supplied name with a different extension.
+        public string? CategoryRoot { get; init; }
 
         /// <summary>Where the payload is written. Empty until the engine assigns a destination.</summary>
         public string TargetPath { get; set; } = string.Empty;
@@ -28,6 +37,17 @@ namespace Kunai.Models
         /// real mission and may be selected, but every command ignores it and it is never saved.
         /// </summary>
         public bool IsDemo { get; init; }
+
+        internal int NetworkWaitCount { get; set; }
+
+        internal SpeedHistory SpeedHistory { get; } = new();
+
+        [ObservableProperty]
+        public partial MissionPriority Priority { get; set; }
+
+        public bool ShowsPriority => Priority != MissionPriority.Normal;
+
+        public string PriorityText => Loc.Get($"QueuePriority_{Priority}");
 
         /// <summary>
         /// Set when a cancellation must be reported as a failure instead of a pause. Used when the
@@ -148,16 +168,19 @@ namespace Kunai.Models
 
         public string SpeedText => State switch
         {
+            MissionState.WaitingForNetwork => Loc.Get("Mission_NetworkRetry"),
             MissionState.Downloading => Loc.Format("Mission_Speed", FormatBytes((long)BytesPerSecond)),
             MissionState.Paused => Loc.Get("Mission_Status_Paused"),
-            MissionState.Queued => Loc.Get("Mission_Status_Waiting"),
+            MissionState.Queued or MissionState.Ready => Loc.Get("Mission_Status_Waiting"),
             MissionState.Failed => Loc.Get("Mission_Status_Failed"),
             _ => Loc.Get("Mission_Status_Done"),
         };
 
         public string StatusText => State switch
         {
+            MissionState.WaitingForNetwork => Loc.Get("Mission_WaitNetwork"),
             MissionState.Queued => Loc.Get("Mission_Status_Queued"),
+            MissionState.Ready => Loc.Get("Mission_Status_Paused"),
             MissionState.Downloading => Loc.Format("Mission_Segments", SegmentCount),
             MissionState.Paused => Loc.Get("Mission_Status_Paused"),
             MissionState.Completed => Loc.Get("Mission_Status_Completed"),
@@ -174,15 +197,16 @@ namespace Kunai.Models
         public string ResumeHintText =>
             SupportsResume ? Loc.Get("Mission_Resumable") : Loc.Get("Mission_NotResumable");
 
-        /// <summary>Failed rows have no resume story to tell.</summary>
-        public bool ShowsResumeHint => State != MissionState.Failed;
+        /// <summary>Before the first probe the server's range capability is unknown.</summary>
+        public bool ShowsResumeHint => State is not (MissionState.Failed or MissionState.Ready)
+            && (State != MissionState.Queued || SupportsResume);
 
         public string CompletedText =>
             CompletedAt is { } completed ? completed.ToString("yyyy-MM-dd HH:mm") : "-";
 
         /// <summary>True while a transfer bar makes sense (queued, running, paused, or failed).</summary>
         public bool ShowsProgressBar => State is MissionState.Queued or MissionState.Downloading
-            or MissionState.Paused or MissionState.Failed;
+            or MissionState.Paused or MissionState.Failed or MissionState.Ready or MissionState.WaitingForNetwork;
 
         /// <summary>
         /// Colour category for the progress bar: green when the transfer can resume, amber when
@@ -199,7 +223,7 @@ namespace Kunai.Models
         /// the user can neither continue (resume is refused) nor restart - so the pause button is
         /// simply not offered.
         /// </summary>
-        public bool CanPause => State == MissionState.Downloading && SupportsResume;
+        public bool CanPause => State is MissionState.Downloading or MissionState.WaitingForNetwork && SupportsResume;
 
         /// <summary>
         /// True when a paused or queued mission can continue from where it stopped. That needs the
@@ -211,7 +235,7 @@ namespace Kunai.Models
         /// failed non-resumable transfer simply starts over.
         /// </summary>
         public bool CanResume =>
-            State == MissionState.Failed
+            State is MissionState.Failed or MissionState.Ready
             || ((State is MissionState.Paused or MissionState.Queued) && SupportsResume);
 
         public static string FormatBytes(long bytes)
@@ -236,6 +260,12 @@ namespace Kunai.Models
         }
 
         partial void OnStateChanged(MissionState value) => RaiseDerived();
+
+        partial void OnPriorityChanged(MissionPriority value)
+        {
+            OnPropertyChanged(nameof(ShowsPriority));
+            OnPropertyChanged(nameof(PriorityText));
+        }
 
         partial void OnTotalBytesChanged(long value) => RaiseDerived();
 

@@ -148,13 +148,18 @@ namespace Kunai.Services
             }
         }
 
-        private static MissionRecord ToRecord(DownloadMission mission) => new()
+        internal static MissionRecord ToRecord(DownloadMission mission) => new()
         {
             Id = mission.Id,
             FileName = mission.FileName,
             SourceUri = mission.SourceUri,
             TargetPath = mission.TargetPath,
+            KeepFileName = mission.KeepFileName,
+            FromBrowser = mission.FromBrowser,
+            ProtectedHeaders = mission.State == MissionState.Completed ? null : mission.ProtectedHeaders,
+            CategoryRoot = mission.CategoryRoot,
             State = mission.State.ToString(),
+            Priority = mission.Priority.ToString(),
             TotalBytes = mission.TotalBytes,
             ReceivedBytes = mission.ReceivedBytes,
             SegmentCount = mission.SegmentCount,
@@ -170,7 +175,7 @@ namespace Kunai.Services
         /// Maps a record to a model, repairing anything a stale or hand-edited file could carry.
         /// Returns null when the record is too damaged to display, so the rest of the list lives.
         /// </summary>
-        private DownloadMission? ToMission(MissionRecord record)
+        internal DownloadMission? ToMission(MissionRecord record)
         {
             if (string.IsNullOrWhiteSpace(record.Id) || string.IsNullOrWhiteSpace(record.FileName))
             {
@@ -194,7 +199,13 @@ namespace Kunai.Services
                 FileName = record.FileName,
                 SourceUri = record.SourceUri ?? string.Empty,
                 TargetPath = record.TargetPath ?? string.Empty,
+                KeepFileName = record.KeepFileName,
+                FromBrowser = record.FromBrowser,
+                ProtectedHeaders = record.ProtectedHeaders,
+                CategoryRoot = record.CategoryRoot,
                 State = state,
+                Priority = Enum.TryParse<MissionPriority>(record.Priority, ignoreCase: true, out var priority)
+                    && Enum.IsDefined(priority) ? priority : MissionPriority.Normal,
                 TotalBytes = totalBytes,
                 ReceivedBytes = receivedBytes,
                 SegmentCount = Math.Max(0, record.SegmentCount),

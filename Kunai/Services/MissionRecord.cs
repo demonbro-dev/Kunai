@@ -16,10 +16,21 @@ namespace Kunai.Services
 
         public string? SourceUri { get; set; }
 
+        public bool KeepFileName { get; set; }
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? ProtectedHeaders { get; set; }
+
+        public bool FromBrowser { get; set; }
+
+        public string? CategoryRoot { get; set; }
+
         public string? TargetPath { get; set; }
 
         /// <summary>Stored as text so an unknown or renamed state degrades to "Paused".</summary>
         public string? State { get; set; }
+
+        public string? Priority { get; set; }
 
         public long TotalBytes { get; set; }
 
