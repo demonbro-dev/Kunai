@@ -74,6 +74,10 @@ namespace Kunai.ViewModels
         [ObservableProperty]
         public partial string RequestAuthorization { get; set; } = string.Empty;
 
+        // Replace the list on edits so an in-flight settings save always has a stable snapshot.
+        [ObservableProperty]
+        public partial List<HeaderPreset> HeaderPresets { get; set; } = [];
+
         /// <summary>Position in <see cref="AfterAllOptions"/> == <see cref="CompletionAction"/> value.</summary>
         [ObservableProperty]
         public partial int AfterAllIndex { get; set; }
@@ -234,6 +238,7 @@ namespace Kunai.ViewModels
             RequestReferer = current.RequestReferer;
             RequestCookie = current.RequestCookie;
             RequestAuthorization = current.RequestAuthorization;
+            HeaderPresets = current.HeaderPresets;
             AfterAllIndex = (int)current.AfterAllDownloads;
             CloseToTray = current.CloseToTray;
             UserAgent = current.UserAgent;
@@ -417,6 +422,8 @@ namespace Kunai.ViewModels
 
         partial void OnRequestAuthorizationChanged(string value) => Persist();
 
+        partial void OnHeaderPresetsChanged(List<HeaderPreset> value) => Persist();
+
         partial void OnAfterAllIndexChanged(int value) => Persist();
 
         partial void OnCloseToTrayChanged(bool value)
@@ -582,6 +589,7 @@ namespace Kunai.ViewModels
             current.RequestReferer = RequestReferer;
             current.RequestCookie = RequestCookie;
             current.RequestAuthorization = RequestAuthorization;
+            current.HeaderPresets = HeaderPresets;
             current.AfterAllDownloads = Enum.IsDefined((CompletionAction)AfterAllIndex)
                 ? (CompletionAction)AfterAllIndex
                 : CompletionAction.None;

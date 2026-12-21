@@ -2,8 +2,6 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using Kunai.Services;
 
 namespace Kunai.Infrastructure
 {
@@ -43,7 +41,11 @@ namespace Kunai.Infrastructure
                 {
                     foreach (var log in Directory.GetFiles(logs, "*.log"))
                     {
-                        archive.CreateEntryFromFile(log, $"Logs/{Path.GetFileName(log)}");
+                        using var logWriter = new StreamWriter(archive.CreateEntry($"Logs/{Path.GetFileName(log)}").Open());
+                        foreach (var line in File.ReadLines(log))
+                        {
+                            logWriter.WriteLine(DiagnosticRedaction.MaskProfile(DiagnosticRedaction.Clean(line)));
+                        }
                         included++;
                     }
                 }
@@ -55,35 +57,8 @@ namespace Kunai.Infrastructure
                              (Path.Combine(data, "missions-completed.json"), "missions-completed.json"),
                          })
                 {
-                    if (File.Exists(path))
+                    if (File.Exists(path) && TryWriteSnapshot(archive, path, name))
                     {
-                        if (name == "missions-active.json")
-                        {
-                            // Even encrypted credentials have no diagnostic value.
-                            try
-                            {
-                                if (JsonNode.Parse(File.ReadAllBytes(path)) is not JsonArray rows)
-                                {
-                                    continue;
-                                }
-                                foreach (var row in rows.OfType<JsonObject>())
-                                {
-                                    row.Remove(nameof(MissionRecord.ProtectedHeaders));
-                                }
-
-                                using var output = archive.CreateEntry(name).Open();
-                                using var json = new Utf8JsonWriter(output);
-                                rows.WriteTo(json);
-                            }
-                            catch (JsonException)
-                            {
-                                continue;
-                            }
-                        }
-                        else
-                        {
-                            archive.CreateEntryFromFile(path, name);
-                        }
                         included++;
                     }
                 }
@@ -95,11 +70,89 @@ namespace Kunai.Infrastructure
                 writer.WriteLine($"OS          : {Environment.OSVersion}");
                 writer.WriteLine($"Architecture: {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}");
                 writer.WriteLine($"Process bits: {(Environment.Is64BitProcess ? 64 : 32)}");
-                writer.WriteLine($"Data folder : {data}");
+                writer.WriteLine($"Data folder : {dataDirectory ?? DiagnosticRedaction.MaskProfile(data)}");
                 included++;
             }
 
             return included;
+        }
+
+        // Export a diagnostic subset. Future settings, preset contents, download URLs, local
+        // paths, proxy addresses and even encrypted credentials stay out of the archive.
+        private static bool TryWriteSnapshot(ZipArchive archive, string path, string name)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(File.ReadAllText(path));
+                var root = document.RootElement;
+                var settings = name == "settings.json";
+                if (root.ValueKind != (settings ? JsonValueKind.Object : JsonValueKind.Array))
+                {
+                    return false;
+                }
+
+                using var output = archive.CreateEntry(name).Open();
+                using var json = new Utf8JsonWriter(output, new JsonWriterOptions { Indented = true });
+                if (settings)
+                {
+                    WriteFields(json, root, SettingsFields);
+                }
+                else
+                {
+                    json.WriteStartArray();
+                    foreach (var row in root.EnumerateArray())
+                    {
+                        if (row.ValueKind == JsonValueKind.Object)
+                        {
+                            WriteFields(json, row, MissionFields);
+                        }
+                    }
+                    json.WriteEndArray();
+                }
+
+                return true;
+            }
+            catch (JsonException)
+            {
+                // A malformed file cannot be redacted reliably.
+                return false;
+            }
+        }
+
+        private static readonly HashSet<string> SettingsFields =
+        [
+            "SchemaVersion", "ThreadCount", "SpeedLimitBytesPerSecond", "ProxyMode", "AppLanguage",
+            "AppTheme", "NotifyOnDownloadCompleted", "AggregateNotifications", "PriorityNotifications",
+            "UseServerLastModified", "ShowDemoTasks", "AutoPasteClipboard", "CategorizeDownloads",
+            "MaxConcurrentDownloads", "AfterAllDownloads", "CloseToTray", "SearchBoxPlacement",
+        ];
+
+        private static readonly HashSet<string> MissionFields =
+        [
+            "FileName", "KeepFileName", "FromBrowser", "State", "Priority", "TotalBytes", "ReceivedBytes",
+            "SpeedLimitBytesPerSecond", "StartAt", "PauseAt", "SegmentCount", "SupportsResume", "ChunkSize", "CompletedAt",
+        ];
+
+        private static void WriteFields(Utf8JsonWriter json, JsonElement item, HashSet<string> allowed)
+        {
+            json.WriteStartObject();
+            foreach (var field in item.EnumerateObject())
+            {
+                if (!allowed.Contains(field.Name) || field.Value.ValueKind is JsonValueKind.Array or JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                if (field.Value.ValueKind == JsonValueKind.String)
+                {
+                    json.WriteString(field.Name, DiagnosticRedaction.Clean(field.Value.GetString()!));
+                }
+                else
+                {
+                    field.WriteTo(json);
+                }
+            }
+            json.WriteEndObject();
         }
 
         /// <summary>

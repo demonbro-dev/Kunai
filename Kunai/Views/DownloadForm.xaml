@@ -1,0 +1,77 @@
+<ContentDialog
+    x:Class="Kunai.Views.DownloadForm"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    DefaultButton="Primary"
+    HorizontalContentAlignment="Stretch">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel Spacing="10">
+            <StackPanel x:Name="SourcePanel" Spacing="4">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="LinksLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <Button x:Name="PreviewButton" x:Uid="Form_Preview" Grid.Column="1"
+                            AutomationProperties.AutomationId="DownloadPreview" Click="OnPreview" />
+                </Grid>
+                <TextBox x:Name="Links" AutomationProperties.AutomationId="NewUrisBox"
+                         AutomationProperties.LabeledBy="{x:Bind LinksLabel}"
+                         Height="82" AcceptsReturn="True" TextWrapping="Wrap"
+                         IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                <ProgressBar x:Name="PreviewProgress" IsIndeterminate="True" Visibility="Collapsed" />
+                <InfoBar x:Name="PreviewResult" AutomationProperties.AutomationId="PreviewResult" IsClosable="False" />
+            </StackPanel>
+
+            <TextBox x:Name="FileNameBox" AutomationProperties.AutomationId="NewFileName"
+                     IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="Folder" AutomationProperties.AutomationId="NewFolder"
+                         IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                <Button x:Name="Browse" Grid.Column="1" VerticalAlignment="Bottom" Click="OnBrowse" />
+            </Grid>
+            <CheckBox x:Name="Categorize" />
+            <TextBlock x:Name="PresetNotice" Style="{StaticResource CaptionTextBlockStyle}"
+                       TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+            <Expander x:Name="HeadersPanel" AutomationProperties.AutomationId="NewHeadersExpander"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="8">
+                    <DropDownButton x:Name="PresetPicker" x:Uid="Form_Preset"
+                                    AutomationProperties.AutomationId="TaskHeaderPresets" />
+                    <TextBlock x:Name="HeadersHint" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+                    <TextBox x:Name="HeadersBox" AutomationProperties.AutomationId="NewHeaders"
+                             Height="100" AcceptsReturn="True" TextWrapping="Wrap"
+                             IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                </StackPanel>
+            </Expander>
+
+            <Expander x:Name="OptionsPanel" AutomationProperties.AutomationId="DownloadOptionsExpander"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="10">
+                    <TextBox x:Name="Speed" x:Uid="Form_Speed" AutomationProperties.AutomationId="TaskSpeedLimit"
+                             InputScope="Number" />
+                    <TextBox x:Name="ExpectedHash" x:Uid="Form_Hash" AutomationProperties.AutomationId="TaskExpectedSha256"
+                             IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="StartTime" x:Uid="Form_StartAt" AutomationProperties.AutomationId="TaskStartAt"
+                                 IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                        <TextBox x:Name="PauseTime" x:Uid="Form_PauseAt" Grid.Column="1" AutomationProperties.AutomationId="TaskPauseAt"
+                                 IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                    </Grid>
+                    <TextBlock x:Uid="Form_ScheduleHint" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Expander>
+            <InfoBar x:Name="FormError" AutomationProperties.AutomationId="TaskFormError" Severity="Error" IsClosable="False" />
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Kunai.Models
 {
     /// <summary>
@@ -38,12 +40,17 @@ namespace Kunai.Models
 
         /// <summary>
         /// Custom-proxy credentials. An empty user name means the proxy needs no authentication.
-        /// The password is stored as plain text in settings.json - the same file the rest of the
-        /// settings live in - so a shared machine can read it.
         /// </summary>
         public string ProxyUsername { get; set; } = string.Empty;
 
+        [JsonIgnore]
         public string ProxyPassword { get; set; } = string.Empty;
+
+        // Keeping plaintext out of the JSON contract also protects incidental serialization.
+        [JsonInclude]
+        internal string? ProtectedCredentials { get; set; }
+
+        public List<HeaderPreset> HeaderPresets { get; set; } = [];
 
         /// <summary>
         /// Value forced into the HTTP Host header of every request. Empty keeps each URL's own
@@ -116,9 +123,11 @@ namespace Kunai.Models
         public string RequestReferer { get; set; } = string.Empty;
 
         /// <summary>Extra Cookie header, for links that need a session. Empty sends none.</summary>
+        [JsonIgnore]
         public string RequestCookie { get; set; } = string.Empty;
 
         /// <summary>Extra Authorization header (for example "Bearer ..."). Empty sends none.</summary>
+        [JsonIgnore]
         public string RequestAuthorization { get; set; } = string.Empty;
 
         /// <summary>Action that runs once every mission of the current batch finished successfully.</summary>

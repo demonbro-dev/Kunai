@@ -23,6 +23,14 @@ namespace Kunai.Services
 
         public bool FromBrowser { get; set; }
 
+        public long SpeedLimitBytesPerSecond { get; set; }
+
+        public DateTimeOffset? StartAt { get; set; }
+
+        public DateTimeOffset? PauseAt { get; set; }
+
+        public string ExpectedSha256 { get; set; } = string.Empty;
+
         public string? CategoryRoot { get; set; }
 
         public string? TargetPath { get; set; }

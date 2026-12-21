@@ -185,6 +185,33 @@ namespace Kunai.Views
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(delete);
             flyout.Items.Add(new MenuFlyoutSeparator());
+            var edit = new MenuFlyoutItem
+            {
+                Text = Loc.Get("Form_Edit"),
+                Icon = new FontIcon { Glyph = "\uE70F" },
+                IsEnabled = targets.Count == 1 && mission.CanEdit,
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(edit, "EditMission");
+            edit.Click += async (_, _) =>
+            {
+                try
+                {
+                    var result = await DownloadForm.EditAsync(XamlRoot, mission);
+                    if (result is EditResult.Saved or EditResult.Busy)
+                    {
+                        ViewModel.StatusMessage = Loc.Get(result == EditResult.Saved ? "Form_Saved" : "Form_Busy");
+                        ViewModel.IsStatusVisible = true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Services.GetRequiredService<ILogger<DownloadingPage>>()
+                        .LogWarning(ex, "Could not edit the download.");
+                    ViewModel.StatusMessage = Loc.Get("Form_StorageError");
+                    ViewModel.IsStatusVisible = true;
+                }
+            };
+            flyout.Items.Add(edit);
             var replace = new MenuFlyoutItem
             {
                 Text = Loc.Get("Replace_Title"),

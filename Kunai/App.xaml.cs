@@ -49,6 +49,8 @@ namespace Kunai
         /// <summary>The notification-area icon; created on the UI thread once the window exists.</summary>
         private TrayIcon? _tray;
 
+        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _downloadTimer;
+
         private readonly CancellationTokenSource _browserLifetime = new();
 
         /// <summary>
@@ -489,8 +491,21 @@ namespace Kunai
 
             // Developer option: view-only placeholder rows. Applied after activation so the
             // collections are already bound to visible lists.
-            Services.GetRequiredService<IDownloadService>()
-                .SetDemoTasks(Services.GetRequiredService<ISettingsService>().Current.ShowDemoTasks);
+            var downloads = Services.GetRequiredService<IDownloadService>();
+            downloads.SetDemoTasks(Services.GetRequiredService<ISettingsService>().Current.ShowDemoTasks);
+
+            var taskbar = new TaskbarProgress(WindowHandle, _logger);
+            _downloadTimer = DispatcherQueue.CreateTimer();
+            _downloadTimer.Interval = TimeSpan.FromSeconds(1);
+            _downloadTimer.Tick += (_, _) =>
+            {
+                if (!_closePromptOpen && !_allowClose)
+                {
+                    downloads.Tick();
+                    taskbar.Update(downloads.ActiveMissions);
+                }
+            };
+            _downloadTimer.Start();
 
             _logger?.LogInformation("Main window activated. Handle=0x{Handle:X}", WindowHandle);
             _ = BrowserBridge.ListenAsync(AcceptBrowserLinkAsync, _logger, _browserLifetime.Token);
@@ -550,6 +565,7 @@ namespace Kunai
         /// </summary>
         private void OnWindowClosed(object sender, WindowEventArgs args)
         {
+            _downloadTimer?.Stop();
             _browserLifetime.Cancel();
             try
             {

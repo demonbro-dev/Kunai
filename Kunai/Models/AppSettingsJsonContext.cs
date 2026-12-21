@@ -12,5 +12,6 @@ namespace Kunai.Models
     /// </summary>
     [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
     [JsonSerializable(typeof(AppSettings))]
+    [JsonSerializable(typeof(SettingsCredentials))]
     internal sealed partial class AppSettingsJsonContext : JsonSerializerContext;
 }

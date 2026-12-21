@@ -3,6 +3,14 @@ namespace Kunai.Models
     /// <summary>Destination choices for one submission. An empty override leaves naming to the server.</summary>
     public sealed record DownloadOptions(string Folder, string? FileName, bool Categorize, bool AllowDuplicates = false)
     {
+        public long SpeedLimitBytesPerSecond { get; init; }
+
+        public DateTimeOffset? StartAt { get; init; }
+
+        public DateTimeOffset? PauseAt { get; init; }
+
+        public string ExpectedSha256 { get; init; } = string.Empty;
+
         internal string? ProtectedHeaders { get; init; }
 
         public bool FromBrowser { get; init; }

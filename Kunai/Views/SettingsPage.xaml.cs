@@ -166,6 +166,69 @@ namespace Kunai.Views
         private async void OnBrowseTempPathClick(object sender, RoutedEventArgs e) =>
             await PickFolderAsync(path => ViewModel.TempPath = path);
 
+        private async void OnEditPresetClick(object sender, RoutedEventArgs e)
+        {
+            if (XamlRoot is null)
+            {
+                return;
+            }
+
+            try
+            {
+                var current = (sender as FrameworkElement)?.DataContext as HeaderPreset;
+                var items = ViewModel.HeaderPresets.ToList();
+                var changed = await HeaderPresetDialog.EditAsync(XamlRoot, current, items);
+                if (changed is null)
+                {
+                    return;
+                }
+
+                if (current is null)
+                {
+                    items.Add(changed);
+                }
+                else
+                {
+                    items[items.IndexOf(current)] = changed;
+                }
+
+                ViewModel.HeaderPresets = items;
+            }
+            catch (Exception)
+            {
+                ViewModel.ShowStatus(Loc.Get("Preset_Error"));
+            }
+        }
+
+        private async void OnDeletePresetClick(object sender, RoutedEventArgs e)
+        {
+            if (XamlRoot is null || sender is not FrameworkElement { DataContext: HeaderPreset item })
+            {
+                return;
+            }
+
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = Loc.Format("Preset_DeleteTitle", item.Name),
+                    Content = Loc.Get("Preset_DeleteHint"),
+                    PrimaryButtonText = Loc.Get("Preset_Delete"),
+                    CloseButtonText = Loc.Get("NewDialog_Cancel"),
+                    DefaultButton = ContentDialogButton.Close,
+                };
+                if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                {
+                    ViewModel.HeaderPresets = ViewModel.HeaderPresets.Where(preset => preset != item).ToList();
+                }
+            }
+            catch (Exception)
+            {
+                ViewModel.ShowStatus(Loc.Get("Preset_Error"));
+            }
+        }
+
         private bool _isCredentialsDialogOpen;
 
         /// <summary>

@@ -825,4 +825,193 @@ https://example.com/another-file.iso</value>
   <data name="Mission_HeadersUnavailable" xml:space="preserve">
     <value>无法恢复本次请求头，请新建任务并重新填写。</value>
   </data>
+  <data name="Mission_Scheduled" xml:space="preserve">
+    <value>定时启动</value>
+  </data>
+  <data name="Mission_LowSpace" xml:space="preserve">
+    <value>磁盘空间不足</value>
+  </data>
+  <data name="Mission_SpaceHint" xml:space="preserve">
+    <value>请释放磁盘空间或更换保存目录，然后重新开始任务。</value>
+  </data>
+  <data name="Mission_Verifying" xml:space="preserve">
+    <value>正在校验 SHA-256</value>
+  </data>
+  <data name="Mission_HashMismatch" xml:space="preserve">
+    <value>SHA-256 不匹配</value>
+  </data>
+  <data name="Details_ExpectedHash" xml:space="preserve">
+    <value>预期 SHA-256</value>
+  </data>
+  <data name="Details_Limit" xml:space="preserve">
+    <value>任务限速</value>
+  </data>
+  <data name="Details_Schedule" xml:space="preserve">
+    <value>开始 → 暂停</value>
+  </data>
+  <data name="Details_Verification" xml:space="preserve">
+    <value>校验结果</value>
+  </data>
+  <data name="Details_HashVerified" xml:space="preserve">
+    <value>校验通过</value>
+  </data>
+  <data name="Set_HeaderPresets.Text" xml:space="preserve">
+    <value>请求头预设</value>
+  </data>
+  <data name="Set_HeaderPresetsHint.Text" xml:space="preserve">
+    <value>新建下载时选择已保存的请求头，或为指定网站自动应用。</value>
+  </data>
+  <data name="Set_AddPreset.Content" xml:space="preserve">
+    <value>添加预设</value>
+  </data>
+  <data name="Set_EditPreset.Content" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="Set_DeletePreset.Content" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Preset_Name" xml:space="preserve">
+    <value>预设名称</value>
+  </data>
+  <data name="Preset_Headers" xml:space="preserve">
+    <value>请求头，每行一项</value>
+  </data>
+  <data name="Preset_Origin" xml:space="preserve">
+    <value>自动匹配的网站（可选）</value>
+  </data>
+  <data name="Preset_OriginHint" xml:space="preserve">
+    <value>留空时仅手动选择。只填域名时默认使用 HTTPS。协议、域名和端口必须完全匹配，不包括子域名。</value>
+  </data>
+  <data name="Preset_NewTitle" xml:space="preserve">
+    <value>添加请求头预设</value>
+  </data>
+  <data name="Preset_EditTitle" xml:space="preserve">
+    <value>编辑请求头预设</value>
+  </data>
+  <data name="Preset_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Preset_Required" xml:space="preserve">
+    <value>请填写名称和至少一项请求头。</value>
+  </data>
+  <data name="Preset_InvalidOrigin" xml:space="preserve">
+    <value>请填写域名或网站地址，不包含路径、参数或登录信息。</value>
+  </data>
+  <data name="Preset_Duplicate" xml:space="preserve">
+    <value>已有其他预设使用该名称或网站。</value>
+  </data>
+  <data name="Preset_Error" xml:space="preserve">
+    <value>无法打开预设，请检查当前 Windows 账户后重试。</value>
+  </data>
+  <data name="Preset_Manual" xml:space="preserve">
+    <value>仅手动选择</value>
+  </data>
+  <data name="Preset_DeleteTitle" xml:space="preserve">
+    <value>删除预设“{0}”？</value>
+  </data>
+  <data name="Preset_DeleteHint" xml:space="preserve">
+    <value>已有下载任务会保留原来的请求头。</value>
+  </data>
+  <data name="Preset_Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Form_Preview.Content" xml:space="preserve">
+    <value>预检</value>
+  </data>
+  <data name="Form_Preset.Content" xml:space="preserve">
+    <value>使用预设</value>
+  </data>
+  <data name="Form_Edit" xml:space="preserve">
+    <value>编辑任务</value>
+  </data>
+  <data name="Form_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Form_Saved" xml:space="preserve">
+    <value>已更新任务。</value>
+  </data>
+  <data name="Form_Schedule" xml:space="preserve">
+    <value>定时下载</value>
+  </data>
+  <data name="Form_Options" xml:space="preserve">
+    <value>限速、定时与 SHA-256 校验</value>
+  </data>
+  <data name="Form_BatchOptions" xml:space="preserve">
+    <value>每个任务的限速与定时</value>
+  </data>
+  <data name="Form_Speed.Header" xml:space="preserve">
+    <value>单任务限速（KiB/秒）</value>
+  </data>
+  <data name="Form_Speed.PlaceholderText" xml:space="preserve">
+    <value>留空或填 0，仅使用全局限速</value>
+  </data>
+  <data name="Form_Hash.Header" xml:space="preserve">
+    <value>预期 SHA-256</value>
+  </data>
+  <data name="Form_Hash.PlaceholderText" xml:space="preserve">
+    <value>选填，64 位十六进制值</value>
+  </data>
+  <data name="Form_StartAt.Header" xml:space="preserve">
+    <value>定时开始</value>
+  </data>
+  <data name="Form_StartAt.PlaceholderText" xml:space="preserve">
+    <value>年-月-日 时:分</value>
+  </data>
+  <data name="Form_PauseAt.Header" xml:space="preserve">
+    <value>定时暂停</value>
+  </data>
+  <data name="Form_PauseAt.PlaceholderText" xml:space="preserve">
+    <value>年-月-日 时:分</value>
+  </data>
+  <data name="Form_ScheduleHint.Text" xml:space="preserve">
+    <value>可选，按本地时间填写，如 2027-05-01 18:30。不支持续传的文件在定时暂停后需从头下载。</value>
+  </data>
+  <data name="Form_InvalidSpeed" xml:space="preserve">
+    <value>限速请填写非负整数，单位为 KiB/秒。</value>
+  </data>
+  <data name="Form_InvalidHash" xml:space="preserve">
+    <value>请输入完整的 64 位十六进制 SHA-256 值。</value>
+  </data>
+  <data name="Form_InvalidSchedule" xml:space="preserve">
+    <value>请填写未来的本地时间，格式为年-月-日 时:分，可加秒。暂停时间须晚于开始时间。</value>
+  </data>
+  <data name="Form_EditHeadersHint" xml:space="preserve">
+    <value>每行一项。清空后移除本任务的请求头，沿用全局设置。</value>
+  </data>
+  <data name="Form_RestoreError" xml:space="preserve">
+    <value>无法读取已保存的请求头。请重新填写，或留空保存以清除任务请求头。</value>
+  </data>
+  <data name="Form_Conflict" xml:space="preserve">
+    <value>已有同名文件或任务，请更改文件名或保存位置。</value>
+  </data>
+  <data name="Form_StorageError" xml:space="preserve">
+    <value>无法保存修改，请检查文件夹写入权限和剩余空间。</value>
+  </data>
+  <data name="Form_Busy" xml:space="preserve">
+    <value>任务状态已变化，请暂停后重新编辑。</value>
+  </data>
+  <data name="Form_Invalid" xml:space="preserve">
+    <value>请检查任务设置并重试。</value>
+  </data>
+  <data name="Form_PresetError" xml:space="preserve">
+    <value>无法读取请求头预设。</value>
+  </data>
+  <data name="Form_AutoPreset" xml:space="preserve">
+    <value>已自动匹配请求头预设 · {0}</value>
+  </data>
+  <data name="Form_AutoBatch" xml:space="preserve">
+    <value>将按每个链接的来源分别匹配请求头预设。</value>
+  </data>
+  <data name="Form_PreviewDetails" xml:space="preserve">
+    <value>{0} · {1} · 可用空间 {2}</value>
+  </data>
+  <data name="Form_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Form_LowSpace" xml:space="preserve">
+    <value>所选位置的可用空间不足。</value>
+  </data>
+  <data name="Form_PreviewError" xml:space="preserve">
+    <value>预检失败，请检查链接、请求头和网络连接。</value>
+  </data>
 </root>

@@ -1,6 +1,6 @@
 # Kunai 隐私政策 / Privacy Policy
 
-最后更新：2026-12-20
+最后更新：2026-12-21
 
 ---
 
@@ -21,6 +21,8 @@ Kunai 是一个本地运行的下载管理器。它不收集、不上传、不�
 | `Logs\*.log` | 运行日志，用于排查问题。按天滚动，只保留最近的记录 |
 
 卸载应用会一并删除这些文件。
+
+全局 Cookie、Authorization、代理密码和请求头预设的内容由 Windows 当前用户账户加密保存。
 
 ### 应用会访问网络吗
 
@@ -44,7 +46,7 @@ Kunai 会为你添加或通过浏览器规则接管的任务请求下载地址�
 ### 日志
 
 日志记录运行状态和错误，用于你自己排查问题，或在你主动发送时帮助定位问题。
-应用**不会**自动发送日志。设置页提供"导出诊断日志"，由你手动导出并决定是否分享。
+应用**不会**自动发送日志。设置页提供"导出诊断日志"，由你手动导出并决定是否分享。导出内容会遮盖下载链接、凭据和用户目录。
 
 ### 第三方组件
 
@@ -83,6 +85,8 @@ The following stays on your device, in
 
 Uninstalling the app removes these files.
 
+Global Cookie and Authorization headers, the proxy password, and saved preset header values are encrypted for the current Windows user.
+
 ### Network access
 
 Kunai requests the URLs you add or capture through browser rules and may follow server redirects.
@@ -107,7 +111,7 @@ generated locally.
 
 Logs record runtime state and errors so you can investigate problems yourself, or share them when
 you choose to. The app **never** sends logs automatically. The settings page offers
-"Export diagnostic logs", which you trigger manually.
+"Export diagnostic logs", which you trigger manually. The export masks download URLs, credentials, and the Windows user directory.
 
 ### Third-party components
 

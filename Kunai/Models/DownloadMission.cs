@@ -20,6 +20,24 @@ namespace Kunai.Models
 
         public required string SourceUri { get; set; }
 
+        public long SpeedLimitBytesPerSecond { get; set; }
+
+        [ObservableProperty]
+        public partial DateTimeOffset? StartAt { get; set; }
+
+        public DateTimeOffset? PauseAt { get; set; }
+
+        public string ExpectedSha256 { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial int ActualConnections { get; set; }
+
+        [ObservableProperty]
+        public partial bool IsVerifying { get; set; }
+
+        public bool CanEdit => !IsDemo && State is MissionState.Paused or MissionState.Ready or MissionState.Failed
+            or MissionState.Queued or MissionState.Scheduled or MissionState.InsufficientSpace;
+
         public bool KeepFileName { get; set; }
 
         internal string? ProtectedHeaders { get; set; }
@@ -27,7 +45,7 @@ namespace Kunai.Models
         public bool FromBrowser { get; init; }
 
         // Keep the selected root for a server-supplied name with a different extension.
-        public string? CategoryRoot { get; init; }
+        public string? CategoryRoot { get; set; }
 
         /// <summary>Where the payload is written. Empty until the engine assigns a destination.</summary>
         public string TargetPath { get; set; } = string.Empty;
@@ -126,7 +144,8 @@ namespace Kunai.Models
         public double ProgressPercent =>
             TotalBytes <= 0 ? 0 : Math.Clamp(ReceivedBytes * 100d / TotalBytes, 0, 100);
 
-        public string ProgressText => $"{ProgressPercent:0.0}%";
+        public string ProgressText => TotalBytes <= 0 && State == MissionState.Downloading
+            ? "—" : $"{ProgressPercent:0.0}%";
 
         /// <summary>
         /// Bar fill. A mission that reached a terminal state reads as a full bar: at 0% a failed
@@ -137,7 +156,8 @@ namespace Kunai.Models
             ? 100
             : ProgressPercent;
 
-        public string SizeText => $"{FormatBytes(ReceivedBytes)} / {FormatBytes(TotalBytes)}";
+        public string SizeText => TotalBytes <= 0 && State == MissionState.Downloading
+            ? $"{FormatBytes(ReceivedBytes)} / —" : $"{FormatBytes(ReceivedBytes)} / {FormatBytes(TotalBytes)}";
 
         public string TotalSizeText => FormatBytes(TotalBytes);
 
@@ -168,6 +188,8 @@ namespace Kunai.Models
 
         public string SpeedText => State switch
         {
+            MissionState.Scheduled => StartAt?.ToLocalTime().ToString("g") ?? "—",
+            MissionState.InsufficientSpace => Loc.Get("Mission_Status_Paused"),
             MissionState.WaitingForNetwork => Loc.Get("Mission_NetworkRetry"),
             MissionState.Downloading => Loc.Format("Mission_Speed", FormatBytes((long)BytesPerSecond)),
             MissionState.Paused => Loc.Get("Mission_Status_Paused"),
@@ -178,12 +200,16 @@ namespace Kunai.Models
 
         public string StatusText => State switch
         {
+            MissionState.Scheduled => Loc.Get("Mission_Scheduled"),
+            MissionState.InsufficientSpace => Loc.Get("Mission_LowSpace"),
+            MissionState.Downloading when IsVerifying => Loc.Get("Mission_Verifying"),
             MissionState.WaitingForNetwork => Loc.Get("Mission_WaitNetwork"),
             MissionState.Queued => Loc.Get("Mission_Status_Queued"),
             MissionState.Ready => Loc.Get("Mission_Status_Paused"),
-            MissionState.Downloading => Loc.Format("Mission_Segments", SegmentCount),
+            MissionState.Downloading => Loc.Format("Mission_Segments", IsDemo ? SegmentCount : ActualConnections),
             MissionState.Paused => Loc.Get("Mission_Status_Paused"),
             MissionState.Completed => Loc.Get("Mission_Status_Completed"),
+            MissionState.Failed when Sha256.Length > 0 && ExpectedSha256.Length > 0 => Loc.Get("Mission_HashMismatch"),
             MissionState.Failed => Loc.Get("Mission_Status_Failed"),
             _ => "-",
         };
@@ -198,7 +224,7 @@ namespace Kunai.Models
             SupportsResume ? Loc.Get("Mission_Resumable") : Loc.Get("Mission_NotResumable");
 
         /// <summary>Before the first probe the server's range capability is unknown.</summary>
-        public bool ShowsResumeHint => State is not (MissionState.Failed or MissionState.Ready)
+        public bool ShowsResumeHint => State is not (MissionState.Failed or MissionState.Ready or MissionState.Scheduled)
             && (State != MissionState.Queued || SupportsResume);
 
         public string CompletedText =>
@@ -206,7 +232,8 @@ namespace Kunai.Models
 
         /// <summary>True while a transfer bar makes sense (queued, running, paused, or failed).</summary>
         public bool ShowsProgressBar => State is MissionState.Queued or MissionState.Downloading
-            or MissionState.Paused or MissionState.Failed or MissionState.Ready or MissionState.WaitingForNetwork;
+            or MissionState.Paused or MissionState.Failed or MissionState.Ready or MissionState.WaitingForNetwork
+            or MissionState.Scheduled or MissionState.InsufficientSpace;
 
         /// <summary>
         /// Colour category for the progress bar: green when the transfer can resume, amber when
@@ -235,7 +262,7 @@ namespace Kunai.Models
         /// failed non-resumable transfer simply starts over.
         /// </summary>
         public bool CanResume =>
-            State is MissionState.Failed or MissionState.Ready
+            State is MissionState.Failed or MissionState.Ready or MissionState.Scheduled or MissionState.InsufficientSpace
             || ((State is MissionState.Paused or MissionState.Queued) && SupportsResume);
 
         public static string FormatBytes(long bytes)
@@ -258,6 +285,14 @@ namespace Kunai.Models
 
             return $"{value:0.0} {units[unit]}";
         }
+
+        partial void OnStartAtChanged(DateTimeOffset? value) => RaiseDerived();
+
+        partial void OnActualConnectionsChanged(int value) => RaiseDerived();
+
+        partial void OnIsVerifyingChanged(bool value) => RaiseDerived();
+
+        partial void OnSha256Changed(string value) => RaiseDerived();
 
         partial void OnStateChanged(MissionState value) => RaiseDerived();
 
@@ -294,6 +329,7 @@ namespace Kunai.Models
             OnPropertyChanged(nameof(CompletedText));
             OnPropertyChanged(nameof(ShowsProgressBar));
             OnPropertyChanged(nameof(ProgressKind));
+            OnPropertyChanged(nameof(CanEdit));
             OnPropertyChanged(nameof(CanPause));
             OnPropertyChanged(nameof(CanResume));
             OnPropertyChanged(nameof(EtaText));

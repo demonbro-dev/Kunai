@@ -636,6 +636,54 @@
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
 
+                    <StackPanel Padding="0,10" Spacing="8">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock x:Uid="Set_HeaderPresets" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    x:Uid="Set_HeaderPresetsHint"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button
+                                x:Uid="Set_AddPreset"
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="AddHeaderPreset"
+                                VerticalAlignment="Center"
+                                Click="OnEditPresetClick" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.HeaderPresets, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:HeaderPreset">
+                                    <Grid Padding="0,4" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Text="{x:Bind ScopeLabel}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <Button x:Uid="Set_EditPreset" Grid.Column="1" Click="OnEditPresetClick" />
+                                        <Button x:Uid="Set_DeletePreset" Grid.Column="2" Click="OnDeletePresetClick" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
                     <!-- Extra request headers, Host included -->
                     <StackPanel Padding="0,6" Spacing="8">
                         <StackPanel Spacing="2">
@@ -662,18 +710,18 @@
                             Header="Referer"
                             PlaceholderText="https://example.com/page"
                             Text="{x:Bind ViewModel.RequestReferer, Mode=TwoWay}" />
-                        <TextBox
+                        <PasswordBox
                             x:Uid="Set_CookieBox"
                             HorizontalAlignment="Stretch"
                             Header="Cookie"
                             PlaceholderText="sessionid=..."
-                            Text="{x:Bind ViewModel.RequestCookie, Mode=TwoWay}" />
-                        <TextBox
+                            Password="{x:Bind ViewModel.RequestCookie, Mode=TwoWay}" />
+                        <PasswordBox
                             x:Uid="Set_AuthorizationBox"
                             HorizontalAlignment="Stretch"
                             Header="Authorization"
                             PlaceholderText="Bearer ..."
-                            Text="{x:Bind ViewModel.RequestAuthorization, Mode=TwoWay}" />
+                            Password="{x:Bind ViewModel.RequestAuthorization, Mode=TwoWay}" />
                     </StackPanel>
                 </StackPanel>
             </Expander>

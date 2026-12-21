@@ -74,6 +74,34 @@ namespace Kunai.Tests
         }
 
         [Fact]
+        public void Export_removes_links_credentials_and_presets_from_json_and_log_entries()
+        {
+            WriteFile("settings.json", """
+                { "ThreadCount": 4, "ProxyAddress": "http://private", "ProxyPassword": "private",
+                  "RequestCookie": "private", "RequestAuthorization": "private", "ProtectedCredentials": "private",
+                  "HeaderPresets": [{"Name":"private","ProtectedHeaders":"private"}], "UnknownField":"private" }
+                """);
+            var rows = """[{"FileName":"sample.zip","SourceUri":"https://private","ProtectedHeaders":"private"}]""";
+            WriteFile("missions-active.json", rows);
+            WriteFile("missions-completed.json", rows);
+            WriteFile(@"Logs\test.log", "GET https://private/a.zip?token=private\nCookie: private\nAuthorization: Bearer private");
+
+            using var destination = new MemoryStream();
+            Assert.Equal(5, DiagnosticsExporter.Export(destination, DateTimeOffset.Now, _data));
+            using var archive = new ZipArchive(destination, ZipArchiveMode.Read);
+            foreach (var entry in archive.Entries.Where(e => e.Name != "environment.txt"))
+            {
+                using var reader = new StreamReader(entry.Open());
+                var content = reader.ReadToEnd();
+                Assert.DoesNotContain("private", content);
+                if (entry.Name == "settings.json")
+                {
+                    Assert.Contains("ThreadCount", content);
+                }
+            }
+        }
+
+        [Fact]
         public void Export_works_on_a_fresh_install_with_no_data_files()
         {
             // Only the environment summary should be produced; a missing settings file is normal

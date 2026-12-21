@@ -1,7 +1,5 @@
 using System.Net.Http;
 using System.Net.Http.Headers;
-using Windows.Security.Cryptography;
-using Windows.Security.Cryptography.DataProtection;
 
 namespace Kunai.Infrastructure;
 
@@ -76,6 +74,9 @@ internal sealed class MissionHeaders
         }
     }
 
+    internal string ToHeaderText() =>
+        string.Join("\n", _values.Select(pair => $"{pair.Key}: {pair.Value}"));
+
     // Store only an opaque Windows user-bound blob. Repeated checkpoints never have to
     // re-encrypt the same cookie or bearer token.
     internal async Task<string?> ProtectAsync()
@@ -85,16 +86,12 @@ internal sealed class MissionHeaders
             return null;
         }
 
-        var text = string.Join("\n", _values.Select(pair => $"{pair.Key}: {pair.Value}"));
-        var provider = new DataProtectionProvider("LOCAL=user");
-        var data = CryptographicBuffer.ConvertStringToBinary(text, BinaryStringEncoding.Utf8);
-        return CryptographicBuffer.EncodeToBase64String(await provider.ProtectAsync(data));
+        return await UserDataProtection.ProtectAsync(ToHeaderText());
     }
 
     internal static async Task<MissionHeaders> RestoreAsync(string blob)
     {
-        var data = await new DataProtectionProvider().UnprotectAsync(CryptographicBuffer.DecodeFromBase64String(blob));
-        var text = CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, data);
+        var text = await UserDataProtection.RestoreAsync(blob);
         return TryParse(text, out var headers, out _) ? headers : throw new InvalidDataException();
     }
 }

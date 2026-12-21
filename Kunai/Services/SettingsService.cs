@@ -20,6 +20,7 @@ namespace Kunai.Services
     {
         private readonly ILogger<SettingsService> _logger;
         private readonly string _settingsPath;
+        private SettingsCredentials _savedCredentials = new("", "", "");
 
         /// <summary>Serialises concurrent saves so two writes never race on the same file.</summary>
         private readonly SemaphoreSlim _writeGate = new(1, 1);
@@ -53,6 +54,23 @@ namespace Kunai.Services
 
             try
             {
+                // Preserve an unreadable encrypted record on unrelated saves. This also avoids
+                // invoking Windows data protection on each keystroke in unrelated controls.
+                var credentials = SettingsCredentials.From(Current);
+                if (credentials != _savedCredentials)
+                {
+                    try
+                    {
+                        Current.ProtectedCredentials = await credentials.ProtectAsync().ConfigureAwait(false);
+                        _savedCredentials = credentials;
+                    }
+                    catch (Exception)
+                    {
+                        _logger.LogError("Could not protect credentials. The settings file was left unchanged.");
+                        return;
+                    }
+                }
+
                 var json = JsonSerializer.Serialize(Current, AppSettingsJsonContext.Default.AppSettings);
 
                 // Write to a sibling file first, then swap: a crash mid-write cannot leave a
@@ -62,13 +80,11 @@ namespace Kunai.Services
                 File.Move(tempPath, _settingsPath, overwrite: true);
 
                 _logger.LogInformation(
-                    "Settings saved to {Path} (threads: {Threads}, speedLimit: {SpeedLimit} B/s, proxy: {ProxyMode}, ua: {UserAgent}, temp: {TempPath}).",
+                    "Settings saved to {Path} (threads: {Threads}, speedLimit: {SpeedLimit} B/s, proxy: {ProxyMode}).",
                     _settingsPath,
                     Current.ThreadCount,
                     Current.SpeedLimitBytesPerSecond,
-                    Current.ProxyMode,
-                    string.IsNullOrWhiteSpace(Current.UserAgent) ? "<default>" : Truncate(Current.UserAgent, 40),
-                    string.IsNullOrWhiteSpace(Current.TempPath) ? "<default>" : Current.TempPath);
+                    Current.ProxyMode);
 
                 Changed?.Invoke(this, Current);
             }
@@ -113,19 +129,50 @@ namespace Kunai.Services
                         AppSettings.CurrentSchemaVersion);
                 }
 
+                var ready = RestoreCredentials(loaded, json);
                 Apply(loaded);
-                CompleteMissingValues(json);
+                _savedCredentials = SettingsCredentials.From(Current);
+                if (ready)
+                {
+                    CompleteMissingValues(json);
+                }
 
                 _logger.LogInformation(
-                    "Settings loaded from {Path} (threads: {Threads}, proxy: {ProxyMode}, ua: {UserAgent}).",
+                    "Settings loaded from {Path} (threads: {Threads}, proxy: {ProxyMode}).",
                     _settingsPath,
                     Current.ThreadCount,
-                    Current.ProxyMode,
-                    string.IsNullOrWhiteSpace(Current.UserAgent) ? "<default>" : Truncate(Current.UserAgent, 40));
+                    Current.ProxyMode);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
                 _logger.LogError(ex, "Failed to load settings from {Path}; using defaults.", _settingsPath);
+            }
+        }
+
+        private bool RestoreCredentials(AppSettings loaded, string json)
+        {
+            try
+            {
+                // Startup is synchronous on the UI thread. Run the WinRT operation on a
+                // worker so completion never waits for that same dispatcher.
+                if (loaded.ProtectedCredentials is { Length: > 0 } encrypted)
+                {
+                    var clear = Task.Run(() => UserDataProtection.RestoreAsync(encrypted)).GetAwaiter().GetResult();
+                    SettingsCredentials.Read(clear).ApplyTo(loaded);
+                }
+                else
+                {
+                    var legacy = SettingsCredentials.Read(json);
+                    loaded.ProtectedCredentials = Task.Run(legacy.ProtectAsync).GetAwaiter().GetResult();
+                    legacy.ApplyTo(loaded);
+                }
+
+                return true;
+            }
+            catch (Exception)
+            {
+                _logger.LogWarning("Could not open or migrate credentials. They will not be used.");
+                return false;
             }
         }
 
@@ -136,8 +183,7 @@ namespace Kunai.Services
         /// incomplete until the user happens to change something, and the defaults the app is
         /// actually running with never reach disk.
         ///
-        /// A file carrying a property this build does not know is left alone: it came from a newer
-        /// version, and rewriting it would silently drop that value.
+        /// A newer file keeps all unknown values, including when legacy secrets need migration.
         /// </summary>
         private void CompleteMissingValues(string json)
         {
@@ -157,17 +203,24 @@ namespace Kunai.Services
                 var known = defaults.Select(property => property.Key)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+                var migrated = file.Remove(nameof(AppSettings.ProxyPassword))
+                    | file.Remove(nameof(AppSettings.RequestCookie))
+                    | file.Remove(nameof(AppSettings.RequestAuthorization));
+                if (migrated)
+                {
+                    file[nameof(AppSettings.ProtectedCredentials)] = Current.ProtectedCredentials;
+                }
+
                 var foreign = file.Select(property => property.Key)
                     .Where(key => !known.Contains(key))
                     .ToList();
 
-                if (foreign.Count > 0)
+                if (foreign.Count > 0 && !migrated)
                 {
                     _logger.LogWarning(
-                        "Settings file {Path} holds {Count} value(s) this build does not know ({Keys}); leaving it as it is.",
+                        "Settings file {Path} holds {Count} unknown setting(s); leaving it as it is.",
                         _settingsPath,
-                        foreign.Count,
-                        string.Join(", ", foreign));
+                        foreign.Count);
                     return;
                 }
 
@@ -187,7 +240,7 @@ namespace Kunai.Services
                     filled.Add(name);
                 }
 
-                if (filled.Count == 0)
+                if (filled.Count == 0 && !migrated)
                 {
                     return;
                 }
@@ -229,6 +282,10 @@ namespace Kunai.Services
             Current.ProxyAddress = loaded.ProxyAddress ?? string.Empty;
             Current.ProxyUsername = loaded.ProxyUsername ?? string.Empty;
             Current.ProxyPassword = loaded.ProxyPassword ?? string.Empty;
+            Current.ProtectedCredentials = loaded.ProtectedCredentials;
+            Current.HeaderPresets = loaded.HeaderPresets?.Where(preset =>
+                preset is not null && !string.IsNullOrWhiteSpace(preset.Name)
+                && preset.Origin is not null && !string.IsNullOrWhiteSpace(preset.ProtectedHeaders)).ToList() ?? [];
             Current.HostHeaderOverride = loaded.HostHeaderOverride ?? string.Empty;
             Current.NotifyOnDownloadCompleted = loaded.NotifyOnDownloadCompleted;
             Current.AggregateNotifications = loaded.AggregateNotifications;
@@ -252,8 +309,5 @@ namespace Kunai.Services
                 ? loaded.SearchBoxPlacement
                 : SearchBoxPlacement.InPage;
         }
-
-        private static string Truncate(string value, int maxLength) =>
-            value.Length <= maxLength ? value : string.Concat(value.AsSpan(0, maxLength), "...");
     }
 }

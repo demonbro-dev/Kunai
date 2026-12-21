@@ -3,6 +3,10 @@ using Kunai.Models;
 
 namespace Kunai.Services
 {
+    public sealed record DownloadPreview(string FileName, long TotalBytes, bool SupportsResume, long? FreeBytes);
+
+    public enum EditResult { Saved, Busy, Conflict, Invalid, StorageError }
+
     public enum ReplacementResult { Started, Invalid, Unavailable, RestartRequired }
 
     /// <summary>
@@ -35,6 +39,10 @@ namespace Kunai.Services
             DownloadOptions options,
             CancellationToken cancellationToken = default);
 
+        Task<DownloadPreview> PreviewAsync(string url, DownloadOptions options, CancellationToken cancellationToken = default);
+
+        Task<EditResult> EditMissionAsync(DownloadMission mission, DownloadOptions options);
+
         Task<ReplacementResult> ReplaceSourceAsync(DownloadMission mission, string url,
             bool restart, CancellationToken cancellationToken = default);
 
@@ -59,6 +67,8 @@ namespace Kunai.Services
 
         /// <summary>Shows the finished file in Explorer.</summary>
         Task RevealCompletedFileAsync(DownloadMission mission, CancellationToken cancellationToken = default);
+
+        void Tick();
 
         /// <summary>
         /// Coalesced progress checkpoint. Safe to call on every progress tick: the store

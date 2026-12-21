@@ -36,6 +36,47 @@ namespace Kunai.Tests
         private JsonObject ReadFile() => JsonNode.Parse(File.ReadAllText(_path))!.AsObject();
 
         [Fact]
+        public async Task Legacy_credentials_are_protected_immediately_and_can_be_changed_and_cleared()
+        {
+            File.WriteAllText(_path, """
+                { "ThreadCount": 2, "ProxyPassword": "private proxy", "RequestCookie": "private cookie",
+                  "RequestAuthorization": "Bearer private token" }
+                """);
+
+            var first = Load();
+            Assert.Equal(2, first.Current.ThreadCount);
+            Assert.Equal("private proxy", first.Current.ProxyPassword);
+            Assert.DoesNotContain("private", File.ReadAllText(_path));
+            Assert.False(string.IsNullOrEmpty(ReadFile()["ProtectedCredentials"]?.GetValue<string>()));
+            Assert.DoesNotContain("private", JsonSerializer.Serialize(first.Current, AppSettingsJsonContext.Default.AppSettings));
+
+            var second = Load();
+            Assert.Equal("private cookie", second.Current.RequestCookie);
+            Assert.Equal("Bearer private token", second.Current.RequestAuthorization);
+            second.Current.RequestCookie = "private replacement";
+            await second.SaveAsync();
+            Assert.DoesNotContain("private", File.ReadAllText(_path));
+            Assert.Equal("private replacement", Load().Current.RequestCookie);
+
+            second.Current.RequestCookie = second.Current.RequestAuthorization = second.Current.ProxyPassword = "";
+            await second.SaveAsync();
+            Assert.Null(ReadFile()["ProtectedCredentials"]);
+            Assert.Empty(Load().Current.RequestCookie);
+        }
+
+        [Fact]
+        public async Task A_damaged_secret_is_not_sent_or_destroyed_by_a_save_of_other_settings()
+        {
+            File.WriteAllText(_path, """{ "ProtectedCredentials": "not-valid!", "ThreadCount": 4 }""");
+            var service = Load();
+            Assert.Equal(4, service.Current.ThreadCount);
+            Assert.Empty(service.Current.RequestCookie);
+            service.Current.AppLanguage = "zh-CN";
+            await service.SaveAsync();
+            Assert.Equal("not-valid!", ReadFile()["ProtectedCredentials"]!.GetValue<string>());
+        }
+
+        [Fact]
         public void Missing_values_are_filled_with_defaults_and_present_ones_survive()
         {
             File.WriteAllText(_path, """{ "ThreadCount": 4, "UserAgent": "custom-agent" }""");

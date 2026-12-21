@@ -59,7 +59,7 @@ namespace Kunai.Infrastructure
             {
                 try
                 {
-                    File.AppendAllText(path, builder.ToString(), Encoding.UTF8);
+                    File.AppendAllText(path, DiagnosticRedaction.Clean(builder.ToString()), Encoding.UTF8);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {

@@ -24,5 +24,9 @@ namespace Kunai.Models
         Ready,
 
         WaitingForNetwork,
+
+        Scheduled,
+
+        InsufficientSpace,
     }
 }

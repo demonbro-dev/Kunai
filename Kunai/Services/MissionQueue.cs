@@ -13,7 +13,8 @@ namespace Kunai.Services
         // queue entry has no range support yet, so Paused would disable Start forever.
         internal static MissionState RestoredState(DownloadMission row) => row.State switch
         {
-            MissionState.Queued when !row.SupportsResume && row.ReceivedBytes == 0 => MissionState.Ready,
+            MissionState.Queued or MissionState.Downloading when !row.SupportsResume => MissionState.Ready,
+            MissionState.Scheduled when row.StartAt is null => MissionState.Ready,
             MissionState.Queued or MissionState.Downloading or MissionState.WaitingForNetwork => MissionState.Paused,
             _ => row.State,
         };
