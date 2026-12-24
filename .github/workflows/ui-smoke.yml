@@ -60,10 +60,18 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File scripts/ui-smoke.ps1
 
+      - name: Verify interrupted transfers, settings and queue interactions
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/transfer-smoke.ps1 -ArtifactsDir ui-smoke-artifacts
+
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ui-smoke-artifacts
-          path: ui-smoke-artifacts
+          path: |
+            ui-smoke-artifacts
+            !ui-smoke-artifacts/transfer-*/App/**
+            !ui-smoke-artifacts/transfer-*/Downloads/**
+            !ui-smoke-artifacts/transfer-*/source.bin
           if-no-files-found: warn

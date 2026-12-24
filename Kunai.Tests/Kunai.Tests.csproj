@@ -26,6 +26,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="..\browser\install.ps1;..\browser\NativeHost.cs"
+          Link="browser\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\browser\tests\handoff.mjs"
+          Link="browser\tests\handoff.mjs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\browser\extension\worker.js;..\browser\extension\rules.mjs"
+          Link="browser\extension\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />

@@ -48,3 +48,6 @@ jobs:
       # Kunai.Tests.csproj, so a plain `dotnet test` works here.
       - name: Test
         run: dotnet test Kunai.Tests/Kunai.Tests.csproj -c Debug -p:Platform=x64 -v:q --nologo
+
+      - name: Test browser extension and native host
+        run: node --test browser/tests/extension.test.mjs browser/tests/host.test.mjs
