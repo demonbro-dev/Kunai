@@ -78,10 +78,12 @@ namespace Kunai.Views
             {
                 AddRow("Details_Limit", () => Loc.Format("Mission_Speed", DownloadMission.FormatBytes(mission.SpeedLimitBytesPerSecond)));
             }
+
             if (mission.StartAt.HasValue || mission.PauseAt.HasValue)
             {
                 AddRow("Details_Schedule", () => $"{mission.StartAt?.ToLocalTime().ToString("g") ?? "—"} → {mission.PauseAt?.ToLocalTime().ToString("g") ?? "—"}");
             }
+
             if (mission.ExpectedSha256.Length > 0)
             {
                 AddRow("Details_ExpectedHash", () => mission.ExpectedSha256, monospace: true);
@@ -89,6 +91,7 @@ namespace Kunai.Views
                     Loc.Get(mission.Sha256.Equals(mission.ExpectedSha256, StringComparison.OrdinalIgnoreCase)
                         ? "Details_HashVerified" : "Mission_HashMismatch"));
             }
+
             AddRow("Details_Sha256", () => mission.State == MissionState.Completed && string.IsNullOrEmpty(mission.Sha256)
                 ? Loc.Get("Details_ShaPending") : mission.Sha256, monospace: true);
             AddRow("Details_Failure", () => mission.FailureReason);

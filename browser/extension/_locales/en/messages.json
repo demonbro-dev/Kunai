@@ -9,7 +9,14 @@
   "types": { "message": "File extensions" },
   "domains": { "message": "Domains and their subdomains" },
   "hint": { "message": "Separate entries with commas. Blank lists match all. Set size to 0 to include unknown sizes." },
-  "privacy": { "message": "For public direct links only. Kunai gets the full URL without browser cookies. Once queued, the browser download is cancelled." },
+  "privacy": { "message": "Kunai receives the full URL. The browser cancels its download once the task is queued." },
+  "share": { "message": "Share download cookies" },
+  "scope": { "message": "Only for the exact HTTPS download hosts below. Cookies may include sign-in data. Kunai uses them in memory for this task. Disabling or revoking affects future tasks." },
+  "site": { "message": "Download host" },
+  "allow": { "message": "Allow" },
+  "remove": { "message": "Revoke" },
+  "invalid": { "message": "Enter one host without wildcards, ports or paths." },
+  "denied": { "message": "Browser permission denied." },
   "save": { "message": "Save" },
   "saved": { "message": "Saved" }
 }

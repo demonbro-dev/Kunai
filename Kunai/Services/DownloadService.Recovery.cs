@@ -49,8 +49,11 @@ namespace Kunai.Services
 
         internal static bool IsNetworkInterruption(Exception error) => error switch
         {
-            HttpRequestException { StatusCode: null, HttpRequestError: HttpRequestError.ConnectionError
-                or HttpRequestError.NameResolutionError or HttpRequestError.ResponseEnded } => true,
+            HttpRequestException
+            {
+                StatusCode: null, HttpRequestError: HttpRequestError.ConnectionError
+                or HttpRequestError.NameResolutionError or HttpRequestError.ResponseEnded
+            } => true,
             HttpIOException { HttpRequestError: HttpRequestError.ResponseEnded } => true,
             IOException { InnerException: SocketException } or SocketException or TimeoutException => true,
             _ => false,
@@ -91,7 +94,10 @@ namespace Kunai.Services
                 await online.Task.WaitAsync(TimeSpan.FromSeconds(seconds), wait.Token);
             }
             catch (TimeoutException) { }
-            catch (OperationCanceledException) { return; }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
             catch (NetworkInformationException)
             {
                 await Task.Delay(TimeSpan.FromSeconds(30));
@@ -128,7 +134,7 @@ namespace Kunai.Services
         {
             // Entity tags belong to one resource. A new signature can change the query, but
             // another host or path could use the same tag for entirely different content.
-            return Uri.TryCreate(mission.SourceUri, UriKind.Absolute, out var source)
+            return mission.ActiveMirror is null && Uri.TryCreate(mission.SourceUri, UriKind.Absolute, out var source)
                 && source.GetLeftPart(UriPartial.Path) == candidate.GetLeftPart(UriPartial.Path)
                 && size > 0 && size == mission.TotalBytes
                 && EntityTagHeaderValue.TryParse(validator, out var tag)
@@ -181,6 +187,10 @@ namespace Kunai.Services
                 mission.ProtectedHeaders = null;
             }
 
+            mission.ActiveMirror = null;
+            mission.Mirrors = [];
+            mission.RulesPending = false;
+            mission.BrowserCookie = null;
             mission.SourceUri = url;
             mission.KeepFileName = true;
             _logger.LogInformation("Replaced source for {FileName} (restart: {Restart}).", mission.FileName, restart);

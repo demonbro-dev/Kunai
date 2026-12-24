@@ -9,7 +9,14 @@
   "types": { "message": "文件扩展名" },
   "domains": { "message": "域名及其子域名" },
   "hint": { "message": "多项用逗号分隔，留空表示不限。大小设为 0 时包含大小未知的文件。" },
-  "privacy": { "message": "仅适用于公开直链。Kunai 会收到完整下载链接，不会收到浏览器 Cookie。任务入队后，浏览器会取消原下载。" },
+  "privacy": { "message": "接管成功后，浏览器会取消原下载。完整下载链接会发送到本机 Kunai。" },
+  "share": { "message": "自动传递 Cookie" },
+  "scope": { "message": "仅限下方授权的 HTTPS 下载域名，不含子域名。Cookie 可能包含登录信息，仅供本机 Kunai 在本次任务中使用。关闭或撤销仅影响新任务。" },
+  "site": { "message": "下载域名" },
+  "allow": { "message": "授权" },
+  "remove": { "message": "撤销" },
+  "invalid": { "message": "请输入单个域名，不含通配符、端口或路径。" },
+  "denied": { "message": "未获得浏览器授权。" },
   "save": { "message": "保存" },
   "saved": { "message": "已保存" }
 }

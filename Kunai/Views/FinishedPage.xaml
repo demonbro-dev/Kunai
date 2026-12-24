@@ -106,6 +106,7 @@
         <Grid Grid.Row="2">
             <ListView
                 x:Name="MissionsList"
+                ContainerContentChanging="OnHistoryRow"
                 Margin="16,0,16,16"
                 Visibility="{x:Bind ViewModel.ListVisibility, Mode=OneWay}"
                 ItemsSource="{x:Bind ViewModel.VisibleMissions}"
@@ -113,6 +114,11 @@
                 RightTapped="OnMissionRightTapped"
                 SelectionChanged="OnMissionSelectionChanged"
                 SelectionMode="{x:Bind ViewModel.SelectionMode, Mode=OneWay}">
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel CacheLength="1" />
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="models:DownloadMission">
                         <Grid Padding="4,10" ColumnSpacing="14">

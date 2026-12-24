@@ -19,9 +19,9 @@ namespace Kunai.Views
             ? AppPaths.DownloadsFolder
             : Environment.ExpandEnvironmentVariables(Settings.DownloadPath);
 
-        public static async Task ShowAsync(XamlRoot root, DownloadingViewModel viewModel)
+        public static async Task ShowAsync(XamlRoot root, DownloadingViewModel viewModel, string? initialLink = null)
         {
-            var links = Settings.AutoPasteClipboard ? await ClipboardLinksAsync() : string.Empty;
+            var links = initialLink ?? (Settings.AutoPasteClipboard ? await ClipboardLinksAsync() : string.Empty);
             var form = new DownloadForm(root, links, DefaultFolder);
             while (await form.PromptAsync() is { } options)
             {
@@ -106,6 +106,7 @@ namespace Kunai.Views
                     viewModel.StatusMessage = Loc.Get("NewDialog_FolderError");
                     viewModel.IsStatusVisible = true;
                 }
+
                 return false;
             }
         }
@@ -126,15 +127,35 @@ namespace Kunai.Views
                 _ => Loc.Get("Menu_Details"),
             };
 
-            var examples = batch.Conflicts.Take(4).Select(c =>
-                Loc.Format(c.SameSource is null ? "NewDialog_SameName" : "NewDialog_SameLink", c.Path));
-            var body = Loc.Format("NewDialog_DuplicateHint", batch.Conflicts.Count)
-                + "\n\n" + string.Join("\n", examples);
+            var body = new StackPanel { Spacing = 12 };
+            body.Children.Add(new TextBlock
+            {
+                Text = Loc.Format("NewDialog_DuplicateHint", batch.Conflicts.Count),
+                TextWrapping = TextWrapping.Wrap,
+            });
+
+            foreach (var conflict in batch.Conflicts.Take(4))
+            {
+                var entry = new StackPanel { Spacing = 2 };
+                entry.Children.Add(new TextBlock
+                {
+                    Text = Loc.Get(conflict.SameSource is null ? "NewDialog_SameName" : "NewDialog_SameLink"),
+                    Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
+                });
+                entry.Children.Add(new TextBlock
+                {
+                    Text = conflict.Path,
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                });
+                body.Children.Add(entry);
+            }
+
             var dialog = new ContentDialog
             {
                 XamlRoot = root,
                 Title = Loc.Get("NewDialog_DuplicateTitle"),
-                Content = new TextBlock { Text = body, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+                Content = new ScrollViewer { Content = body, MaxHeight = 360 },
                 PrimaryButtonText = Loc.Get("NewDialog_Keep"),
                 SecondaryButtonText = secondary,
                 CloseButtonText = Loc.Get("NewDialog_Cancel"),
@@ -156,6 +177,7 @@ namespace Kunai.Views
                 {
                     await MissionDetailsDialog.ShowAsync(root, single);
                 }
+
                 return ContentDialogResult.None;
             }
 

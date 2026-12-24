@@ -21,6 +21,8 @@ namespace Kunai.Views
     /// </summary>
     public sealed partial class SettingsPage : Page
     {
+        private DownloadRule? _draggedRule;
+
         public SettingsViewModel ViewModel { get; }
 
         public SettingsPage()
@@ -141,6 +143,7 @@ namespace Kunai.Views
                 {
                     StartupToggle.IsOn = actual;
                 }
+
                 _syncingStartupToggle = false;
                 UpdateStartupToggleText();
 
@@ -166,6 +169,135 @@ namespace Kunai.Views
         private async void OnBrowseTempPathClick(object sender, RoutedEventArgs e) =>
             await PickFolderAsync(path => ViewModel.TempPath = path);
 
+        private void OnRulesStarting(object sender, DragItemsStartingEventArgs args)
+        {
+            _draggedRule = args.Items.OfType<DownloadRule>().FirstOrDefault();
+            if (_draggedRule is null)
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            args.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+            args.Data.SetData("Kunai.Rule", "Move");
+        }
+
+        private void OnRulesFinished(ListViewBase sender, DragItemsCompletedEventArgs args) => _draggedRule = null;
+
+        private void OnRuleDrag(object sender, DragEventArgs args) => RouteRuleDrag(sender, args, drop: false);
+
+        private void OnRuleDrop(object sender, DragEventArgs args) => RouteRuleDrag(sender, args, drop: true);
+
+        private void RouteRuleDrag(object sender, DragEventArgs args, bool drop)
+        {
+            if (_draggedRule is null || sender is not ListView list)
+            {
+                return;
+            }
+
+            args.Handled = true;
+            var item = VisualTreeHelper.FindElementsInHostCoordinates(args.GetPosition(null), list)
+                .OfType<ListViewItem>().FirstOrDefault();
+            if (item?.Content is not DownloadRule target || target == _draggedRule)
+            {
+                return;
+            }
+
+            args.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+            var after = args.GetPosition(item).Y >= item.ActualHeight / 2;
+            if (drop)
+            {
+                var rules = ViewModel.DownloadRules.ToList();
+                rules.Remove(_draggedRule);
+                rules.Insert(rules.IndexOf(target) + (after ? 1 : 0), _draggedRule);
+                ViewModel.DownloadRules = rules;
+            }
+            else if (args.DragUIOverride is { } feedback)
+            {
+                var label = Loc.Format("NewDialog_Rule", ViewModel.DownloadRules.IndexOf(target) + 1);
+                feedback.Caption = Loc.Format(after ? "QueueDrop_After" : "QueueDrop_Before", label);
+                feedback.IsCaptionVisible = true;
+            }
+        }
+
+        private void OnMoveRule(object sender, RoutedEventArgs args)
+        {
+            if (sender is not Button { DataContext: DownloadRule rule, Tag: string direction })
+            {
+                return;
+            }
+
+            var rules = ViewModel.DownloadRules.ToList();
+            int from = rules.IndexOf(rule);
+            int to = from + (direction == "up" ? -1 : 1);
+            if (from < 0 || to < 0 || to >= rules.Count)
+            {
+                return;
+            }
+            (rules[from], rules[to]) = (rules[to], rules[from]);
+            ViewModel.DownloadRules = rules;
+        }
+
+        private void OnRemoveWindow(object sender, RoutedEventArgs args)
+        {
+            if (sender is FrameworkElement { DataContext: BandwidthWindow item })
+            {
+                ViewModel.BandwidthWindows = ViewModel.BandwidthWindows.Where(w => !ReferenceEquals(w, item)).ToList();
+            }
+        }
+
+        private async void OnEditWindow(object sender, RoutedEventArgs args)
+        {
+            var current = (sender as FrameworkElement)?.DataContext as BandwidthWindow;
+            var result = await BandwidthWindowPrompt.ShowAsync(XamlRoot, current);
+            if (result is null)
+            {
+                return;
+            }
+
+            var windows = ViewModel.BandwidthWindows.ToList();
+            if (current is null)
+            {
+                windows.Add(result);
+            }
+            else
+            {
+                windows[windows.FindIndex(w => ReferenceEquals(w, current))] = result;
+            }
+
+            ViewModel.BandwidthWindows = windows;
+        }
+
+        private void OnRemoveRule(object sender, RoutedEventArgs args)
+        {
+            if (sender is FrameworkElement { DataContext: DownloadRule rule })
+            {
+                ViewModel.DownloadRules = ViewModel.DownloadRules.Where(r => r != rule).ToList();
+            }
+        }
+
+        private async void OnEditRule(object sender, RoutedEventArgs args)
+        {
+            var current = (sender as FrameworkElement)?.DataContext as DownloadRule;
+            var result = await RuleDialog.EditAsync(XamlRoot, current, ViewModel.HeaderPresets);
+            if (result is null)
+            {
+                return;
+            }
+
+            var rules = ViewModel.DownloadRules.ToList();
+            if (current is null)
+            {
+                rules.Add(result);
+            }
+            else
+            {
+                rules[rules.IndexOf(current)] = result;
+            }
+
+            ViewModel.DownloadRules = rules;
+        }
+
         private async void OnEditPresetClick(object sender, RoutedEventArgs e)
         {
             if (XamlRoot is null)
@@ -190,6 +322,7 @@ namespace Kunai.Views
                 else
                 {
                     items[items.IndexOf(current)] = changed;
+                    UpdateRulePresets(current.Name, changed.Name);
                 }
 
                 ViewModel.HeaderPresets = items;
@@ -220,6 +353,7 @@ namespace Kunai.Views
                 };
                 if (await dialog.ShowAsync() == ContentDialogResult.Primary)
                 {
+                    UpdateRulePresets(item.Name, string.Empty);
                     ViewModel.HeaderPresets = ViewModel.HeaderPresets.Where(preset => preset != item).ToList();
                 }
             }
@@ -227,6 +361,17 @@ namespace Kunai.Views
             {
                 ViewModel.ShowStatus(Loc.Get("Preset_Error"));
             }
+        }
+
+        private void UpdateRulePresets(string previous, string replacement)
+        {
+            var rules = ViewModel.DownloadRules.ToList();
+            foreach (var rule in rules.Where(r => r.Preset == previous))
+            {
+                rule.Preset = replacement;
+            }
+
+            ViewModel.DownloadRules = rules;
         }
 
         private bool _isCredentialsDialogOpen;

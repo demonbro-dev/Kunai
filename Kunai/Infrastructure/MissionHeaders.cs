@@ -1,97 +1,98 @@
 using System.Net.Http;
 using System.Net.Http.Headers;
 
-namespace Kunai.Infrastructure;
-
-/// <summary>One submission's overrides. Empty values suppress inherited defaults.</summary>
-internal sealed class MissionHeaders
+namespace Kunai.Infrastructure
 {
-    private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
-
-    // The engine owns range negotiation and message framing. Overriding either could cause
-    // different workers to write different representations into the same part file.
-    private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>One submission's overrides. Empty values suppress inherited defaults.</summary>
+    internal sealed class MissionHeaders
     {
-        "Range", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since",
-        "Accept-Encoding", "Transfer-Encoding", "Connection", "Keep-Alive", "Upgrade", "Trailer",
-        "TE", "Expect", "Proxy-Authorization", "Proxy-Connection", "Content-Length",
-    };
+        private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
 
-    internal static bool TryParse(string input, out MissionHeaders headers, out int errorLine)
-    {
-        headers = new MissionHeaders();
-        errorLine = 0;
-        using var reader = new StringReader(input);
-        using var check = new HttpRequestMessage();
-        while (reader.ReadLine() is { } line)
+        // The engine owns range negotiation and message framing. Overriding either could cause
+        // different workers to write different representations into the same part file.
+        private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
         {
-            errorLine++;
-            if (string.IsNullOrWhiteSpace(line))
-            {
-                continue;
-            }
+            "Range", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since",
+            "Accept-Encoding", "Transfer-Encoding", "Connection", "Keep-Alive", "Upgrade", "Trailer",
+            "TE", "Expect", "Proxy-Authorization", "Proxy-Connection", "Content-Length",
+        };
 
-            int colon = line.IndexOf(':');
-            if (colon <= 0 || line.Any(c => (c < ' ' && c != '\t') || c > '~'))
+        internal static bool TryParse(string input, out MissionHeaders headers, out int errorLine)
+        {
+            headers = new MissionHeaders();
+            errorLine = 0;
+            using var reader = new StringReader(input);
+            using var check = new HttpRequestMessage();
+            while (reader.ReadLine() is { } line)
             {
-                return false;
-            }
-
-            var name = line[..colon];
-            var value = line[(colon + 1)..].Trim();
-            if (Reserved.Contains(name) || !headers._values.TryAdd(name, value)
-                || !check.Headers.TryAddWithoutValidation(name, value))
-            {
-                return false;
-            }
-
-            if (name.Equals("Host", StringComparison.OrdinalIgnoreCase) && value.Length > 0)
-            {
-                try
+                errorLine++;
+                if (string.IsNullOrWhiteSpace(line))
                 {
-                    check.Headers.Host = value;
+                    continue;
                 }
-                catch (FormatException)
+
+                int colon = line.IndexOf(':');
+                if (colon <= 0 || line.Any(c => (c < ' ' && c != '\t') || c > '~'))
                 {
                     return false;
                 }
+
+                var name = line[..colon];
+                var value = line[(colon + 1)..].Trim();
+                if (Reserved.Contains(name) || !headers._values.TryAdd(name, value)
+                    || !check.Headers.TryAddWithoutValidation(name, value))
+                {
+                    return false;
+                }
+
+                if (name.Equals("Host", StringComparison.OrdinalIgnoreCase) && value.Length > 0)
+                {
+                    try
+                    {
+                        check.Headers.Host = value;
+                    }
+                    catch (FormatException)
+                    {
+                        return false;
+                    }
+                }
             }
+
+            errorLine = 0;
+            return true;
         }
 
-        errorLine = 0;
-        return true;
-    }
-
-    internal void Apply(HttpRequestHeaders headers)
-    {
-        foreach (var (name, value) in _values)
+        internal void Apply(HttpRequestHeaders headers)
         {
-            headers.Remove(name);
-            if (value.Length > 0)
+            foreach (var (name, value) in _values)
             {
-                headers.TryAddWithoutValidation(name, value);
+                headers.Remove(name);
+                if (value.Length > 0)
+                {
+                    headers.TryAddWithoutValidation(name, value);
+                }
             }
         }
-    }
 
-    internal string ToHeaderText() =>
-        string.Join("\n", _values.Select(pair => $"{pair.Key}: {pair.Value}"));
+        internal string ToHeaderText() =>
+            string.Join("\n", _values.Select(pair => $"{pair.Key}: {pair.Value}"));
 
-    // Store only an opaque Windows user-bound blob. Repeated checkpoints never have to
-    // re-encrypt the same cookie or bearer token.
-    internal async Task<string?> ProtectAsync()
-    {
-        if (_values.Count == 0)
+        // Store only an opaque Windows user-bound blob. Repeated checkpoints never have to
+        // re-encrypt the same cookie or bearer token.
+        internal async Task<string?> ProtectAsync()
         {
-            return null;
+            if (_values.Count == 0)
+            {
+                return null;
+            }
+
+            return await UserDataProtection.ProtectAsync(ToHeaderText());
         }
 
-        return await UserDataProtection.ProtectAsync(ToHeaderText());
-    }
-
-    internal static async Task<MissionHeaders> RestoreAsync(string blob)
-    {
-        var text = await UserDataProtection.RestoreAsync(blob);
-        return TryParse(text, out var headers, out _) ? headers : throw new InvalidDataException();
+        internal static async Task<MissionHeaders> RestoreAsync(string blob)
+        {
+            var text = await UserDataProtection.RestoreAsync(blob);
+            return TryParse(text, out var headers, out _) ? headers : throw new InvalidDataException();
+        }
     }
 }

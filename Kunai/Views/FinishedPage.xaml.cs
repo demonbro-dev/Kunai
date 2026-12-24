@@ -71,6 +71,39 @@ namespace Kunai.Views
                 ? Visibility.Collapsed
                 : Visibility.Visible;
 
+        private readonly SemaphoreSlim _fileChecks = new(4);
+
+        private async void OnHistoryRow(ListViewBase sender, ContainerContentChangingEventArgs args)
+        {
+            if (args.InRecycleQueue || args.Phase != 0 || args.Item is not DownloadMission { IsDemo: false } mission)
+            {
+                return;
+            }
+
+            // Check only realized rows. A recycled container may represent a new item by the
+            // time a network drive responds, so publish to the model, never to the container.
+            var row = args.ItemContainer;
+            var path = mission.TargetPath;
+            await _fileChecks.WaitAsync();
+            try
+            {
+                if (sender.ItemFromContainer(row) != mission || string.IsNullOrEmpty(path))
+                {
+                    return;
+                }
+
+                var exists = await Task.Run(() => File.Exists(path));
+                if (mission.TargetPath == path)
+                {
+                    mission.IsFileMissing = !exists;
+                }
+            }
+            finally
+            {
+                _fileChecks.Release();
+            }
+        }
+
         private void OnMissionSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             ViewModel.SetSelection(MissionsList.SelectedItems.OfType<DownloadMission>().ToList());

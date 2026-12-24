@@ -20,6 +20,14 @@ namespace Kunai.Models
 
         public required string SourceUri { get; set; }
 
+        public string Manifest { get; set; } = string.Empty;
+
+        public string[] Mirrors { get; set; } = [];
+
+        public string? ActiveMirror { get; set; }
+
+        public bool RulesPending { get; set; }
+
         public long SpeedLimitBytesPerSecond { get; set; }
 
         [ObservableProperty]
@@ -43,6 +51,10 @@ namespace Kunai.Models
         internal string? ProtectedHeaders { get; set; }
 
         public bool FromBrowser { get; init; }
+
+        // This belongs only to the current transfer, never to a persisted mission or header preset.
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal string? BrowserCookie { get; set; }
 
         // Keep the selected root for a server-supplied name with a different extension.
         public string? CategoryRoot { get; set; }
@@ -286,6 +298,27 @@ namespace Kunai.Models
             return $"{value:0.0} {units[unit]}";
         }
 
+        [ObservableProperty]
+        public partial DateTimeOffset? RetryAt { get; set; }
+
+        public string RecoveryText => State switch
+        {
+            MissionState.Failed => FailureReason,
+            MissionState.InsufficientSpace => Loc.Get("Mission_SpaceHint"),
+            MissionState.WaitingForNetwork => Loc.Get("Fix_Network"),
+            MissionState.Downloading when RetryAt is { } retry => Loc.Format("Fix_Wait", retry.ToString("T")),
+            _ => string.Empty,
+        };
+
+        public bool HasRecovery => RecoveryText.Length != 0;
+        public bool ShowRetry => !IsDemo && CanResume && State is MissionState.Failed or MissionState.Paused
+            or MissionState.Ready or MissionState.InsufficientSpace;
+        public bool ShowReplace => !IsDemo && State is MissionState.Failed or MissionState.Paused or MissionState.Ready;
+        public bool ShowFolder => !IsDemo && State is MissionState.InsufficientSpace or MissionState.Paused or MissionState.Ready;
+        public string RetryLabel => Loc.Get(State == MissionState.Failed ? "Fix_Retry" : "Fix_Resume");
+
+        partial void OnRetryAtChanged(DateTimeOffset? value) => RaiseDerived();
+        partial void OnFailureReasonChanged(string value) => RaiseDerived();
         partial void OnStartAtChanged(DateTimeOffset? value) => RaiseDerived();
 
         partial void OnActualConnectionsChanged(int value) => RaiseDerived();
@@ -330,6 +363,12 @@ namespace Kunai.Models
             OnPropertyChanged(nameof(ShowsProgressBar));
             OnPropertyChanged(nameof(ProgressKind));
             OnPropertyChanged(nameof(CanEdit));
+            OnPropertyChanged(nameof(RecoveryText));
+            OnPropertyChanged(nameof(HasRecovery));
+            OnPropertyChanged(nameof(ShowRetry));
+            OnPropertyChanged(nameof(ShowReplace));
+            OnPropertyChanged(nameof(ShowFolder));
+            OnPropertyChanged(nameof(RetryLabel));
             OnPropertyChanged(nameof(CanPause));
             OnPropertyChanged(nameof(CanResume));
             OnPropertyChanged(nameof(EtaText));

@@ -93,7 +93,24 @@ namespace Kunai.ViewModels
         /// The two collections are kept in step rather than swapping ItemsSource, which would drop
         /// the selection on every keystroke.
         /// </summary>
-        public ObservableCollection<DownloadMission> VisibleMissions { get; } = [];
+        private readonly HistoryRows _rows = [];
+        public ObservableCollection<DownloadMission> VisibleMissions => _rows;
+
+        private sealed class HistoryRows : ObservableCollection<DownloadMission>
+        {
+            public void Replace(IEnumerable<DownloadMission> matches)
+            {
+                Items.Clear();
+                foreach (var item in matches)
+                {
+                    Items.Add(item);
+                }
+
+                OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+                OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+                OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+            }
+        }
 
         public bool IsEmpty => Missions.Count == 0;
 
@@ -264,15 +281,7 @@ namespace Kunai.ViewModels
 
         private void RebuildVisibleMissions()
         {
-            VisibleMissions.Clear();
-
-            foreach (var mission in Missions)
-            {
-                if (Matches(mission))
-                {
-                    VisibleMissions.Add(mission);
-                }
-            }
+            _rows.Replace(Missions.Where(Matches));
         }
 
         /// <summary>
@@ -314,7 +323,17 @@ namespace Kunai.ViewModels
             {
                 foreach (DownloadMission mission in e.NewItems)
                 {
-                    SyncVisibleMembership(mission);
+                    if (Matches(mission))
+                    {
+                        if (e.NewStartingIndex == 0)
+                        {
+                            VisibleMissions.Insert(0, mission);
+                        }
+                        else
+                        {
+                            VisibleMissions.Add(mission);
+                        }
+                    }
                 }
             }
         }

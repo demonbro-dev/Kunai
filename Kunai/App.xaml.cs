@@ -502,6 +502,7 @@ namespace Kunai
                 if (!_closePromptOpen && !_allowClose)
                 {
                     downloads.Tick();
+                    ((MainWindow)Window).CheckClipboard();
                     taskbar.Update(downloads.ActiveMissions);
                 }
             };
@@ -511,7 +512,7 @@ namespace Kunai
             _ = BrowserBridge.ListenAsync(AcceptBrowserLinkAsync, _logger, _browserLifetime.Token);
         }
 
-        private async Task<bool> AcceptBrowserLinkAsync(string url)
+        private async Task<bool> AcceptBrowserLinkAsync(BrowserRequest request)
         {
             if (_allowClose || _closePromptOpen || _browserLifetime.IsCancellationRequested)
             {
@@ -519,7 +520,7 @@ namespace Kunai
             }
 
             var downloads = Services.GetRequiredService<IDownloadService>();
-            var created = await downloads.CreateMissionsAsync(new[] { url }, fromBrowser: true);
+            var created = await downloads.CreateBrowserMissionAsync(request.Url, request.Cookie);
             _logger?.LogInformation("Accepted {Count} browser download(s).", created.Count);
             return created.Count == 1;
         }

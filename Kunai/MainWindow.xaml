@@ -82,7 +82,25 @@
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 
-            <Frame x:Name="ContentFrame" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition />
+                </Grid.RowDefinitions>
+                <InfoBar
+                    x:Name="ClipboardPrompt"
+                    Margin="16,0"
+                    HorizontalAlignment="Stretch"
+                    IsOpen="False">
+                    <InfoBar.ActionButton>
+                        <Button
+                            x:Uid="Clip_Start"
+                            AutomationProperties.AutomationId="ClipboardDownload"
+                            Click="OnClipboardDownload" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+                <Frame x:Name="ContentFrame" Grid.Row="1" />
+            </Grid>
         </NavigationView>
     </Grid>
 </winex:WindowEx>

@@ -70,16 +70,22 @@ namespace Kunai.Tests
         {
             var active = new DownloadMission
             {
-                Id = "1", SourceUri = "https://a.test/file", State = MissionState.Paused,
+                Id = "1",
+                SourceUri = "https://a.test/file",
+                State = MissionState.Paused,
                 TargetPath = Path.Combine(_folder, "reserved.zip"),
             };
             var completed = new DownloadMission
             {
-                Id = "2", SourceUri = "https://b.test/file", State = MissionState.Completed,
+                Id = "2",
+                SourceUri = "https://b.test/file",
+                State = MissionState.Completed,
             };
             var demo = new DownloadMission
             {
-                Id = "3", SourceUri = "https://c.test/example.zip", IsDemo = true,
+                Id = "3",
+                SourceUri = "https://c.test/example.zip",
+                IsDemo = true,
             };
 
             var batch = DownloadBatch.Check(

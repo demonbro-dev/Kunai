@@ -8,6 +8,8 @@
   "incognito": "not_allowed",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtn54UXkgtU2JB3fds7ir2QqT5eWrVbl9JSoranCQGcPrwAQPzijEo4QzpomrlVWJ45aqamA7BsrWt+kMRkPqTI61/xDZrNnAxLdi8UPhQn1A6l/3tZSemM+lCiu/s3c1pZiW/REeGSXCOurmK8IUJyMR9bBBIcsEMMf3VdyIE2aCojomFdNi2QLpbwfPCrcOfYnwyxZTiBRsmdB/q2jGyB/+6ck6Knh1ZZsoA2qLrhsZAEVm3lIGSaaNIhnqn6pYYKhBig2tu1ZCcYL+QT8r59FcXqr1FJ8kHIBNXuwcq9I2yL1I8ebJPIuyN3rwPchQLAXfB1o/cyNilSBDukFLQQIDAQAB",
   "permissions": ["downloads", "contextMenus", "nativeMessaging", "storage"],
+  "optional_permissions": ["cookies"],
+  "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "worker.js", "type": "module" },
   "icons": { "48": "icon.png" },
   "action": { "default_popup": "popup.html" }

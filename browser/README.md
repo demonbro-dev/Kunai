@@ -20,11 +20,19 @@
 - 多项用逗号分隔。域名填写主机名，例如 `example.org` 包含子域名。遇到重定向时，原始和最终域名都要符合规则。扩展名支持 `zip, tar.gz`。列表留空表示不限。
 - 最小大小设为 0 时，可包含大小未知的文件。1 MiB 等于 1,048,576 字节。
 - 自动接管跳过无痕窗口、其他扩展发起的下载，以及浏览器未标记为安全的任务。仅在 Kunai 确认新任务入队后取消原下载。连接失败或 Kunai 拒绝任务时，浏览器继续下载。
-- 入队确认不保证下载成功。需要登录、依赖 Cookie、一次性链接或 POST 表单的下载，请关闭自动接管后使用浏览器。接管后若下载失败，请在原网站重新发起下载。
+- 入队确认不保证下载成功。对不支持的登录方式、一次性链接或 POST 表单下载，请关闭自动接管后使用浏览器。接管后若下载失败，请在原网站重新发起下载。
+
+## 按网站传递 Cookie
+
+默认关闭。更新后在浏览器扩展管理页重新加载 Kunai。打开扩展面板，开启「自动传递 Cookie」，输入下载服务器的完整域名（如 `files.example.org`），点击「授权」并确认浏览器提示。此设置立即生效，适用于右键发送和自动接管。可在域名旁点击「撤销」。关闭开关保留授权列表，关闭或撤销只影响新任务。
+
+- 仅适用于 HTTPS 默认端口。子域名需要分别授权，自动接管的域名筛选不会授予 Cookie 权限。跨源跳转后的下载不附带 Cookie。
+- Cookie 可能包含登录信息。仅授权可信网站。扩展按下载 URL 查询浏览器中的非分区 Cookie，Kunai 只在本次任务请求该地址时使用，重定向、镜像和换源不携带。重启后需从浏览器重新发起需要登录的下载。
+- 不支持的 Cookie 格式、超长消息或权限失效会使交接失败，自动接管时浏览器保留原下载。浏览器登录状态不保证适用于所有网站。
 
 ## 本机通信与卸载
 
-扩展只将下载地址（包括查询参数，不含片段）交给本机连接程序。浏览器 Cookie、登录凭据、网页内容和保存路径都不会传递。Kunai 使用自己的默认下载目录、分类、User-Agent 和代理设置。浏览器任务会跳过 Kunai 的自定义 Host、Referer、Cookie 和 Authorization，重新启动后仍然生效。
+扩展将下载地址（包括查询参数，不含片段）和可选的已授权 Cookie 交给本机连接程序。不会传递网页内容和保存路径。Kunai 使用自己的默认下载目录、分类、User-Agent 和代理设置。浏览器任务会跳过 Kunai 的自定义 Host、Referer、Cookie 和 Authorization，重新启动后仍然生效。
 
 安装脚本使用系统自带的 .NET Framework 编译器，在 `%LOCALAPPDATA%\Kunai\BrowserBridge` 生成连接程序、主机清单和随机通道标识，并在当前用户的 Chrome 和 Edge `NativeMessagingHosts` 注册 `dev.skarledd.kunai`。扩展通过 Native Messaging 与连接程序通信，后者通过仅限当前用户的命名管道联系 Kunai。无需管理员权限或监听网络端口。
 
@@ -40,7 +48,7 @@ Install a Kunai build with browser support, exit it from the tray, then run the 
 
 Automatic capture is off by default. Click the toolbar icon, enable capture, choose filters and save. All filters apply together. Use comma-separated extensions and domains. A domain includes its subdomains and must match both ends of a redirect. Empty lists match all. A minimum of 0 MiB includes downloads of unknown size.
 
-Kunai receives the download URL, including its query. Browser cookies stay in the browser. Browser tasks ignore custom Host, Referer, Cookie and Authorization headers in Kunai. The browser cancels its copy only after Kunai accepts the task. A queued transfer can still fail. Disable capture for sign-in, POST and single-use links.
+Kunai receives the download URL, including its query. Cookie sharing is off by default. Enable it in the popup, enter an exact download host such as `files.example.org` and approve the browser prompt. Each HTTPS host requires separate permission. Only matching unpartitioned cookies are shared for that task in memory, never for redirects, mirrors or replacement links. Revoking a host or disabling sharing affects future tasks. Browser tasks ignore custom Host, Referer, Cookie and Authorization headers in Kunai. The browser cancels its copy only after Kunai accepts the task. A queued transfer can still fail. Use the browser for unsupported sign-in flows, POST and single-use links.
 
 The installer registers a per-user native host for both browsers. To remove it, remove the extension from each browser, exit Kunai and run the uninstall command above.
 

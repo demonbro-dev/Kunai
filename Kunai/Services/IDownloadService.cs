@@ -3,7 +3,12 @@ using Kunai.Models;
 
 namespace Kunai.Services
 {
-    public sealed record DownloadPreview(string FileName, long TotalBytes, bool SupportsResume, long? FreeBytes);
+    public sealed record DownloadPreview(string FileName, long TotalBytes, bool SupportsResume, long? FreeBytes)
+    {
+        public string Directory { get; init; } = string.Empty;
+        public long Limit { get; init; }
+        public DownloadRule? Rule { get; init; }
+    }
 
     public enum EditResult { Saved, Busy, Conflict, Invalid, StorageError }
 
@@ -33,6 +38,8 @@ namespace Kunai.Services
             IEnumerable<string> sourceUris,
             CancellationToken cancellationToken = default,
             bool fromBrowser = false);
+
+        Task<IReadOnlyList<DownloadMission>> CreateBrowserMissionAsync(string url, string? cookie);
 
         Task<IReadOnlyList<DownloadMission>> CreateMissionsAsync(
             IEnumerable<string> sourceUris,

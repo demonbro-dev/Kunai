@@ -46,6 +46,7 @@ namespace Kunai.Infrastructure
                         {
                             logWriter.WriteLine(DiagnosticRedaction.MaskProfile(DiagnosticRedaction.Clean(line)));
                         }
+
                         included++;
                     }
                 }
@@ -107,6 +108,7 @@ namespace Kunai.Infrastructure
                             WriteFields(json, row, MissionFields);
                         }
                     }
+
                     json.WriteEndArray();
                 }
 
@@ -152,6 +154,7 @@ namespace Kunai.Infrastructure
                     field.WriteTo(json);
                 }
             }
+
             json.WriteEndObject();
         }
 

@@ -26,3 +26,10 @@ button:enabled { cursor: pointer; }
 button:enabled:hover { opacity: .86; }
 button:disabled { opacity: .7; }
 #status.error { color: light-dark(#b52109, #ffa098); }
+
+section { margin-top: 16px; padding-top: 12px; border-top: 1px solid light-dark(#ddd, #444); }
+.row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.row input, .row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.row button { width: auto; }
+ul { list-style: none; padding: 0; margin: 0; }
+li button { background: transparent; color: var(--accent); }

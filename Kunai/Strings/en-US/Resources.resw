@@ -712,7 +712,7 @@ https://example.com/another-file.iso</value>
     <value>Title bar</value>
   </data>
   <data name="SpeedChart_Peak" xml:space="preserve">
-    <value>60 s · Peak {0}/s</value>
+    <value>Peak over 60 seconds: {0}/s</value>
   </data>
   <data name="Mission_NetworkRetry" xml:space="preserve">
     <value>Retrying automatically</value>
@@ -757,10 +757,10 @@ https://example.com/another-file.iso</value>
     <value>Drag to reorder. The task takes the destination row’s priority.</value>
   </data>
   <data name="QueueDrop_After" xml:space="preserve">
-    <value>Move below · {0}</value>
+    <value>Move below “{0}”</value>
   </data>
   <data name="QueueDrop_Before" xml:space="preserve">
-    <value>Move above · {0}</value>
+    <value>Move above “{0}”</value>
   </data>
   <data name="Set_Categorize.Text" xml:space="preserve">
     <value>Organize downloads by file type</value>
@@ -799,10 +799,10 @@ https://example.com/another-file.iso</value>
     <value>Resume task</value>
   </data>
   <data name="NewDialog_SameName" xml:space="preserve">
-    <value>Same name · {0}</value>
+    <value>Same file name</value>
   </data>
   <data name="NewDialog_SameLink" xml:space="preserve">
-    <value>Same link · {0}</value>
+    <value>Same URL</value>
   </data>
   <data name="NewDialog_Skipped" xml:space="preserve">
     <value>Added {0} download(s). Skipped {1} duplicate(s).</value>
@@ -949,7 +949,7 @@ https://example.com/another-file.iso</value>
     <value>Expected SHA-256</value>
   </data>
   <data name="Form_Hash.PlaceholderText" xml:space="preserve">
-    <value>Optional · 64 hexadecimal characters</value>
+    <value>64 hexadecimal characters (optional)</value>
   </data>
   <data name="Form_StartAt.Header" xml:space="preserve">
     <value>Start at</value>
@@ -997,13 +997,16 @@ https://example.com/another-file.iso</value>
     <value>Could not read the header preset.</value>
   </data>
   <data name="Form_AutoPreset" xml:space="preserve">
-    <value>Header preset · {0}</value>
+    <value>Automatically using the “{0}” header preset</value>
+  </data>
+  <data name="Form_PresetScope" xml:space="preserve">
+    <value>{0} ({1})</value>
   </data>
   <data name="Form_AutoBatch" xml:space="preserve">
     <value>Header presets will be matched separately for each URL.</value>
   </data>
-  <data name="Form_PreviewDetails" xml:space="preserve">
-    <value>{0} · {1} · Free space {2}</value>
+  <data name="Form_FreeSpace" xml:space="preserve">
+    <value>{0} free</value>
   </data>
   <data name="Form_Unknown" xml:space="preserve">
     <value>Unknown</value>
@@ -1013,5 +1016,201 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="Form_PreviewError" xml:space="preserve">
     <value>Could not preview this file. Check the link, headers and connection.</value>
+  </data>
+  <data name="Form_Mirrors.Header" xml:space="preserve">
+    <value>Backup URLs</value>
+  </data>
+  <data name="Form_Mirrors.PlaceholderText" xml:space="preserve">
+    <value>Enter one URL per line</value>
+  </data>
+  <data name="Form_BadMirror" xml:space="preserve">
+    <value>Enter HTTP or HTTPS mirror URLs without credentials.</value>
+  </data>
+  <data name="Clip_Start.Content" xml:space="preserve">
+    <value>New download</value>
+  </data>
+  <data name="Clip_Found" xml:space="preserve">
+    <value>Download link copied from {0}</value>
+  </data>
+  <data name="Set_Header_Automation.Text" xml:space="preserve">
+    <value>Automation and download rules</value>
+  </data>
+  <data name="Set_Clipboard.Text" xml:space="preserve">
+    <value>Watch the clipboard</value>
+  </data>
+  <data name="Set_ClipboardDesc.Text" xml:space="preserve">
+    <value>Show a prompt when you copy a download link. You can review the destination before starting.</value>
+  </data>
+  <data name="Set_SmartLimit.Text" xml:space="preserve">
+    <value>Smart bandwidth limit</value>
+  </data>
+  <data name="Set_SmartLimitDesc.Text" xml:space="preserve">
+    <value>Limit to 512 KiB/s during exclusive games, presentations or when Zoom, Teams, Tencent Meeting or Webex is in front. Lower limits still apply.</value>
+  </data>
+  <data name="Rules_Title.Text" xml:space="preserve">
+    <value>Download rules</value>
+  </data>
+  <data name="Rules_Hint.Text" xml:space="preserve">
+    <value>Drag to reorder. The first matching rule sets the folder. Explicit speed and headers take priority.</value>
+  </data>
+  <data name="Rules_Add.Content" xml:space="preserve">
+    <value>Add rule</value>
+  </data>
+  <data name="Rules_Edit.Content" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Rules_Remove.Content" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Rule_Title" xml:space="preserve">
+    <value>Download rule</value>
+  </data>
+  <data name="Rule_Domain" xml:space="preserve">
+    <value>Exact domain (example.com)</value>
+  </data>
+  <data name="Rule_Types" xml:space="preserve">
+    <value>Extensions (zip, pdf)</value>
+  </data>
+  <data name="Rule_Min" xml:space="preserve">
+    <value>Minimum size (MiB)</value>
+  </data>
+  <data name="Rule_Max" xml:space="preserve">
+    <value>Maximum size (MiB)</value>
+  </data>
+  <data name="Rule_Folder" xml:space="preserve">
+    <value>Save folder (absolute path)</value>
+  </data>
+  <data name="Rule_Speed" xml:space="preserve">
+    <value>Task speed limit (KiB/s)</value>
+  </data>
+  <data name="Rule_Headers" xml:space="preserve">
+    <value>Header preset</value>
+  </data>
+  <data name="Rule_HeadersHint" xml:space="preserve">
+    <value>Specify a domain. Manual presets require HTTPS on the default port.</value>
+  </data>
+  <data name="Rule_AllHosts" xml:space="preserve">
+    <value>All domains</value>
+  </data>
+  <data name="Rule_None" xml:space="preserve">
+    <value>Use existing headers</value>
+  </data>
+  <data name="Rule_Invalid" xml:space="preserve">
+    <value>Check the domain, size range and folder. Set at least one action.</value>
+  </data>
+  <data name="Time_Weekday" xml:space="preserve">
+    <value>Weekdays</value>
+  </data>
+  <data name="Time_Weekend" xml:space="preserve">
+    <value>Weekends</value>
+  </data>
+  <data name="Time_Title.Text" xml:space="preserve">
+    <value>Scheduled speed limits</value>
+  </data>
+  <data name="Time_Name" xml:space="preserve">
+    <value>Speed limit period</value>
+  </data>
+  <data name="Time_Add.Content" xml:space="preserve">
+    <value>Add period</value>
+  </data>
+  <data name="Time_Hint.Text" xml:space="preserve">
+    <value>Local time. Overnight periods follow the start day. The lowest active limit wins.</value>
+  </data>
+  <data name="Time_Start" xml:space="preserve">
+    <value>From (HH:mm)</value>
+  </data>
+  <data name="Time_End" xml:space="preserve">
+    <value>Until (HH:mm)</value>
+  </data>
+  <data name="Time_Cap" xml:space="preserve">
+    <value>Total speed (KiB/s)</value>
+  </data>
+  <data name="Time_Invalid" xml:space="preserve">
+    <value>Enter different start and end times and a positive limit.</value>
+  </data>
+  <data name="Fix_Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Fix_Resume" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Fix_Folder.Content" xml:space="preserve">
+    <value>Change folder and start</value>
+  </data>
+  <data name="Fix_Replace.Content" xml:space="preserve">
+    <value>Replace URL</value>
+  </data>
+  <data name="Fix_Link" xml:space="preserve">
+    <value>The link may have expired or require sign-in. Replace the link or edit the headers.</value>
+  </data>
+  <data name="Fix_Limited" xml:space="preserve">
+    <value>The server is busy or limiting requests. Retry later.</value>
+  </data>
+  <data name="Fix_Wait" xml:space="preserve">
+    <value>Server busy or rate limited. Retrying at {0}.</value>
+  </data>
+  <data name="Fix_Network" xml:space="preserve">
+    <value>Network interrupted. Check your connection.</value>
+  </data>
+  <data name="NewDialog_Import.Content" xml:space="preserve">
+    <value>Import TXT</value>
+  </data>
+  <data name="NewDialog_ReadError" xml:space="preserve">
+    <value>Could not read the link file.</value>
+  </data>
+  <data name="NewDialog_SkipRules.Content" xml:space="preserve">
+    <value>Skip download rules for this batch</value>
+  </data>
+  <data name="NewDialog_Blocks.Header" xml:space="preserve">
+    <value>Trusted block list</value>
+  </data>
+  <data name="NewDialog_Blocks.Description" xml:space="preserve">
+    <value>Enter the block size (256–32768 KiB) first, then one SHA-256 hash per line.</value>
+  </data>
+  <data name="NewDialog_InvalidBlocks" xml:space="preserve">
+    <value>Check the block size and SHA-256 list.</value>
+  </data>
+  <data name="NewDialog_Advanced.Text" xml:space="preserve">
+    <value>Advanced options</value>
+  </data>
+  <data name="NewDialog_ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="NewDialog_Category" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="NewDialog_HeadersSummary" xml:space="preserve">
+    <value>Headers</value>
+  </data>
+  <data name="NewDialog_Mirror" xml:space="preserve">
+    <value>Mirrors</value>
+  </data>
+  <data name="NewDialog_Timer" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="NewDialog_Total" xml:space="preserve">
+    <value>{0} URLs</value>
+  </data>
+  <data name="NewDialog_New" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="NewDialog_Repeated" xml:space="preserve">
+    <value>{0} repeated</value>
+  </data>
+  <data name="NewDialog_Conflicts" xml:space="preserve">
+    <value>{0} conflicts</value>
+  </data>
+  <data name="NewDialog_Rule" xml:space="preserve">
+    <value>Rule {0}</value>
+  </data>
+  <data name="NewDialog_Default" xml:space="preserve">
+    <value>Task settings</value>
+  </data>
+
+  <data name="Rules_Up.Content" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Rules_Down.Content" xml:space="preserve">
+    <value>Move down</value>
   </data>
 </root>

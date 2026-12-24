@@ -15,7 +15,7 @@ test("native host forwards framed JSON and returns the app's acknowledgement", {
         fileURLToPath(build)]);
     const manifest = JSON.parse(readFileSync(new URL("dev.skarledd.kunai.json", build)));
     const channel = readFileSync(new URL("channel.txt", build), "utf8");
-    const payload = Buffer.from(JSON.stringify({ url: "https://example.org/a?x=1&y=2" }));
+    const payload = Buffer.from(JSON.stringify({ url: "https://example.org/a?x=1&y=2", cookie: "id=mock" }));
     const frame = Buffer.alloc(4 + payload.length);
     frame.writeUInt32LE(payload.length);
     payload.copy(frame, 4);

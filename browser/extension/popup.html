@@ -29,5 +29,23 @@
     <p data-text="privacy"></p>
     <button data-text="save" disabled></button>
   </form>
+  <section>
+    <label class="switch">
+      <span data-text="share"></span>
+      <input id="share" type="checkbox" role="switch">
+    </label>
+    <small data-text="scope"></small>
+    <form id="grant">
+      <fieldset disabled>
+        <label for="site" data-text="site"></label>
+        <div class="row">
+          <input id="site" placeholder="files.example.com" maxlength="253" required autocomplete="off">
+          <button data-text="allow"></button>
+        </div>
+      </fieldset>
+    </form>
+    <small id="notice" role="status"></small>
+    <ul id="sites"></ul>
+  </section>
 </body>
 </html>

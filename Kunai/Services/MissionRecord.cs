@@ -23,6 +23,14 @@ namespace Kunai.Services
 
         public bool FromBrowser { get; set; }
 
+        public string Manifest { get; set; } = string.Empty;
+
+        public string[] Mirrors { get; set; } = [];
+
+        public string? ActiveMirror { get; set; }
+
+        public bool RulesPending { get; set; }
+
         public long SpeedLimitBytesPerSecond { get; set; }
 
         public DateTimeOffset? StartAt { get; set; }

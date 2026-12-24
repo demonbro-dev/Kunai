@@ -61,6 +61,26 @@ Kunai/
 
 **Language.** Identifiers, comments, log messages and commit messages are **English**. UI text is **Chinese + English**, and the two `Strings/*/Resources.resw` files must stay in sync.
 
+**C# layout.** Follow the original Kunai 1.0.3 sources. Use block-scoped namespaces,
+four-space indentation and braces on their own lines, including single-statement branches.
+Keep short expression-bodied members where they read naturally. Give each property in a
+multi-line initializer its own line. Keep dialog construction and validation in a dedicated
+prompt, following `ProxyCredentialsPrompt`.
+
+**WinUI layout.** Match the surrounding page and its built-in theme resources. Settings use
+full-width expanders with an icon and a strong heading. The standard row has a title and
+secondary caption on the left, a vertically centred control on the right, and a themed
+divider between rows. Follow the existing 16-pixel column gap and 6-pixel vertical padding.
+Task rows keep the icon, file details and right-aligned progress/status columns. Put
+additional actions below the details when applicable. Use one attribute per line for
+multi-line XAML elements.
+
+**Native UI text and layout.** Do not use middle dots (`U+00B7`) as generic separators
+in UI text. Use native WinUI controls, spacing, alignment and text hierarchy to group
+related information. Keep input guidance separate from labels. Follow Windows design
+conventions and avoid generic AI-generated SaaS dashboard styling. Preserve punctuation
+in user-provided content and proper names.
+
 **Comments explain why, not what.** Reference example:
 
 ```csharp

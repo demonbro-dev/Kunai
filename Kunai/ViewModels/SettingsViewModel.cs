@@ -157,6 +157,18 @@ namespace Kunai.ViewModels
         public partial bool ShowDemoTasks { get; set; }
 
         [ObservableProperty]
+        public partial bool WatchClipboard { get; set; }
+
+        [ObservableProperty]
+        public partial List<BandwidthWindow> BandwidthWindows { get; set; } = [];
+
+        [ObservableProperty]
+        public partial bool SmartLimit { get; set; }
+
+        [ObservableProperty]
+        public partial List<DownloadRule> DownloadRules { get; set; } = [];
+
+        [ObservableProperty]
         public partial bool AutoPasteClipboard { get; set; }
 
         [ObservableProperty]
@@ -261,6 +273,10 @@ namespace Kunai.ViewModels
             SearchPlacementIndex = (int)current.SearchBoxPlacement;
             UseServerLastModified = current.UseServerLastModified;
             ShowDemoTasks = current.ShowDemoTasks;
+            WatchClipboard = current.WatchClipboard;
+            BandwidthWindows = current.BandwidthWindows;
+            SmartLimit = current.SmartLimit;
+            DownloadRules = current.DownloadRules;
             AutoPasteClipboard = current.AutoPasteClipboard;
             DownloadPath = current.DownloadPath;
             CategorizeDownloads = current.CategorizeDownloads;
@@ -349,6 +365,12 @@ namespace Kunai.ViewModels
         public string DemoToggleText =>
             ShowDemoTasks ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
 
+        public string ClipboardToggleText =>
+            WatchClipboard ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
+        public string SmartLimitToggleText =>
+            SmartLimit ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
         public string AutoPasteToggleText =>
             AutoPasteClipboard ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
 
@@ -388,6 +410,9 @@ namespace Kunai.ViewModels
             SearchPlacementIndex = 0;
             UseServerLastModified = true;
             ShowDemoTasks = false;
+            BandwidthWindows = [];
+            SmartLimit = WatchClipboard = false;
+            DownloadRules = [];
             AutoPasteClipboard = true;
             DownloadPath = string.Empty;
             CategorizeDownloads = false;
@@ -489,6 +514,22 @@ namespace Kunai.ViewModels
 
             Persist();
         }
+
+        partial void OnWatchClipboardChanged(bool value)
+        {
+            OnPropertyChanged(nameof(ClipboardToggleText));
+            Persist();
+        }
+
+        partial void OnBandwidthWindowsChanged(List<BandwidthWindow> value) => Persist();
+
+        partial void OnSmartLimitChanged(bool value)
+        {
+            OnPropertyChanged(nameof(SmartLimitToggleText));
+            Persist();
+        }
+
+        partial void OnDownloadRulesChanged(List<DownloadRule> value) => Persist();
 
         partial void OnAutoPasteClipboardChanged(bool value)
         {
@@ -616,6 +657,10 @@ namespace Kunai.ViewModels
                 : SearchBoxPlacement.InPage;
             current.UseServerLastModified = UseServerLastModified;
             current.ShowDemoTasks = ShowDemoTasks;
+            current.BandwidthWindows = BandwidthWindows;
+            current.SmartLimit = SmartLimit;
+            current.WatchClipboard = WatchClipboard;
+            current.DownloadRules = DownloadRules;
             current.AutoPasteClipboard = AutoPasteClipboard;
             current.DownloadPath = DownloadPath;
             current.CategorizeDownloads = CategorizeDownloads;

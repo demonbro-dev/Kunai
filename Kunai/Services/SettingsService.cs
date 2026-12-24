@@ -294,6 +294,12 @@ namespace Kunai.Services
             Current.AppTheme = Enum.IsDefined(loaded.AppTheme) ? loaded.AppTheme : AppTheme.System;
             Current.UseServerLastModified = loaded.UseServerLastModified;
             Current.ShowDemoTasks = loaded.ShowDemoTasks;
+            Current.WatchClipboard = loaded.WatchClipboard;
+            Current.BandwidthWindows = loaded.BandwidthWindows?.Where(w =>
+                w is { KiB: > 0, Start: >= 0 and < 1440, End: >= 0 and < 1440 } && w.Start != w.End).ToList() ?? [];
+            Current.SmartLimit = loaded.SmartLimit;
+            Current.DownloadRules = loaded.DownloadRules?.Where(r => r is
+            { Host: not null, Extensions: not null, Preset: not null, Folder: not null, LimitKiB: >= 0 and <= int.MaxValue }).ToList() ?? [];
             Current.AutoPasteClipboard = loaded.AutoPasteClipboard;
             Current.DownloadPath = loaded.DownloadPath ?? string.Empty;
             Current.CategorizeDownloads = loaded.CategorizeDownloads;

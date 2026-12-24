@@ -33,9 +33,13 @@ Kunai 会为你添加或通过浏览器规则接管的任务请求下载地址�
 - 如果你启用了代理，请求会经过你指定的代理服务器。
 - 应用不会连接任何统计、分析或广告服务。
 
+### 可选自动化
+
+剪贴板监听默认关闭。开启后，Kunai 在本地读取变更后的文本并提示下载单个链接，点击提示后打开新建窗口，预填的剪贴板链接需手动预览或开始下载。新建窗口中主动填写或导入的单个链接可能触发自动预览请求，以读取文件信息。智能限速在下载期间检查 Windows 通知状态和前台进程名称。备用镜像链接保存在未完成的任务中，切换时会向备用地址发送请求。规则保存在设置中。
+
 ### 可选浏览器扩展
 
-扩展在浏览器本地检查下载地址、文件名、大小和状态，自动接管默认关闭。右键发送链接或匹配接管规则时，扩展通过本机连接程序将完整下载地址（包括查询参数）发送给 Kunai。扩展不读取浏览器 Cookie。含临时签名的链接可能具有访问权限，请谨慎分享任务记录。
+扩展在浏览器本地检查下载地址、文件名、大小和状态，自动接管默认关闭。右键发送链接或匹配接管规则时，扩展通过本机连接程序将完整下载地址（包括查询参数）发送给 Kunai。自动传递 Cookie 默认关闭。开启并逐站授权后，扩展可读取匹配下载地址的 Cookie（可能包含登录信息），通过本机连接程序交给 Kunai。仅限已授权的 HTTPS 域名和原始任务地址，重定向和镜像不会收到这些 Cookie。Cookie 只在任务内存中使用，不写入任务记录或日志，退出后不保留。撤销授权或关闭功能仅影响新任务。含临时签名的链接可能具有访问权限，请谨慎分享任务记录。
 
 接管规则保存在浏览器中，本机连接程序及其通信标识保存在 `%LOCALAPPDATA%\Kunai\BrowserBridge`。卸载 Kunai 不会移除这两个可选组件。可按照[浏览器扩展说明](browser/README.md)分别卸载。
 
@@ -96,9 +100,13 @@ Kunai requests the URLs you add or capture through browser rules and may follow 
 - If you enable a proxy, requests go through the proxy server you specify.
 - The app does not contact any analytics, telemetry, or advertising service.
 
+### Optional automation
+
+Clipboard monitoring is off by default. When enabled, Kunai reads changed text locally and offers to download a single link. A clipboard suggestion opens a form for manual preview or download. Entering or importing a single URL in that form may trigger an automatic request for file information. Smart limiting checks Windows notification state and the foreground process name during transfers. Pending tasks store backup URLs and may request them when switching sources. Download rules are stored in settings.
+
 ### Optional browser extension
 
-The extension checks download URLs, file names, sizes and status locally. Automatic capture is off by default. When you send a link or a download matches your rules, the extension passes the full download URL, including query parameters, to Kunai through a local host. It does not read browser cookies. Signed URLs may grant access to a resource, so use care when sharing task records.
+The extension checks download URLs, file names, sizes and status locally. Automatic capture is off by default. When you send a link or a download matches your rules, the extension passes the full download URL, including query parameters, to Kunai through a local host. Cookie sharing is off by default. When enabled with explicit site permission, the extension can read cookies matching the HTTPS download URL, including sign-in data, and send them through the local host. Kunai uses them in memory only for that task and URL, never for redirects or mirrors. They are excluded from task records and logs and do not survive exit. Revoking or disabling sharing affects future tasks. Signed URLs may grant access to a resource, so use care when sharing task records.
 
 Rules stay in the browser. The native host and its channel identifier live in `%LOCALAPPDATA%\Kunai\BrowserBridge`. Removing Kunai leaves these two optional components installed. See the [extension guide](browser/README.md) for removal instructions.
 

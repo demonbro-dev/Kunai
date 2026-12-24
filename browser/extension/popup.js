@@ -1,4 +1,4 @@
-import { defaults } from "./rules.mjs";
+import { defaults, cookieSite, sitePermission } from "./rules.mjs";
 
 const text = key => chrome.i18n.getMessage(key);
 document.documentElement.lang = chrome.i18n.getUILanguage();
@@ -35,3 +35,65 @@ form.onsubmit = async event => {
     submit.disabled = true;
     submit.textContent = text("saved");
 };
+
+const share = document.querySelector("#share");
+const grant = document.querySelector("#grant");
+const site = document.querySelector("#site");
+const sites = document.querySelector("#sites");
+const notice = document.querySelector("#notice");
+share.checked = rules.shareCookies;
+grant.querySelector("fieldset").disabled = !share.checked;
+
+share.onchange = async () => {
+    grant.querySelector("fieldset").disabled = !share.checked;
+    await chrome.storage.local.set({ shareCookies: share.checked });
+};
+
+async function updateSites(hosts) {
+    await chrome.storage.local.set({ cookieSites: hosts });
+    rules.cookieSites = hosts;
+    renderSites();
+}
+
+function renderSites() {
+    sites.replaceChildren();
+    for (const host of rules.cookieSites) {
+        const row = document.createElement("li");
+        const label = document.createElement("span");
+        const remove = document.createElement("button");
+        row.className = "row";
+        label.textContent = host;
+        remove.textContent = text("remove");
+        remove.setAttribute("aria-label", text("remove") + " " + host);
+        remove.onclick = async () => {
+            await updateSites(rules.cookieSites.filter(name => name !== host));
+            const permission = sitePermission(host);
+            if (rules.cookieSites.length) delete permission.permissions;
+            await chrome.permissions.remove(permission);
+            notice.textContent = "";
+        };
+        row.append(label, remove);
+        sites.append(row);
+    }
+}
+
+grant.onsubmit = async event => {
+    event.preventDefault();
+    const host = cookieSite(site.value);
+    if (!host || !share.checked) {
+        notice.textContent = text("invalid");
+        return;
+    }
+    try {
+        if (await chrome.permissions.request(sitePermission(host))) {
+            await updateSites([...new Set([...rules.cookieSites, host])]);
+            site.value = "";
+            notice.textContent = text("saved");
+            return;
+        }
+    } catch {
+        // Browser policies can deny an optional permission without showing a prompt.
+    }
+    notice.textContent = text("denied");
+};
+renderSites();

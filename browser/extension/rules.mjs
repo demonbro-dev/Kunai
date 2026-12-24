@@ -1,4 +1,4 @@
-export const defaults = { enabled: false, minMiB: 0, types: "", domains: "" };
+export const defaults = { enabled: false, minMiB: 0, types: "", domains: "", shareCookies: false, cookieSites: [] };
 
 export function directUrl(raw) {
     try {
@@ -36,4 +36,40 @@ export function matches(item, rules) {
     // Check both sides of a redirect so an unlisted server can't inherit a trusted rule.
     return hosts.length === 0 || [source.hostname, url.hostname].every(host =>
         hosts.some(domain => host === domain || host.endsWith("." + domain)));
+}
+
+export function cookieSite(input) {
+    const name = input.trim();
+    if (!name || /[\s*\/\\:@?#%]/.test(name)) return null;
+    const host = directUrl("https://" + name)?.hostname;
+    return host && !host.endsWith(".") && !host.includes("..") ? host : null;
+}
+
+export function sitePermission(host) {
+    return { permissions: ["cookies"], origins: ["https://" + host + "/*"] };
+}
+
+export async function downloadMessage(url, source, rules) {
+    const message = { url: url.href };
+    if (!rules.shareCookies || url.protocol !== "https:" || url.port ||
+        !rules.cookieSites?.includes(url.hostname) || directUrl(source)?.origin !== url.origin)
+        return message;
+
+    // Check the current browser grant as well as the saved preference. Site access
+    // can be revoked outside the popup. Never retry a failed lookup without credentials.
+    if (!await chrome.permissions.contains(sitePermission(url.hostname)))
+        throw new Error("Site permission missing");
+
+    const cookies = await chrome.cookies.getAll({ url: url.href });
+    if (cookies.length) {
+        const header = cookies.map(({ name, value }) => {
+            if (!name || /[;=\s]/.test(name) || value.includes(";"))
+                throw new Error("Invalid cookie");
+            return name + "=" + value;
+        }).join("; ");
+        if (header.length > 16384 || /[^\x20-\x7e]/.test(header))
+            throw new Error("Unsupported cookie header");
+        message.cookie = header;
+    }
+    return message;
 }

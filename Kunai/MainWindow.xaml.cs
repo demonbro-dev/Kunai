@@ -27,6 +27,85 @@ namespace Kunai
     /// </summary>
     public sealed partial class MainWindow : WindowEx
     {
+        private uint _clipboardSequence = DesktopActivity.GetClipboardSequenceNumber();
+        private string? _clipboardLink;
+        private long _hideClipboardAt;
+
+        internal async void CheckClipboard()
+        {
+            var sequence = DesktopActivity.GetClipboardSequenceNumber();
+            if (!_settings.Current.WatchClipboard || Environment.TickCount64 >= _hideClipboardAt)
+            {
+                ClipboardPrompt.IsOpen = false;
+                _clipboardLink = null;
+            }
+
+            if (_clipboardSequence == sequence)
+            {
+                return;
+            }
+
+            _clipboardSequence = sequence;
+            ClipboardPrompt.IsOpen = false;
+            _clipboardLink = null;
+            if (!_settings.Current.WatchClipboard)
+            {
+                return;
+            }
+
+            try
+            {
+                var data = Clipboard.GetContent();
+                if (!data.Contains(StandardDataFormats.Text))
+                {
+                    return;
+                }
+
+                var link = (await data.GetTextAsync()).Trim();
+                if (sequence != _clipboardSequence || !_settings.Current.WatchClipboard ||
+                    link.Length > 8192 || link.Any(char.IsWhiteSpace) || !DownloadService.ValidMirror(link))
+                {
+                    return;
+                }
+
+                var uri = new Uri(link);
+                _clipboardLink = link;
+                _hideClipboardAt = Environment.TickCount64 + 15000;
+                ClipboardPrompt.Title = Localization.Loc.Format("Clip_Found", uri.IdnHost);
+                ClipboardPrompt.IsOpen = true;
+            }
+            catch (Exception)
+            {
+                // Clipboard ownership may change while a delayed format is being rendered.
+            }
+        }
+
+        private async void OnClipboardDownload(object sender, RoutedEventArgs args)
+        {
+            ClipboardPrompt.IsOpen = false;
+            if (_clipboardLink is not { } link)
+            {
+                return;
+            }
+
+            _clipboardLink = null;
+            try
+            {
+                if (NavView.MenuItems[0] is NavigationViewItem item)
+                {
+                    NavView.SelectedItem = item;
+                    NavigateTo(item.Tag as string);
+                }
+
+                var model = App.Services.GetRequiredService<DownloadingViewModel>();
+                await NewDownloadDialog.ShowAsync(ContentFrame.XamlRoot, model, link);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Clipboard download failed: {Reason}.", ex.GetType().Name);
+            }
+        }
+
         private readonly ILogger<MainWindow> _logger;
         private readonly ISettingsService _settings;
 

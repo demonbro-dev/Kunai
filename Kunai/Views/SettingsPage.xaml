@@ -636,14 +636,16 @@
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
 
-                    <StackPanel Padding="0,10" Spacing="8">
-                        <Grid ColumnSpacing="12">
+                    <StackPanel Padding="0,6" Spacing="8">
+                        <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock x:Uid="Set_HeaderPresets" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    x:Uid="Set_HeaderPresets"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <TextBlock
                                     x:Uid="Set_HeaderPresetsHint"
                                     Style="{StaticResource CaptionTextBlockStyle}"
@@ -667,15 +669,23 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Text="{x:Bind Name}"
+                                                TextTrimming="CharacterEllipsis" />
                                             <TextBlock
                                                 Text="{x:Bind ScopeLabel}"
                                                 Style="{StaticResource CaptionTextBlockStyle}"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <Button x:Uid="Set_EditPreset" Grid.Column="1" Click="OnEditPresetClick" />
-                                        <Button x:Uid="Set_DeletePreset" Grid.Column="2" Click="OnDeletePresetClick" />
+                                        <Button
+                                            x:Uid="Set_EditPreset"
+                                            Grid.Column="1"
+                                            Click="OnEditPresetClick" />
+                                        <Button
+                                            x:Uid="Set_DeletePreset"
+                                            Grid.Column="2"
+                                            Click="OnDeletePresetClick" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -868,6 +878,280 @@
                                 OnContent="" />
                         </StackPanel>
                     </Grid>
+                </StackPanel>
+            </Expander>
+
+            <!-- Automation ===================================================== -->
+            <Expander
+                AutomationProperties.AutomationId="DownloadAutomation"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                IsExpanded="False"
+                Padding="16,0,16,8">
+                <Expander.Header>
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Glyph="&#xE9D9;" />
+                        <TextBlock
+                            x:Uid="Set_Header_Automation"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Automation" />
+                    </Grid>
+                </Expander.Header>
+
+                <StackPanel>
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_Clipboard"
+                                x:Name="ClipboardLabel"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Watch the clipboard" />
+                            <TextBlock
+                                x:Uid="Set_ClipboardDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="0,0,-12,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.ClipboardToggleText, Mode=OneWay}" />
+                            <ToggleSwitch
+                                AutomationProperties.AutomationId="WatchClipboard"
+                                AutomationProperties.LabeledBy="{x:Bind ClipboardLabel}"
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind ViewModel.WatchClipboard, Mode=TwoWay}"
+                                MinWidth="0"
+                                Padding="0"
+                                OffContent=""
+                                OnContent="" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Set_SmartLimit"
+                                x:Name="SmartLimitLabel"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Smart speed limit" />
+                            <TextBlock
+                                x:Uid="Set_SmartLimitDesc"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="0,0,-12,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.SmartLimitToggleText, Mode=OneWay}" />
+                            <ToggleSwitch
+                                AutomationProperties.AutomationId="SmartLimit"
+                                AutomationProperties.LabeledBy="{x:Bind SmartLimitLabel}"
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind ViewModel.SmartLimit, Mode=TwoWay}"
+                                MinWidth="0"
+                                Padding="0"
+                                OffContent=""
+                                OnContent="" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Time_Title"
+                                Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                x:Uid="Time_Hint"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button
+                            x:Uid="Time_Add"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="AddBandwidthWindow"
+                            Click="OnEditWindow" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.BandwidthWindows, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:BandwidthWindow">
+                                <Grid ColumnSpacing="16" Padding="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Days}" />
+                                        <TextBlock
+                                            Text="{x:Bind TimeRange}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{x:Bind LimitText}"
+                                        VerticalAlignment="Center" />
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                        <Button x:Uid="Rules_Edit" Click="OnEditWindow" />
+                                        <Button x:Uid="Rules_Remove" Click="OnRemoveWindow" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Rules_Title"
+                                Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                x:Uid="Rules_Hint"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button
+                            x:Uid="Rules_Add"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="AddDownloadRule"
+                            Click="OnEditRule" />
+                    </Grid>
+
+                    <ListView
+                        ItemsSource="{x:Bind ViewModel.DownloadRules, Mode=OneWay}"
+                        MaxHeight="310"
+                        CanDragItems="True"
+                        AllowDrop="True"
+                        SelectionMode="None"
+                        DragItemsStarting="OnRulesStarting"
+                        DragOver="OnRuleDrag"
+                        Drop="OnRuleDrop"
+                        DragItemsCompleted="OnRulesFinished"
+                        AutomationProperties.AutomationId="RuleOrder">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:DownloadRule">
+                                <Grid ColumnSpacing="16" Padding="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE700;" FontSize="12" />
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Spacing="2"
+                                        VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind DomainLabel}" TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Text="{x:Bind Extensions}"
+                                            Visibility="{x:Bind HasExtensions}"
+                                            TextWrapping="Wrap"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Text="{x:Bind Folder}"
+                                            Visibility="{x:Bind HasFolder}"
+                                            TextWrapping="Wrap"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Text="{x:Bind Preset}"
+                                            Visibility="{x:Bind HasPreset}"
+                                            TextWrapping="Wrap"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        Spacing="2"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            Text="{x:Bind SizeRange}"
+                                            HorizontalAlignment="Right"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Text="{x:Bind LimitText}"
+                                            HorizontalAlignment="Right"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="3"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                        <Button
+                                            Tag="up"
+                                            Click="OnMoveRule"
+                                            x:Uid="Rules_Up"
+                                            AutomationProperties.AutomationId="MoveRuleUp" />
+                                        <Button
+                                            Tag="down"
+                                            Click="OnMoveRule"
+                                            x:Uid="Rules_Down"
+                                            AutomationProperties.AutomationId="MoveRuleDown" />
+                                        <Button x:Uid="Rules_Edit" Click="OnEditRule" />
+                                        <Button x:Uid="Rules_Remove" Click="OnRemoveRule" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
                 </StackPanel>
             </Expander>
 

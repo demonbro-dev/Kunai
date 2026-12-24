@@ -712,7 +712,7 @@ https://example.com/another-file.iso</value>
     <value>窗口边框</value>
   </data>
   <data name="SpeedChart_Peak" xml:space="preserve">
-    <value>近 60 秒 · 峰值 {0}/秒</value>
+    <value>近 60 秒峰值 {0}/秒</value>
   </data>
   <data name="Mission_NetworkRetry" xml:space="preserve">
     <value>自动重试中</value>
@@ -757,10 +757,10 @@ https://example.com/another-file.iso</value>
     <value>拖动可调整顺序，任务将采用目标行的优先级。</value>
   </data>
   <data name="QueueDrop_After" xml:space="preserve">
-    <value>移到下方 · {0}</value>
+    <value>移到“{0}”下方</value>
   </data>
   <data name="QueueDrop_Before" xml:space="preserve">
-    <value>移到上方 · {0}</value>
+    <value>移到“{0}”上方</value>
   </data>
   <data name="Set_Categorize.Text" xml:space="preserve">
     <value>按文件类型自动分类</value>
@@ -799,10 +799,10 @@ https://example.com/another-file.iso</value>
     <value>继续原任务</value>
   </data>
   <data name="NewDialog_SameName" xml:space="preserve">
-    <value>文件名重复 · {0}</value>
+    <value>文件名重复</value>
   </data>
   <data name="NewDialog_SameLink" xml:space="preserve">
-    <value>链接重复 · {0}</value>
+    <value>链接重复</value>
   </data>
   <data name="NewDialog_Skipped" xml:space="preserve">
     <value>已添加 {0} 个下载任务，跳过 {1} 个重复项。</value>
@@ -997,13 +997,16 @@ https://example.com/another-file.iso</value>
     <value>无法读取请求头预设。</value>
   </data>
   <data name="Form_AutoPreset" xml:space="preserve">
-    <value>已自动匹配请求头预设 · {0}</value>
+    <value>已自动匹配请求头预设“{0}”</value>
+  </data>
+  <data name="Form_PresetScope" xml:space="preserve">
+    <value>{0}（{1}）</value>
   </data>
   <data name="Form_AutoBatch" xml:space="preserve">
     <value>将按每个链接的来源分别匹配请求头预设。</value>
   </data>
-  <data name="Form_PreviewDetails" xml:space="preserve">
-    <value>{0} · {1} · 可用空间 {2}</value>
+  <data name="Form_FreeSpace" xml:space="preserve">
+    <value>可用空间 {0}</value>
   </data>
   <data name="Form_Unknown" xml:space="preserve">
     <value>未知</value>
@@ -1013,5 +1016,201 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="Form_PreviewError" xml:space="preserve">
     <value>预检失败，请检查链接、请求头和网络连接。</value>
+  </data>
+  <data name="Form_Mirrors.Header" xml:space="preserve">
+    <value>备用镜像</value>
+  </data>
+  <data name="Form_Mirrors.PlaceholderText" xml:space="preserve">
+    <value>每行输入一个地址</value>
+  </data>
+  <data name="Form_BadMirror" xml:space="preserve">
+    <value>请填写不含账号密码的 HTTP 或 HTTPS 镜像地址。</value>
+  </data>
+  <data name="Clip_Start.Content" xml:space="preserve">
+    <value>新建下载</value>
+  </data>
+  <data name="Clip_Found" xml:space="preserve">
+    <value>检测到来自 {0} 的链接</value>
+  </data>
+  <data name="Set_Header_Automation.Text" xml:space="preserve">
+    <value>自动化与下载规则</value>
+  </data>
+  <data name="Set_Clipboard.Text" xml:space="preserve">
+    <value>监听剪贴板</value>
+  </data>
+  <data name="Set_ClipboardDesc.Text" xml:space="preserve">
+    <value>复制下载链接时在窗口内提示，可在开始下载前确认保存位置。</value>
+  </data>
+  <data name="Set_SmartLimit.Text" xml:space="preserve">
+    <value>智能限速</value>
+  </data>
+  <data name="Set_SmartLimitDesc.Text" xml:space="preserve">
+    <value>独占全屏游戏、演示模式或 Zoom、Teams、腾讯会议、Webex 位于前台时，限速至 512 KiB/s。已有更低的限速时沿用低值。</value>
+  </data>
+  <data name="Rules_Title.Text" xml:space="preserve">
+    <value>下载规则</value>
+  </data>
+  <data name="Rules_Hint.Text" xml:space="preserve">
+    <value>拖拽调整优先级，按顺序应用首条匹配规则。规则目录优先，手动设置的速度和请求头优先。</value>
+  </data>
+  <data name="Rules_Add.Content" xml:space="preserve">
+    <value>添加规则</value>
+  </data>
+  <data name="Rules_Edit.Content" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="Rules_Remove.Content" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Rule_Title" xml:space="preserve">
+    <value>下载规则</value>
+  </data>
+  <data name="Rule_Domain" xml:space="preserve">
+    <value>精确域名（如 example.com）</value>
+  </data>
+  <data name="Rule_Types" xml:space="preserve">
+    <value>扩展名（如 zip, pdf）</value>
+  </data>
+  <data name="Rule_Min" xml:space="preserve">
+    <value>最小大小（MiB）</value>
+  </data>
+  <data name="Rule_Max" xml:space="preserve">
+    <value>最大大小（MiB）</value>
+  </data>
+  <data name="Rule_Folder" xml:space="preserve">
+    <value>保存目录（绝对路径）</value>
+  </data>
+  <data name="Rule_Speed" xml:space="preserve">
+    <value>任务限速（KiB/s）</value>
+  </data>
+  <data name="Rule_Headers" xml:space="preserve">
+    <value>请求头预设</value>
+  </data>
+  <data name="Rule_HeadersHint" xml:space="preserve">
+    <value>请指定域名。手动预设仅适用于默认端口的 HTTPS 请求。</value>
+  </data>
+  <data name="Rule_AllHosts" xml:space="preserve">
+    <value>所有域名</value>
+  </data>
+  <data name="Rule_None" xml:space="preserve">
+    <value>沿用原请求头</value>
+  </data>
+  <data name="Rule_Invalid" xml:space="preserve">
+    <value>请检查域名、大小范围和目录，并至少设置一项操作。</value>
+  </data>
+  <data name="Time_Weekday" xml:space="preserve">
+    <value>工作日</value>
+  </data>
+  <data name="Time_Weekend" xml:space="preserve">
+    <value>周末</value>
+  </data>
+  <data name="Time_Title.Text" xml:space="preserve">
+    <value>分时限速</value>
+  </data>
+  <data name="Time_Name" xml:space="preserve">
+    <value>限速时段</value>
+  </data>
+  <data name="Time_Add.Content" xml:space="preserve">
+    <value>添加时段</value>
+  </data>
+  <data name="Time_Hint.Text" xml:space="preserve">
+    <value>使用本地时间，跨午夜按开始日计算。与全局、智能限速重叠时取最低值。</value>
+  </data>
+  <data name="Time_Start" xml:space="preserve">
+    <value>开始时间（HH:mm）</value>
+  </data>
+  <data name="Time_End" xml:space="preserve">
+    <value>结束时间（HH:mm）</value>
+  </data>
+  <data name="Time_Cap" xml:space="preserve">
+    <value>总限速（KiB/s）</value>
+  </data>
+  <data name="Time_Invalid" xml:space="preserve">
+    <value>请填写两个不同的有效时间和正整数限速值。</value>
+  </data>
+  <data name="Fix_Retry" xml:space="preserve">
+    <value>重试</value>
+  </data>
+  <data name="Fix_Resume" xml:space="preserve">
+    <value>开始</value>
+  </data>
+  <data name="Fix_Folder.Content" xml:space="preserve">
+    <value>更换目录并开始</value>
+  </data>
+  <data name="Fix_Replace.Content" xml:space="preserve">
+    <value>更换链接</value>
+  </data>
+  <data name="Fix_Link" xml:space="preserve">
+    <value>链接可能已失效或需要登录，请更换链接或编辑请求头。</value>
+  </data>
+  <data name="Fix_Limited" xml:space="preserve">
+    <value>服务器繁忙或限流，请稍后重试。</value>
+  </data>
+  <data name="Fix_Wait" xml:space="preserve">
+    <value>服务器繁忙或限流，将于 {0} 自动重试。</value>
+  </data>
+  <data name="Fix_Network" xml:space="preserve">
+    <value>网络连接中断，请检查网络。</value>
+  </data>
+  <data name="NewDialog_Import.Content" xml:space="preserve">
+    <value>导入 TXT</value>
+  </data>
+  <data name="NewDialog_ReadError" xml:space="preserve">
+    <value>无法读取链接文件。</value>
+  </data>
+  <data name="NewDialog_SkipRules.Content" xml:space="preserve">
+    <value>本次跳过下载规则</value>
+  </data>
+  <data name="NewDialog_Blocks.Header" xml:space="preserve">
+    <value>可信分块清单</value>
+  </data>
+  <data name="NewDialog_Blocks.Description" xml:space="preserve">
+    <value>首行填块大小（256–32768 KiB），随后每行填一个 SHA-256。</value>
+  </data>
+  <data name="NewDialog_InvalidBlocks" xml:space="preserve">
+    <value>请检查分块大小和 SHA-256 清单。</value>
+  </data>
+  <data name="NewDialog_Advanced.Text" xml:space="preserve">
+    <value>高级选项</value>
+  </data>
+  <data name="NewDialog_ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="NewDialog_Category" xml:space="preserve">
+    <value>分类</value>
+  </data>
+  <data name="NewDialog_HeadersSummary" xml:space="preserve">
+    <value>请求头</value>
+  </data>
+  <data name="NewDialog_Mirror" xml:space="preserve">
+    <value>镜像</value>
+  </data>
+  <data name="NewDialog_Timer" xml:space="preserve">
+    <value>定时</value>
+  </data>
+  <data name="NewDialog_Total" xml:space="preserve">
+    <value>共 {0} 条</value>
+  </data>
+  <data name="NewDialog_New" xml:space="preserve">
+    <value>新增 {0}</value>
+  </data>
+  <data name="NewDialog_Repeated" xml:space="preserve">
+    <value>重复 {0}</value>
+  </data>
+  <data name="NewDialog_Conflicts" xml:space="preserve">
+    <value>冲突 {0}</value>
+  </data>
+  <data name="NewDialog_Rule" xml:space="preserve">
+    <value>规则 {0}</value>
+  </data>
+  <data name="NewDialog_Default" xml:space="preserve">
+    <value>任务设置</value>
+  </data>
+
+  <data name="Rules_Up.Content" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="Rules_Down.Content" xml:space="preserve">
+    <value>下移</value>
   </data>
 </root>

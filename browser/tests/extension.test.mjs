@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { defaults, matches, directUrl } from "../extension/rules.mjs";
+import { defaults, matches, directUrl, cookieSite, downloadMessage } from "../extension/rules.mjs";
 
 const rules = { ...defaults, enabled: true };
 const item = {
@@ -64,4 +64,50 @@ test("only a positive native response cancels the original, suggest always runs 
         assert.equal(count, 1);
         assert.equal(cancelled, reply === true ? 1 : 0);
     }
+});
+
+test("site grants accept one exact host and cookies are optional", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url)));
+    assert.ok(!manifest.permissions.includes("cookies"));
+    assert.deepEqual(manifest.optional_permissions, ["cookies"]);
+    assert.equal(defaults.shareCookies, false);
+    assert.equal(cookieSite(" EXAMPLE.org "), "example.org");
+    for (const invalid of ["", "*.org", "https://example.org", "a.org:444", "a.org/file", "a@b.org"])
+        assert.equal(cookieSite(invalid), null);
+});
+
+test("no cookie lookup for disabled, unlisted, redirected or insecure sites", async () => {
+    const options = { ...defaults, cookieSites: ["example.org"], shareCookies: true };
+    globalThis.chrome = {};
+    for (const [link, source, prefs] of [
+        ["https://example.org/a", null, { ...options, shareCookies: false }],
+        ["https://cdn.example.org/a"], ["https://other.org/a"], ["http://example.org/a"],
+        ["https://example.org:8443/a"], ["https://example.org/a", "https://other.org/a"]
+    ]) {
+        assert.deepEqual(await downloadMessage(new URL(link), source || link, prefs || options), { url: link });
+    }
+});
+
+test("only approved downloads receive URL-matched cookies and revocation prevents handoff", async () => {
+    const options = { ...defaults, cookieSites: ["cdn.example.com"], shareCookies: true };
+    let allowed = true, reads = 0;
+    globalThis.chrome = {
+        permissions: { contains: async grant => {
+            assert.deepEqual(grant, { origins: ["https://cdn.example.com/*"], permissions: ["cookies"] });
+            return allowed;
+        } },
+        cookies: { getAll: async query => {
+            assert.deepEqual(query, { url: item.url });
+            reads++;
+            return [{ name: "id", value: "mock" }, { name: "pref", value: "a=b" }];
+        } }
+    };
+    const message = () => downloadMessage(new URL(item.url), item.url, options);
+    assert.deepEqual(await message(), { url: item.url, cookie: "id=mock; pref=a=b" });
+    allowed = false;
+    await assert.rejects(message);
+    assert.equal(reads, 1);
+    allowed = true;
+    chrome.cookies.getAll = async () => [{ name: "id", value: "x\r\nOther: y" }];
+    await assert.rejects(message);
 });

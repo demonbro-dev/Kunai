@@ -323,6 +323,64 @@ namespace Kunai.Views
             return null;
         }
 
+        private async void OnRecover(object sender, RoutedEventArgs args)
+        {
+            if (_isDialogOpen || sender is not Button { DataContext: DownloadMission mission, Tag: string action }
+                || !mission.ShowRetry)
+            {
+                return;
+            }
+
+            var downloads = App.Services.GetRequiredService<IDownloadService>();
+            _isDialogOpen = true;
+            try
+            {
+                if (action == "replace")
+                {
+                    await ReplaceSourceDialog.ShowAsync(XamlRoot, mission, downloads);
+                    return;
+                }
+
+                if (action == "folder")
+                {
+                    var picker = WinUIEx.WindowExtensions.CreateFolderPicker(App.Window);
+                    picker.FileTypeFilter.Add("*");
+                    if (await picker.PickSingleFolderAsync() is not { } folder)
+                    {
+                        return;
+                    }
+
+                    var result = await downloads.EditMissionAsync(mission, new DownloadOptions(folder.Path, mission.FileName, false)
+                    {
+                        ProtectedHeaders = mission.ProtectedHeaders,
+                        SpeedLimitBytesPerSecond = mission.SpeedLimitBytesPerSecond,
+                        ExpectedSha256 = mission.ExpectedSha256,
+                        Manifest = mission.Manifest,
+                        Mirrors = mission.Mirrors,
+                        StartAt = mission.StartAt,
+                        PauseAt = mission.PauseAt,
+                    });
+                    if (result != EditResult.Saved)
+                    {
+                        ViewModel.StatusMessage = Loc.Get(result == EditResult.Conflict ? "Form_Conflict" : "Form_StorageError");
+                        ViewModel.IsStatusVisible = true;
+                        return;
+                    }
+                }
+
+                await downloads.ResumeMissionAsync(mission);
+            }
+            catch (Exception ex)
+            {
+                ViewModel.StatusMessage = ex.Message;
+                ViewModel.IsStatusVisible = true;
+            }
+            finally
+            {
+                _isDialogOpen = false;
+            }
+        }
+
         private async void OnNewMissionsRequested(object? sender, EventArgs e)
         {
             if (XamlRoot is null || _isDialogOpen)

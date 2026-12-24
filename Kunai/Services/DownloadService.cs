@@ -75,10 +75,10 @@ namespace Kunai.Services
             ActiveMissions.CollectionChanged += OnActiveMissionsChanged;
             CompletedMissions.CollectionChanged += OnCompletedMissionsChanged;
 
-            _rateLimiter.UpdateLimit(settings.Current.SpeedLimitBytesPerSecond);
+            _rateLimiter.UpdateLimit(BandwidthWindow.Limit(settings.Current, false, DateTime.Now));
             settings.Changed += (_, updated) =>
             {
-                _rateLimiter.UpdateLimit(updated.SpeedLimitBytesPerSecond);
+                _rateLimiter.UpdateLimit(BandwidthWindow.Limit(updated, _smartActive, DateTime.Now));
                 UiInvoke(ScheduleQueuedMissions);
             };
 
@@ -109,6 +109,13 @@ namespace Kunai.Services
                     FromBrowser = fromBrowser,
                 },
                 cancellationToken);
+
+        public Task<IReadOnlyList<DownloadMission>> CreateBrowserMissionAsync(string url, string? cookie) =>
+            CreateMissionsAsync([url], new DownloadOptions(ResolveDownloadsFolder(), null, _settings.Current.CategorizeDownloads)
+            {
+                FromBrowser = true,
+                BrowserCookie = cookie,
+            });
 
         public Task<IReadOnlyList<DownloadMission>> CreateMissionsAsync(
             IEnumerable<string> sourceUris,
@@ -146,8 +153,12 @@ namespace Kunai.Services
                     Id = Guid.NewGuid().ToString("N"),
                     FileName = Path.GetFileName(target),
                     SourceUri = text,
+                    Mirrors = options.Mirrors,
+                    Manifest = options.Manifest,
+                    RulesPending = !options.SkipRules && _settings.Current.DownloadRules.Count > 0,
                     TargetPath = target,
                     FromBrowser = options.FromBrowser,
+                    BrowserCookie = options.BrowserCookie,
                     ProtectedHeaders = HeadersFor(options, uri),
                     ExpectedSha256 = options.ExpectedSha256,
                     SpeedLimitBytesPerSecond = options.SpeedLimitBytesPerSecond,
@@ -188,6 +199,7 @@ namespace Kunai.Services
             // would otherwise leave.
             UiInvoke(() =>
             {
+                mission.BrowserCookie = null;
                 if (ActiveMissions.Contains(mission))
                 {
                     ActiveMissions.Remove(mission);
@@ -465,46 +477,12 @@ namespace Kunai.Services
             {
                 mission.Sha256 = string.Empty;
                 mission.State = MissionState.Downloading;
+                mission.RetryAt = null;
                 mission.FailureReason = string.Empty;
                 mission.BytesPerSecond = 0;
                 RaiseMissionUpdated(mission);
 
-                using var client = await CreateClientAsync(mission);
-
-                // Server names reserve a path against the UI-owned active list.
-                var plan = await ProbeAsync(client, mission, token);
-                token.ThrowIfCancellationRequested();
-
-                plan = ApplyServerFileName(mission, plan);
-                Directory.CreateDirectory(Path.GetDirectoryName(plan.PartPath)!);
-                PrepareChunkState(mission, plan);
-
-                var doneBytes = CompletedBytes(mission, plan.TotalBytes);
-
-                mission.SupportsResume = plan.SupportsRange;
-                mission.TotalBytes = plan.TotalBytes;
-                mission.SegmentCount = plan.Connections;
-                mission.ReceivedBytes = doneBytes;
-                mission.TransferStartedAt = DateTimeOffset.Now;
-                mission.TransferStartBytes = doneBytes;
-                mission.AverageBytesPerSecond = 0;
-                RaiseMissionUpdated(mission);
-
-                _logger.LogInformation(
-                    "Starting {FileName}: {Total} bytes, {Connections} connection(s), {Chunks} chunk(s), {Done} already done, resume: {Resume}.",
-                    mission.FileName,
-                    plan.TotalBytes,
-                    plan.Connections,
-                    mission.ChunkDone.Length,
-                    doneBytes,
-                    plan.SupportsRange);
-
-                CheckDestination(mission, plan);
-                await TransferAsync(client, mission, plan, pump, token).ConfigureAwait(false);
-                if (mission.ExpectedSha256.Length > 0)
-                {
-                    await VerifyBeforeCommitAsync(mission, plan, token).ConfigureAwait(false);
-                }
+                var plan = await FetchAsync(mission, pump, token);
                 token.ThrowIfCancellationRequested();
                 CheckDestination(mission, plan, committing: true);
                 await CommitAsync(mission, plan, token).ConfigureAwait(false);
@@ -515,6 +493,10 @@ namespace Kunai.Services
                     mission.BytesPerSecond = 0;
                     mission.PauseAt = null;
                     mission.ProtectedHeaders = null;
+                    mission.Manifest = string.Empty;
+                    mission.Mirrors = [];
+                    mission.ActiveMirror = null;
+                    mission.BrowserCookie = null;
                     mission.State = MissionState.Completed;
                     mission.CompletedAt = DateTimeOffset.Now;
                     mission.ChunkSize = 0;
@@ -548,6 +530,7 @@ namespace Kunai.Services
                     {
                         mission.ReceivedBytes = CompletedBytes(mission, mission.TotalBytes);
                     }
+
                     mission.State = asFailure ? MissionState.Failed
                         : mission.SupportsResume ? MissionState.Paused : MissionState.Ready;
 
@@ -598,6 +581,7 @@ namespace Kunai.Services
                     {
                         mission.ReceivedBytes = CompletedBytes(mission, mission.TotalBytes);
                     }
+
                     mission.State = MissionState.Failed;
                     if (ex is ChecksumMismatchException)
                     {
@@ -605,8 +589,16 @@ namespace Kunai.Services
                         mission.ChunkDone = [];
                         mission.ReceivedBytes = 0;
                     }
+
                     mission.FailureReason = ex switch
                     {
+                        HttpRequestException
+                        {
+                            StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                            or HttpStatusCode.Gone or HttpStatusCode.NotFound
+                        } => Loc.Get("Fix_Link"),
+                        BusyException => Loc.Get("Fix_Limited"),
+                        _ when IsNetworkInterruption(ex) => Loc.Get("Fix_Network"),
                         ChecksumMismatchException => Loc.Get("Mission_HashMismatch"),
                         SourceChangedException => Loc.Get("Status_SourceChanged"),
                         _ => ex.Message,
@@ -674,12 +666,12 @@ namespace Kunai.Services
         private Task<TransferPlan> ProbeAsync(
             HttpClient client,
             DownloadMission mission,
-            CancellationToken token) =>
+            CancellationToken token, string? mirror = null) =>
             WithRetryAsync(
-                () => ProbeOnceAsync(client, mission, token),
+                () => ProbeOnceAsync(client, mission, token, mirror),
                 $"Probe for {mission.FileName}",
                 ProbeAttempts,
-                token);
+                token, mission);
 
         private async Task<TransferPlan> ProbeOnceAsync(
             HttpClient client,
@@ -785,22 +777,45 @@ namespace Kunai.Services
                 var done = mission.ChunkDone;
                 var chunkSize = mission.ChunkSize;
                 var resumed = done.Contains(true);
+                var peakBlocks = 1;
 
-                Task Download(int index, CancellationToken workerToken)
+                long rate = 0;
+                async Task Download(int index, int count, CancellationToken workerToken)
                 {
                     var from = index * chunkSize;
-                    var to = Math.Min(from + chunkSize - 1, plan.TotalBytes - 1);
-                    return DownloadChunkAsync(client, mission, handle, pump, progress,
-                        from, to, resumed, plan.Validator, workerToken);
+                    var to = Math.Min(from + count * chunkSize - 1, plan.TotalBytes - 1);
+                    var started = Stopwatch.GetTimestamp();
+                    await DownloadChunkAsync(client, mission, handle, pump, progress,
+                        from, to, resumed, plan.Validator, workerToken).ConfigureAwait(false);
+                    var seconds = Math.Max(0.001, Stopwatch.GetElapsedTime(started).TotalSeconds);
+                    var sample = (long)((to - from + 1) / seconds);
+                    var previous = Interlocked.Read(ref rate);
+                    Interlocked.Exchange(ref rate, previous == 0 ? sample : (previous * 3 + sample) / 4);
                 }
 
-                await DispatchChunksAsync(done, plan.Connections, Download, ReportActive,
-                    _logger, mission.FileName, token).ConfigureAwait(false);
+                // Keep the on-disk bitmap stable while grouping adjacent blocks into ~1 s requests.
+                int BatchSize(int index)
+                {
+                    var count = RangeBatch(Interlocked.Read(ref rate), chunkSize, done.Length - index, plan.Connections);
+                    peakBlocks = Math.Max(peakBlocks, count);
+                    return count;
+                }
+
+                await DispatchChunksAsync(done, plan.Connections, (i, ct) => Download(i, 1, ct), ReportActive,
+                    _logger, mission.FileName, token,
+                    BatchSize, Download, delay => ReportLimit(mission, delay)).ConfigureAwait(false);
+                _logger.LogInformation("Adaptive requests for {Id}: up to {Blocks} blocks.", mission.Id, peakBlocks);
             }
             finally
             {
                 ReportActive(0);
             }
+        }
+
+        internal static int RangeBatch(long rate, long block, int remaining, int connections)
+        {
+            var ceiling = Math.Min(MaximumChunkBytes / block, remaining / (2L * connections));
+            return (int)Math.Clamp(rate / block, 1, Math.Max(1, ceiling));
         }
 
         private void PublishProgress(DownloadMission mission, ProgressPump pump, long received, int read)
@@ -824,7 +839,7 @@ namespace Kunai.Services
             string? validator,
             CancellationToken token)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, mission.SourceUri);
+            using var request = new HttpRequestMessage(HttpMethod.Get, mission.ActiveMirror ?? mission.SourceUri);
             request.Headers.Range = new RangeHeaderValue(from, to);
 
             if (resumed && !string.IsNullOrEmpty(validator))
@@ -923,7 +938,7 @@ namespace Kunai.Services
         {
             var actual = await WithRetryAsync(
                 () => DownloadWholeAttemptAsync(client, mission, plan, handle, pump, progress, token),
-                $"Stream for {mission.FileName}", TransferAttempts, token).ConfigureAwait(false);
+                $"Stream for {mission.FileName}", TransferAttempts, token, mission).ConfigureAwait(false);
 
             // A retry starts at offset zero and may return fewer bytes than the failed attempt.
             // Neither a preallocated length nor a previous partial file is evidence of success.
@@ -945,7 +960,7 @@ namespace Kunai.Services
             CancellationToken token)
         {
             progress.ResetTo(0);
-            using var request = new HttpRequestMessage(HttpMethod.Get, mission.SourceUri);
+            using var request = new HttpRequestMessage(HttpMethod.Get, mission.ActiveMirror ?? mission.SourceUri);
             using var response = await SendWithTimeoutAsync(client, request, token).ConfigureAwait(false);
             EnsureTransferStatus(response);
 
@@ -1169,10 +1184,10 @@ namespace Kunai.Services
             return target;
         }
 
-        private async Task<HttpClient> CreateClientAsync(DownloadMission mission)
+        private async Task<HttpClient> CreateClientAsync(DownloadMission mission, bool mirror = false)
         {
             MissionHeaders? overrides = null;
-            if (!mission.FromBrowser && mission.ProtectedHeaders is { } blob)
+            if (!mirror && !mission.FromBrowser && mission.ProtectedHeaders is { } blob)
             {
                 try
                 {
@@ -1187,7 +1202,8 @@ namespace Kunai.Services
 
             var settings = _settings.Current;
 
-            var scoped = overrides is not null || !mission.FromBrowser &&
+            var browserCookie = mission.FromBrowser && !mirror ? mission.BrowserCookie : null;
+            var scoped = browserCookie is not null || overrides is not null || !mirror && !mission.FromBrowser &&
                 (!string.IsNullOrWhiteSpace(settings.RequestCookie) || !string.IsNullOrWhiteSpace(settings.RequestAuthorization)
                 || !string.IsNullOrWhiteSpace(settings.RequestReferer) || !string.IsNullOrWhiteSpace(settings.HostHeaderOverride));
             var handler = new SocketsHttpHandler
@@ -1195,6 +1211,7 @@ namespace Kunai.Services
                 AutomaticDecompression = DecompressionMethods.All,
                 ConnectTimeout = TimeSpan.FromSeconds(30),
                 AllowAutoRedirect = !scoped,
+                UseCookies = browserCookie is null,
             };
 
             switch (settings.ProxyMode)
@@ -1227,7 +1244,7 @@ namespace Kunai.Services
 
             var client = new HttpClient(!scoped
                 ? handler
-                : new MissionRedirectHandler(new Uri(mission.SourceUri), handler))
+                : new MissionRedirectHandler(new Uri(mission.SourceUri), handler, browserCookie))
             {
                 // Large downloads must not be cut off by a blanket timeout.
                 Timeout = Timeout.InfiniteTimeSpan,
@@ -1249,7 +1266,7 @@ namespace Kunai.Services
 
             // Browser rules can start a transfer without a manual review of its origin.
             // Keep it isolated from application secrets, including on resume after a restart.
-            if (mission.FromBrowser)
+            if (mirror || mission.FromBrowser)
             {
                 return client;
             }
@@ -1328,15 +1345,6 @@ namespace Kunai.Services
 
             foreach (var mission in _store.LoadCompleted())
             {
-                if (!string.IsNullOrEmpty(mission.TargetPath) && !File.Exists(mission.TargetPath))
-                {
-                    mission.IsFileMissing = true;
-                    _logger.LogWarning(
-                        "Completed mission \"{FileName}\" points at a missing file: {Path}.",
-                        mission.FileName,
-                        mission.TargetPath);
-                }
-
                 CompletedMissions.Add(mission);
             }
         }
@@ -1604,11 +1612,14 @@ namespace Kunai.Services
         /// backoff. Permanent failures - a 404, a source that changed - surface on the first try,
         /// and cancelling the mission stops the retries as well.
         /// </summary>
+        private static void ReportLimit(DownloadMission mission, TimeSpan delay) =>
+            UiInvoke(() => mission.RetryAt = DateTimeOffset.Now + delay);
+
         private async Task<T> WithRetryAsync<T>(
             Func<Task<T>> action,
             string description,
             int attempts,
-            CancellationToken token)
+            CancellationToken token, DownloadMission mission)
         {
             for (var attempt = 1; ; attempt++)
             {
@@ -1627,6 +1638,11 @@ namespace Kunai.Services
                         attempts,
                         (long)delay.TotalMilliseconds,
                         ex.Message);
+
+                    if (ex is BusyException)
+                    {
+                        ReportLimit(mission, delay);
+                    }
 
                     await DelayRetryAsync(delay, token).ConfigureAwait(false);
                 }
