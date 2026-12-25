@@ -1035,6 +1035,15 @@ https://example.com/another-file.iso</value>
   <data name="Set_Header_Automation.Text" xml:space="preserve">
     <value>自动化与下载规则</value>
   </data>
+  <data name="Set_BrowserIntegration.Text" xml:space="preserve">
+    <value>浏览器接管</value>
+  </data>
+  <data name="Set_BrowserIntegrationDesc.Text" xml:space="preserve">
+    <value>安装浏览器扩展和 BrowserBridge，让 Kunai 接管 Chrome 或 Edge 的下载。</value>
+  </data>
+  <data name="Set_BrowserGuide.Content" xml:space="preserve">
+    <value>在 GitHub 查看安装指南</value>
+  </data>
   <data name="Set_Clipboard.Text" xml:space="preserve">
     <value>监听剪贴板</value>
   </data>

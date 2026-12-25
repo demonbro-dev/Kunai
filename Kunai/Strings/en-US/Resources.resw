@@ -1035,6 +1035,15 @@ https://example.com/another-file.iso</value>
   <data name="Set_Header_Automation.Text" xml:space="preserve">
     <value>Automation and download rules</value>
   </data>
+  <data name="Set_BrowserIntegration.Text" xml:space="preserve">
+    <value>Browser integration</value>
+  </data>
+  <data name="Set_BrowserIntegrationDesc.Text" xml:space="preserve">
+    <value>Install the extension and BrowserBridge to send Chrome or Edge downloads to Kunai.</value>
+  </data>
+  <data name="Set_BrowserGuide.Content" xml:space="preserve">
+    <value>Setup guide on GitHub</value>
+  </data>
   <data name="Set_Clipboard.Text" xml:space="preserve">
     <value>Watch the clipboard</value>
   </data>

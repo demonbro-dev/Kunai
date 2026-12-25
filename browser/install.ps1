@@ -31,15 +31,20 @@ if ($Uninstall) {
 
 $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 [IO.Directory]::CreateDirectory($folder) | Out-Null
-& $compiler /nologo /target:exe /optimize+ "/out:$executable" (Join-Path $PSScriptRoot 'NativeHost.cs')
-if ($LASTEXITCODE -ne 0) { throw 'Failed to build the Kunai browser host.' }
+$source = Join-Path $PSScriptRoot 'NativeHost.cs'
+if (Test-Path -LiteralPath $source) {
+    & $compiler /nologo /target:exe /optimize+ "/out:$executable" $source
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to build the Kunai browser host.' }
+} else {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Kunai.BrowserHost.exe') -Destination $executable -Force
+}
 
 $manifest = [ordered]@{
     name = $hostId
     description = 'Kunai download manager'
     path = $executable
     type = 'stdio'
-    allowed_origins = @('chrome-extension://lenogbinjimahpllidhgflldadocoaah/')
+    allowed_origins = @('chrome-extension://phdbcghlejcoenoobgjimaaalimhocna/')
 }
 [IO.File]::WriteAllText($json, ($manifest | ConvertTo-Json))
 if (-not (Test-Path -LiteralPath $channel)) {
@@ -51,4 +56,4 @@ foreach ($key in $registrations) {
     if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
     Set-Item -LiteralPath $key -Value $json
 }
-Write-Output "Restart Kunai, then load this unpacked extension in Chrome or Edge: $PSScriptRoot\extension"
+Write-Output 'Kunai browser host installed. Restart Kunai and load the extension in Chrome or Edge.'

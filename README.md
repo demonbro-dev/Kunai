@@ -95,6 +95,12 @@ dotnet build Kunai\Kunai.csproj -p:Platform=x64
 .\scripts\build-msix.ps1 -Configuration Release -PackageType msixupload
 ```
 
+## 发布 GitHub Release
+
+在 GitHub Actions 中选择 **Publish GitHub Release**，点击 **Run workflow**，选择要发布的分支。工作流读取 `Kunai.csproj` 的版本，用 `vX.X.X` 创建标签和同名 Release，并上传未签名的三架构 MSIXBundle、BrowserBridge ZIP 和扩展 ZIP。两个 ZIP 只需仓库中的公钥。
+
+Changelog 列出上一版标签之后的提交。首次发布缺少历史标签时，工作流会从项目文件的版本变更记录确定起点。完成 Release 构建和 `./scripts/build-extension.ps1 -ZipOnly` 后，可运行 `./scripts/publish-release.ps1` 在本地预览。
+
 ## 技术栈
 
 WinUI 3 (Windows App SDK 2.7) / .NET 10 / MSIX / CommunityToolkit.Mvvm / WinUIEx

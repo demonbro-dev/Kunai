@@ -6,10 +6,12 @@ using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 
+[assembly: System.Reflection.AssemblyVersion("1.0.4.0")]
+
 // Built by the Windows .NET Framework compiler so the browser doesn't need a .NET SDK.
 internal static class NativeHost
 {
-    private const string Extension = "chrome-extension://lenogbinjimahpllidhgflldadocoaah/";
+    private const string Extension = "chrome-extension://phdbcghlejcoenoobgjimaaalimhocna/";
     private const int MaxMessageBytes = 32 * 1024;
 
     private static int Main(string[] args)

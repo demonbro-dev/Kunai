@@ -2,7 +2,17 @@
 
 此扩展需要本仓库中带浏览器支持的 Kunai。扩展和本机连接程序均为可选组件，安装 MSIX 不会自动安装它们。
 
-## 安装
+## 使用发布包
+
+从 [GitHub Releases](https://github.com/demonbro-dev/Kunai/releases) 的 **Assets** 下载同一版本的 `Kunai-Extension-*.zip` 和 `Kunai-BrowserBridge-*.zip`。
+
+Download both ZIP files for the same version from **Assets** on [GitHub Releases](https://github.com/demonbro-dev/Kunai/releases).
+
+解压 Kunai-BrowserBridge ZIP，在解压目录运行 `pwsh -NoProfile -File .\install.ps1`，然后重启 Kunai。将 Kunai-Extension ZIP 解压到固定目录，通过浏览器扩展管理页的开发人员模式加载该目录。已有旧 ID 的用户请移除旧扩展，再加载新版并重新确认网站授权。CRX3 适用于允许安装该签名包的环境。
+
+Extract the Kunai-BrowserBridge ZIP, run `pwsh -NoProfile -File .\install.ps1` from its folder and restart Kunai. Extract the Kunai-Extension ZIP to a permanent folder and load it in developer mode. When the extension ID changes, remove the old extension and review site permissions in the new one.
+
+## 从源码安装
 
 1. 安装新版 Kunai，然后从托盘菜单彻底退出。用普通用户身份在仓库根目录运行以下命令。
 
@@ -36,10 +46,10 @@
 
 安装脚本使用系统自带的 .NET Framework 编译器，在 `%LOCALAPPDATA%\Kunai\BrowserBridge` 生成连接程序、主机清单和随机通道标识，并在当前用户的 Chrome 和 Edge `NativeMessagingHosts` 注册 `dev.skarledd.kunai`。扩展通过 Native Messaging 与连接程序通信，后者通过仅限当前用户的命名管道联系 Kunai。无需管理员权限或监听网络端口。
 
-卸载时，在浏览器扩展管理页面移除 Kunai，退出 Kunai 后运行以下命令。
+卸载本机连接程序时，退出 Kunai，在连接程序 ZIP 的解压目录或源码的 `browser` 目录运行以下命令。请将两个脚本放在同一目录。浏览器扩展可在扩展管理页单独移除。
 
 ```powershell
-pwsh -NoProfile -File .\browser\install.ps1 -Uninstall
+pwsh -NoProfile -File .\uninstall.ps1
 ```
 
 ## English
@@ -50,7 +60,11 @@ Automatic capture is off by default. Click the toolbar icon, enable capture, cho
 
 Kunai receives the download URL, including its query. Cookie sharing is off by default. Enable it in the popup, enter an exact download host such as `files.example.org` and approve the browser prompt. Each HTTPS host requires separate permission. Only matching unpartitioned cookies are shared for that task in memory, never for redirects, mirrors or replacement links. Revoking a host or disabling sharing affects future tasks. Browser tasks ignore custom Host, Referer, Cookie and Authorization headers in Kunai. The browser cancels its copy only after Kunai accepts the task. A queued transfer can still fail. Use the browser for unsupported sign-in flows, POST and single-use links.
 
-The installer registers a per-user native host for both browsers. To remove it, remove the extension from each browser, exit Kunai and run the uninstall command above.
+The installer registers a per-user native host for both browsers. To remove the host, exit Kunai and run `pwsh -NoProfile -File .\uninstall.ps1` from the folder containing both scripts. Remove the extension separately in each browser.
+
+## Packaging
+
+Run `pwsh -NoProfile -File scripts/build-extension.ps1` from the repository root with Edge and the matching private key available. The script reads the key from `%LOCALAPPDATA%\Kunai\Signing\extension.pem` or `-KeyPath` and writes the three packages under `artifacts/browser/<version>`. Keep an offline backup of the key outside the repository.
 
 ## Tests
 
