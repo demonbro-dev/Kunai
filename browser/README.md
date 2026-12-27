@@ -1,16 +1,28 @@
-# Kunai 浏览器扩展 · Edge / Chrome
+# Kunai 浏览器扩展（Edge / Chrome）
 
 此扩展需要本仓库中带浏览器支持的 Kunai。扩展和本机连接程序均为可选组件，安装 MSIX 不会自动安装它们。
 
 ## 使用发布包
 
-从 [GitHub Releases](https://github.com/demonbro-dev/Kunai/releases) 的 **Assets** 下载同一版本的 `Kunai-Extension-*.zip` 和 `Kunai-BrowserBridge-*.zip`。
+1. 在 Kunai 打开「设置 → 自动化与下载规则」，找到 BrowserBridge，点击「安装」。如果已安装，直接进入下一步。
+2. 从 [GitHub Releases](https://github.com/demonbro-dev/Kunai/releases) 的 **Assets** 下载与 Kunai 版本一致的 `Kunai-Extension-*.zip`，解压到固定目录。通过 Kunai 安装连接程序后，无需再下载 BrowserBridge 压缩包。
+3. 打开 `edge://extensions` 或 `chrome://extensions`，启用「开发人员模式」，点击「加载解压缩的扩展」，选择包含 `manifest.json` 的目录。两个浏览器都要使用时，分别加载一次。
+4. 点击浏览器工具栏中的 Kunai 图标，选择「测试连接」。看到「已连接到 Kunai」后，右键点击 HTTP(S) 文件直链，选择「使用 Kunai 下载」。
 
-Download both ZIP files for the same version from **Assets** on [GitHub Releases](https://github.com/demonbro-dev/Kunai/releases).
+更新时，将新版扩展解压到原目录，在扩展管理页点击「重新加载」。如果扩展 ID 已更换，请移除旧扩展，再加载新版并重新确认网站授权。CRX3 适用于允许安装该签名包的环境。
 
-解压 Kunai-BrowserBridge ZIP，在解压目录运行 `pwsh -NoProfile -File .\install.ps1`，然后重启 Kunai。将 Kunai-Extension ZIP 解压到固定目录，通过浏览器扩展管理页的开发人员模式加载该目录。已有旧 ID 的用户请移除旧扩展，再加载新版并重新确认网站授权。CRX3 适用于允许安装该签名包的环境。
+### 连接失败时
 
-Extract the Kunai-BrowserBridge ZIP, run `pwsh -NoProfile -File .\install.ps1` from its folder and restart Kunai. Extract the Kunai-Extension ZIP to a permanent folder and load it in developer mode. When the extension ID changes, remove the old extension and review site permissions in the new one.
+- 在 Kunai 的 BrowserBridge 设置中点击「测试连接」。如果失败，点击「修复」，再回到扩展面板测试。
+- 如果 Kunai 内测试成功、扩展仍连不上，请确认加载的是同一版本的扩展，并在浏览器中重新加载。扩展面板的测试会经过浏览器和本机连接程序，Kunai 内的测试只检查本机通信通道。
+
+### 手动安装连接程序
+
+如果设置中没有安装按钮，或修复失败，可从同一版本的 **Assets** 下载 `Kunai-BrowserBridge-*.zip`。从托盘退出 Kunai，解压后在该目录用普通用户身份运行以下命令，再启动 Kunai。
+
+```powershell
+pwsh -NoProfile -File .\install.ps1
+```
 
 ## 从源码安装
 
@@ -46,7 +58,7 @@ Extract the Kunai-BrowserBridge ZIP, run `pwsh -NoProfile -File .\install.ps1` f
 
 安装脚本使用系统自带的 .NET Framework 编译器，在 `%LOCALAPPDATA%\Kunai\BrowserBridge` 生成连接程序、主机清单和随机通道标识，并在当前用户的 Chrome 和 Edge `NativeMessagingHosts` 注册 `dev.skarledd.kunai`。扩展通过 Native Messaging 与连接程序通信，后者通过仅限当前用户的命名管道联系 Kunai。无需管理员权限或监听网络端口。
 
-卸载本机连接程序时，退出 Kunai，在连接程序 ZIP 的解压目录或源码的 `browser` 目录运行以下命令。请将两个脚本放在同一目录。浏览器扩展可在扩展管理页单独移除。
+在 Kunai 的「设置 → 自动化与下载规则」中，点击 BrowserBridge 旁的「卸载」。如需手动卸载，先从托盘退出 Kunai，再在连接程序 ZIP 的解压目录或源码的 `browser` 目录运行以下命令。请将两个脚本放在同一目录。浏览器扩展可在扩展管理页单独移除。
 
 ```powershell
 pwsh -NoProfile -File .\uninstall.ps1
@@ -54,13 +66,22 @@ pwsh -NoProfile -File .\uninstall.ps1
 
 ## English
 
-Install a Kunai build with browser support, exit it from the tray, then run the installation command above from the repository root as your regular user. In `edge://extensions` or `chrome://extensions`, enable developer mode and load the unpacked [extension](extension) directory. Keep that directory in place. Right-click a public HTTP(S) file link and choose **Download with Kunai**.
+1. In Kunai, open **Settings → Automation and download rules** and select **Install** next to BrowserBridge. Skip this step if already installed.
+2. Download `Kunai-Extension-*.zip` for your version from [GitHub Releases](https://github.com/demonbro-dev/Kunai/releases) and extract it to a permanent folder.
+3. Open `edge://extensions` or `chrome://extensions`, enable developer mode, select **Load unpacked** and choose the folder containing `manifest.json`.
+4. Open the extension popup and select **Test connection** to check the entire connection from the browser to Kunai.
+
+If the test fails, use **Test connection** in Kunai to check the local channel. Select **Repair** if needed, then reload the matching extension and test again from the browser.
+
+For manual installation, download and extract the matching `Kunai-BrowserBridge-*.zip`, exit Kunai from the tray, run `pwsh -NoProfile -File .\install.ps1` in the extracted folder and restart Kunai.
+
+**From source** — Exit Kunai and run `pwsh -NoProfile -File .\browser\install.ps1` from the repository root as your regular user. In `edge://extensions` or `chrome://extensions`, enable developer mode and load the unpacked [extension](extension) directory. Keep that directory in place. Right-click a public HTTP(S) file link and choose **Download with Kunai**.
 
 Automatic capture is off by default. Click the toolbar icon, enable capture, choose filters and save. All filters apply together. Use comma-separated extensions and domains. A domain includes its subdomains and must match both ends of a redirect. Empty lists match all. A minimum of 0 MiB includes downloads of unknown size.
 
 Kunai receives the download URL, including its query. Cookie sharing is off by default. Enable it in the popup, enter an exact download host such as `files.example.org` and approve the browser prompt. Each HTTPS host requires separate permission. Only matching unpartitioned cookies are shared for that task in memory, never for redirects, mirrors or replacement links. Revoking a host or disabling sharing affects future tasks. Browser tasks ignore custom Host, Referer, Cookie and Authorization headers in Kunai. The browser cancels its copy only after Kunai accepts the task. A queued transfer can still fail. Use the browser for unsupported sign-in flows, POST and single-use links.
 
-The installer registers a per-user native host for both browsers. To remove the host, exit Kunai and run `pwsh -NoProfile -File .\uninstall.ps1` from the folder containing both scripts. Remove the extension separately in each browser.
+The installer registers a per-user native host for both browsers. To remove the host, select **Uninstall** next to BrowserBridge in Kunai. Alternatively, exit Kunai and run `pwsh -NoProfile -File .\uninstall.ps1` from the folder containing both scripts. Remove the extension separately in each browser.
 
 ## Packaging
 
