@@ -9,7 +9,10 @@ $hostId = 'dev.skarledd.kunai'
 $registrations = 'Google\Chrome', 'Microsoft\Edge' | ForEach-Object {
     "HKCU:\Software\$_\NativeMessagingHosts\$hostId"
 }
-$folder = if ($BuildOnly) { [IO.Path]::GetFullPath($BuildOnly) } else {
+$managed = Join-Path $env:LOCALAPPDATA 'Packages\Skarledd.Kunai_t05qxqj0r0xz2\LocalState\BrowserBridge'
+$folder = if ($BuildOnly) { [IO.Path]::GetFullPath($BuildOnly) } elseif (Test-Path (Join-Path $managed 'channel.txt')) {
+    $managed
+} else {
     Join-Path $env:LOCALAPPDATA 'Kunai\BrowserBridge'
 }
 $executable = Join-Path $folder 'Kunai.BrowserHost.exe'
@@ -22,7 +25,16 @@ if ($Uninstall) {
             Remove-Item -LiteralPath $key
         }
     }
-    foreach ($file in $json, $channel, $executable) {
+    if ($folder -eq $managed) {
+        $task = 'Kunai BrowserBridge Cleanup ' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        $scheduler = New-Object -ComObject Schedule.Service
+        $scheduler.Connect()
+        $root = $scheduler.GetFolder('\')
+        if ($root.GetTasks(0) | Where-Object Name -eq $task) {
+            $root.DeleteTask($task, 0)
+        }
+    }
+    foreach ($file in $json, $channel, $executable, (Join-Path $folder 'cleanup.txt')) {
         if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
     }
     Write-Output 'Kunai browser host removed. Restart Kunai to close the listener.'

@@ -8,6 +8,42 @@ namespace Kunai.Tests
     public sealed class PortableQueueTests
     {
         [Fact]
+        public void Queue_file_round_trip_restores_order_and_uses_the_new_destination()
+        {
+            var folder = Directory.CreateTempSubdirectory("kunai-queue-");
+            try
+            {
+                var path = Path.Combine(folder.FullName, "batch.kunai");
+                var missions = Enumerable.Range(1, 12).Select(index => new DownloadMission
+                {
+                    Id = $"task-{index}",
+                    SourceUri = $"https://example.org/{index}.bin",
+                    FileName = $"item-{index}.bin",
+                    KeepFileName = true,
+                    SpeedLimitBytesPerSecond = index * 1024,
+                    ExpectedSha256 = new string('a', 64),
+                }).ToList();
+                File.WriteAllBytes(path, PortableQueue.Capture(missions).Serialize());
+                var imported = PortableQueue.Parse(File.ReadAllBytes(path));
+                Assert.Equal(missions.Select(m => m.SourceUri), imported.Tasks.Select(t => t.Url));
+                for (int i = 0; i < missions.Count; i++)
+                {
+                    var options = imported.Tasks[i].AtDestination(folder.FullName);
+                    Assert.Equal(folder.FullName, options.Folder);
+                    Assert.Equal(missions[i].SpeedLimitBytesPerSecond, options.SpeedLimitBytesPerSecond);
+                    Assert.Equal(missions[i].ExpectedSha256, options.ExpectedSha256);
+                    Assert.Equal(missions[i].FileName, imported.Tasks[i].Name);
+                    Assert.True(options.SkipRules);
+                    Assert.True(options.FromBrowser);
+                }
+            }
+            finally
+            {
+                folder.Delete(true);
+            }
+        }
+
+        [Fact]
         public void Export_keeps_order_and_transfer_settings_but_excludes_private_state()
         {
             var first = new DownloadMission

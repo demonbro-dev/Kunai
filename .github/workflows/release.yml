@@ -30,10 +30,10 @@ jobs:
       - name: Build browser ZIPs
         run: ./scripts/build-extension.ps1 -ZipOnly
 
-      - name: Build and verify the Release bundle
-        run: pwsh -NoProfile -File scripts/build-msix.ps1 -Configuration Release -PackageType msixbundle
+      - name: Build and verify the Store upload and its Release bundle
+        run: pwsh -NoProfile -File scripts/build-msix.ps1 -Configuration Release -PackageType msixupload
 
-      - name: Publish the selected commit and three assets
+      - name: Publish the selected commit and four assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/publish-release.ps1 -Publish

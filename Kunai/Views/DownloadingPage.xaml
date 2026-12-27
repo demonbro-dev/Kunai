@@ -60,7 +60,9 @@
                 </StackPanel>
             </Button>
 
-            <ToggleButton IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}">
+            <ToggleButton
+                IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}"
+                SizeChanged="OnMultiSelectSizeChanged">
                 <!--
                     The tip is content rather than a string on the attached property: only a
                     nested element can carry x:Uid and pick up the localized string.
@@ -76,6 +78,8 @@
 
             <Button
                 x:Name="QueueMenu"
+                Padding="11,0"
+                VerticalContentAlignment="Center"
                 AutomationProperties.AutomationId="QueueMenu">
                 <Button.Flyout>
                     <MenuFlyout>

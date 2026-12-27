@@ -932,6 +932,11 @@
                             AutomationProperties.AutomationId="BrowserSetupGuide"
                             NavigateUri="https://github.com/demonbro-dev/Kunai/blob/main/browser/README.md" />
                     </Grid>
+
+                    <Border
+                        Height="1"
+                        Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
                     <Grid
                         x:Name="BridgeControls"
                         Loaded="OnBridgeLoaded"
@@ -945,6 +950,12 @@
                             <TextBlock
                                 Text="BrowserBridge"
                                 Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                x:Name="BridgeVersion"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Visibility="Collapsed"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                TextWrapping="Wrap" />
                             <TextBlock
                                 x:Name="BridgeStatus"
                                 AutomationProperties.LiveSetting="Polite"
@@ -1355,62 +1366,6 @@
                 </Expander.Header>
 
                 <StackPanel>
-                    <Grid ColumnSpacing="16" Padding="0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock
-                                x:Uid="Update_Auto"
-                                x:Name="UpdateLabel"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                x:Uid="Update_AutoHint"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            AutomationProperties.AutomationId="AutomaticUpdateCheck"
-                            AutomationProperties.LabeledBy="{x:Bind UpdateLabel}"
-                            VerticalAlignment="Center"
-                            MinWidth="0"
-                            IsOn="{x:Bind ViewModel.CheckUpdates, Mode=TwoWay}" />
-                    </Grid>
-
-                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
-
-                    <Grid ColumnSpacing="16" Padding="0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock
-                                x:Uid="Update_Title"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                x:Name="UpdateResult"
-                                Text="{x:Bind ViewModel.AppVersion, Mode=OneTime}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Button
-                            Grid.Column="1"
-                            x:Name="CheckNow"
-                            x:Uid="Update_Now"
-                            AutomationProperties.AutomationId="CheckNow"
-                            VerticalAlignment="Center"
-                            Click="OnCheckUpdates" />
-                    </Grid>
-
-                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
-
                     <!-- Feedback: opens the issue tracker in the default browser. -->
                     <Grid ColumnSpacing="16" Padding="0,6">
                         <Grid.ColumnDefinitions>
@@ -1469,6 +1424,7 @@
 
             <!-- More =========================================================== -->
             <Expander
+                AutomationProperties.AutomationId="MoreSettings"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 IsExpanded="False"
@@ -1506,12 +1462,26 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="{x:Bind ViewModel.AppDescription}"
                                 TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="UpdateResult"
+                                AutomationProperties.LiveSetting="Polite"
+                                Visibility="Collapsed"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel
                             Grid.Column="1"
                             VerticalAlignment="Center"
                             Orientation="Horizontal"
                             Spacing="12">
+                            <HyperlinkButton
+                                x:Name="CheckNow"
+                                x:Uid="Update_Now"
+                                AutomationProperties.AutomationId="CheckNow"
+                                VerticalAlignment="Center"
+                                Padding="4,2"
+                                Click="OnCheckUpdates" />
                             <HyperlinkButton
                                 x:Uid="Set_ViewSource"
                                 VerticalAlignment="Center"
@@ -1529,6 +1499,46 @@
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="{x:Bind ViewModel.AppVersion}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Update_Auto"
+                                x:Name="UpdateLabel"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Uid="Update_AutoHint"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="0,0,-12,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.UpdateToggleText, Mode=OneWay}" />
+                            <ToggleSwitch
+                                AutomationProperties.AutomationId="AutomaticUpdateCheck"
+                                AutomationProperties.LabeledBy="{x:Bind UpdateLabel}"
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind ViewModel.CheckUpdates, Mode=TwoWay}"
+                                MinWidth="0"
+                                Padding="0"
+                                OffContent=""
+                                OnContent="" />
                         </StackPanel>
                     </Grid>
 

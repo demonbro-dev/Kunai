@@ -35,6 +35,71 @@ namespace Kunai.Tests
 
         private JsonObject ReadFile() => JsonNode.Parse(File.ReadAllText(_path))!.AsObject();
 
+        [Theory]
+        [InlineData(0, 0, 0, false)]
+        [InlineData(1, 1, 0, false)]
+        [InlineData(1, 0, 1, false)]
+        [InlineData(2, 0, 0, true)]
+        public void Completion_actions_require_a_successful_batch(int succeeded, int failed, int cancelled, bool expected)
+        {
+            Assert.Equal(expected, NotificationService.ShouldRunCompletionAction(succeeded, failed, cancelled));
+        }
+
+        [Theory]
+        [InlineData(CompletionAction.Shutdown)]
+        [InlineData(CompletionAction.Sleep)]
+        [InlineData(CompletionAction.Exit)]
+        public async Task All_preferences_survive_a_restart_without_executing_completion_actions(CompletionAction action)
+        {
+            var service = Load();
+            var settings = service.Current;
+            settings.ThreadCount = 2;
+            settings.SpeedLimitBytesPerSecond = 409600;
+            settings.UserAgent = "Kunai test";
+            settings.TempPath = Path.Combine(_directory, "temp");
+            settings.ProxyMode = ProxyMode.Custom;
+            settings.ProxyAddress = "http://127.0.0.1:8030";
+            settings.ProxyUsername = "test";
+            settings.ProxyPassword = "test-password";
+            settings.WatchClipboard = true;
+            settings.BandwidthWindows = [new BandwidthWindow(true, 60, 120, 128)];
+            settings.SmartLimit = true;
+            settings.CheckUpdates = true;
+            settings.DownloadRules = [new DownloadRule { Host = "example.org" }];
+            settings.HeaderPresets = [new HeaderPreset
+            {
+                Name = "fixture",
+                Origin = "https://example.org",
+                ProtectedHeaders = "opaque",
+            }];
+            settings.HostHeaderOverride = "example.org";
+            settings.NotifyOnDownloadCompleted = false;
+            settings.AggregateNotifications = true;
+            settings.PriorityNotifications = true;
+            settings.AppLanguage = "en-US";
+            settings.AppTheme = AppTheme.Dark;
+            settings.UseServerLastModified = false;
+            settings.ShowDemoTasks = true;
+            settings.AutoPasteClipboard = false;
+            settings.DownloadPath = _directory;
+            settings.CategorizeDownloads = true;
+            settings.MaxConcurrentDownloads = 7;
+            settings.RequestReferer = "https://example.org/";
+            settings.RequestCookie = "test=fixture";
+            settings.RequestAuthorization = "Bearer fixture";
+            settings.AfterAllDownloads = action;
+            settings.CloseToTray = true;
+            settings.SearchBoxPlacement = SearchBoxPlacement.TitleBar;
+            await service.SaveAsync();
+
+            var restored = Load().Current;
+            var context = AppSettingsJsonContext.Default.AppSettings;
+            Assert.Equal(JsonSerializer.Serialize(settings, context), JsonSerializer.Serialize(restored, context));
+            Assert.Equal(settings.ProxyPassword, restored.ProxyPassword);
+            Assert.Equal(settings.RequestCookie, restored.RequestCookie);
+            Assert.Equal(settings.RequestAuthorization, restored.RequestAuthorization);
+        }
+
         [Fact]
         public async Task Legacy_credentials_are_protected_immediately_and_can_be_changed_and_cleared()
         {

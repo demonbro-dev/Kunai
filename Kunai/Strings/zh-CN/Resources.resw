@@ -1246,9 +1246,6 @@ https://example.com/another-file.iso</value>
   <data name="Update_AutoHint.Text" xml:space="preserve">
     <value>从 GitHub 查询最新正式版本。</value>
   </data>
-  <data name="Update_Title.Text" xml:space="preserve">
-    <value>软件更新</value>
-  </data>
   <data name="Update_Now.Content" xml:space="preserve">
     <value>检查更新</value>
   </data>
@@ -1305,6 +1302,27 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="RuleTest_Skipped" xml:space="preserve">
     <value>此地址不能使用规则指定的请求头预设。</value>
+  </data>
+  <data name="Bridge_Updating" xml:space="preserve">
+    <value>正在更新 BrowserBridge…</value>
+  </data>
+  <data name="Bridge_UpdateFailed" xml:space="preserve">
+    <value>更新失败，请点击“修复”。</value>
+  </data>
+  <data name="Bridge_Unlinked" xml:space="preserve">
+    <value>未能注册卸载清理任务。卸载 Kunai 前请先卸载 BrowserBridge。</value>
+  </data>
+  <data name="Bridge_Version" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="Bridge_Current" xml:space="preserve">
+    <value>版本 {0}（已是最新版本）</value>
+  </data>
+  <data name="Bridge_Outdated" xml:space="preserve">
+    <value>版本 {0}（可更新至 {1}）</value>
+  </data>
+  <data name="Bridge_Newer" xml:space="preserve">
+    <value>版本 {0}（高于内置版本 {1}）</value>
   </data>
   <data name="Bridge_Install" xml:space="preserve">
     <value>安装</value>

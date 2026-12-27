@@ -124,11 +124,14 @@ namespace Kunai.Services
 
             // Only a clean batch triggers the completion action: a failure or a pause means the
             // user may still want the machine awake to deal with it.
-            if (cancelled == 0 && failed == 0 && succeeded > 0)
+            if (ShouldRunCompletionAction(succeeded, failed, cancelled))
             {
                 RunCompletionAction(settings.AfterAllDownloads, succeeded);
             }
         }
+
+        internal static bool ShouldRunCompletionAction(int succeeded, int failed, int cancelled) =>
+            succeeded > 0 && failed == 0 && cancelled == 0;
 
         public void Dispose()
         {

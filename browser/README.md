@@ -11,6 +11,12 @@
 
 更新时，将新版扩展解压到原目录，在扩展管理页点击「重新加载」。如果扩展 ID 已更换，请移除旧扩展，再加载新版并重新确认网站授权。CRX3 适用于允许安装该签名包的环境。
 
+### 更新与卸载
+
+启动 Kunai 时会检查已安装的 BrowserBridge，并用随应用提供的新版更新。旧版连接程序会迁移到 Kunai 的应用数据目录。未安装时不会自动安装。可在设置中查看当前版本和更新状态。
+
+卸载 Kunai 时，Windows 会删除应用数据中的连接程序。当前用户的计划任务会在收到卸载事件后清除 Chrome 和 Edge 的注册项，然后自行注销。如果系统策略阻止注册任务，或不希望依赖计划任务，请先在设置中卸载 BrowserBridge。浏览器扩展仍需单独移除。
+
 ### 连接失败时
 
 - 在 Kunai 的 BrowserBridge 设置中点击「测试连接」。如果失败，点击「修复」，再回到扩展面板测试。
@@ -70,6 +76,8 @@ pwsh -NoProfile -File .\uninstall.ps1
 2. Download `Kunai-Extension-*.zip` for your version from [GitHub Releases](https://github.com/demonbro-dev/Kunai/releases) and extract it to a permanent folder.
 3. Open `edge://extensions` or `chrome://extensions`, enable developer mode, select **Load unpacked** and choose the folder containing `manifest.json`.
 4. Open the extension popup and select **Test connection** to check the entire connection from the browser to Kunai.
+
+On startup, Kunai updates an existing BrowserBridge from the bundled copy and migrates older installations to its app data folder. Windows removes those files on uninstall. A per-user scheduled task removes the browser registrations after the uninstall event and then deletes itself. If task registration is blocked, uninstall BrowserBridge from Settings first.
 
 If the test fails, use **Test connection** in Kunai to check the local channel. Select **Repair** if needed, then reload the matching extension and test again from the browser.
 

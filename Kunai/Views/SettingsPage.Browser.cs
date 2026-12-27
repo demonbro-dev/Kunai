@@ -1,75 +1,75 @@
-using System.Diagnostics;
-using System.IO.Pipes;
-using System.Text.Json;
-using System.Security.Principal;
 using Kunai.Infrastructure;
 using Kunai.Localization;
 using Microsoft.UI.Xaml;
-using Microsoft.Win32;
 
 namespace Kunai.Views
 {
     public sealed partial class SettingsPage
     {
-        private const string BrowserHost = "dev.skarledd.kunai";
-        private const string BrowserOrigin = "chrome-extension://phdbcghlejcoenoobgjimaaalimhocna/";
-
-        private void OnBridgeLoaded(object sender, RoutedEventArgs args) => RefreshBridge();
-
-        private static string BridgeState()
+        private async void OnBridgeLoaded(object sender, RoutedEventArgs args)
         {
-            var folder = BrowserBridge.Folder;
-            var file = Path.Combine(folder, BrowserHost + ".json");
-            var executable = Path.Combine(folder, "Kunai.BrowserHost.exe");
-            var channel = Path.Combine(folder, "channel.txt");
-            var registered = 0;
-            foreach (var browser in new[] { @"Google\Chrome", @"Microsoft\Edge" })
+            if (!BridgeMaintenance.Startup.IsCompleted)
             {
-                using var key = Registry.CurrentUser.OpenSubKey($@"Software\{browser}\NativeMessagingHosts\{BrowserHost}");
-                if (string.Equals(key?.GetValue("") as string, file, StringComparison.OrdinalIgnoreCase))
-                {
-                    registered++;
-                }
+                ShowBridgeProgress("Bridge_Updating");
+                await BridgeMaintenance.Startup;
             }
 
-            if (registered == 0 && !File.Exists(channel) && !File.Exists(executable) && !File.Exists(file))
-            {
-                return "Absent";
-            }
-
-            if (registered != 2 || !File.Exists(executable) || !File.Exists(channel) || !File.Exists(file)
-                || !Guid.TryParseExact(File.ReadAllText(channel), "N", out _))
-            {
-                return "Partial";
-            }
-
-            using var data = JsonDocument.Parse(File.ReadAllText(file));
-            var root = data.RootElement;
-            return root.GetProperty("name").GetString() == BrowserHost
-                && root.GetProperty("type").GetString() == "stdio"
-                && root.GetProperty("allowed_origins").GetArrayLength() == 1
-                && root.GetProperty("allowed_origins")[0].GetString() == BrowserOrigin
-                && string.Equals(root.GetProperty("path").GetString(), executable, StringComparison.OrdinalIgnoreCase)
-                ? "Installed" : "Partial";
+            RefreshBridge();
         }
 
         private void RefreshBridge(string? message = null)
         {
-            string state;
+            BridgeState state;
             try
             {
-                state = BridgeState();
+                state = BridgeMaintenance.GetState();
             }
             catch (Exception)
             {
-                state = "Partial";
+                state = BridgeState.Partial;
             }
 
-            BridgeStatus.Text = Loc.Get("Bridge_" + (message ?? state));
-            BridgeInstall.Content = Loc.Get(state == "Absent" ? "Bridge_Install" : "Bridge_Repair");
-            BridgeRemove.Visibility = state == "Absent" ? Visibility.Collapsed : Visibility.Visible;
-            BridgeTest.IsEnabled = state == "Installed";
-            BridgeInstall.IsEnabled = BridgeRemove.IsEnabled = true;
+            var installed = state == BridgeState.Installed;
+            var absent = state == BridgeState.Absent;
+            var version = BridgeMaintenance.InstalledVersion;
+            var status = message ?? BridgeMaintenance.Failure;
+
+            BridgeVersion.Visibility = version == null ? Visibility.Collapsed : Visibility.Visible;
+            if (version != null)
+            {
+                BridgeVersion.Text = FormatBridgeVersion(version, installed ? BridgeMaintenance.BundledVersion : null);
+            }
+
+            BridgeStatus.Visibility = installed && version != null && status == null
+                ? Visibility.Collapsed : Visibility.Visible;
+            BridgeStatus.Text = Loc.Get("Bridge_" + (status ?? state.ToString()));
+            BridgeInstall.Content = Loc.Get(absent ? "Bridge_Install" : "Bridge_Repair");
+            BridgeRemove.Visibility = absent ? Visibility.Collapsed : Visibility.Visible;
+            BridgeTest.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+            BridgeInstall.IsEnabled = BridgeRemove.IsEnabled = BridgeTest.IsEnabled = true;
+        }
+
+        private static string FormatBridgeVersion(Version version, Version? bundled)
+        {
+            if (bundled == null)
+            {
+                return string.Format(Loc.Get("Bridge_Version"), version.ToString(3));
+            }
+
+            var resource = version.CompareTo(bundled) switch
+            {
+                < 0 => "Bridge_Outdated",
+                > 0 => "Bridge_Newer",
+                _ => "Bridge_Current"
+            };
+            return string.Format(Loc.Get(resource), version.ToString(3), bundled.ToString(3));
+        }
+
+        private void ShowBridgeProgress(string resource)
+        {
+            BridgeInstall.IsEnabled = BridgeRemove.IsEnabled = BridgeTest.IsEnabled = false;
+            BridgeStatus.Visibility = Visibility.Visible;
+            BridgeStatus.Text = Loc.Get(resource);
         }
 
         private async void OnBridgeInstall(object sender, RoutedEventArgs args) => await ConfigureBridgeAsync(false);
@@ -78,29 +78,12 @@ namespace Kunai.Views
 
         private async Task ConfigureBridgeAsync(bool remove)
         {
-            BridgeInstall.IsEnabled = BridgeRemove.IsEnabled = BridgeTest.IsEnabled = false;
-            BridgeStatus.Text = Loc.Get("Bridge_Busy");
+            ShowBridgeProgress("Bridge_Busy");
             try
             {
-                var setup = Path.Combine(AppContext.BaseDirectory, "Browser", "Kunai.BridgeSetup.exe");
-                // Explorer launches the helper outside the MSIX container so the browsers see its registry writes.
-                using var identity = WindowsIdentity.GetCurrent();
-                var name = "Kunai.BridgeSetup." + identity.User!.Value;
-                using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-                using var process = Process.Start(new ProcessStartInfo
-                {
-                    FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
-                    ArgumentList = { setup },
-                    UseShellExecute = false,
-                }) ?? throw new InvalidOperationException();
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-                await pipe.WaitForConnectionAsync(timeout.Token);
-                await pipe.WriteAsync(new byte[] { remove ? (byte)1 : (byte)0 }, timeout.Token);
-                var reply = new byte[1];
-                await pipe.ReadExactlyAsync(reply, timeout.Token);
+                await BridgeMaintenance.ConfigureAsync(remove);
                 await BrowserBridge.RestartAsync();
-                RefreshBridge(reply[0] == 1 && BridgeState() == (remove ? "Absent" : "Installed") ? null : "Error");
+                RefreshBridge();
             }
             catch (Exception)
             {
@@ -110,22 +93,11 @@ namespace Kunai.Views
 
         private async void OnBridgeTest(object sender, RoutedEventArgs args)
         {
-            BridgeInstall.IsEnabled = BridgeRemove.IsEnabled = BridgeTest.IsEnabled = false;
-            BridgeStatus.Text = Loc.Get("Bridge_Busy");
+            ShowBridgeProgress("Bridge_Busy");
             try
             {
-                var channel = Guid.ParseExact(File.ReadAllText(Path.Combine(BrowserBridge.Folder, "channel.txt")), "N");
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
-                var token = timeout.Token;
-                using var pipe = new NamedPipeClientStream(".", $"Kunai.Browser.{channel:N}",
-                    PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-                await pipe.ConnectAsync(token);
-                var ping = JsonSerializer.SerializeToUtf8Bytes(new BrowserRequest { Ping = true }, BrowserJsonContext.Default.BrowserRequest);
-                await pipe.WriteAsync(BitConverter.GetBytes(ping.Length), token);
-                await pipe.WriteAsync(ping, token);
-                var reply = new byte[1];
-                await pipe.ReadExactlyAsync(reply, token);
-                RefreshBridge(reply[0] == 1 ? "Connected" : "Offline");
+                var connected = await BrowserBridge.TestConnectionAsync();
+                RefreshBridge(connected ? "Connected" : "Offline");
             }
             catch (Exception)
             {

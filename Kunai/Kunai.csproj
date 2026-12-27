@@ -49,10 +49,12 @@
     <Content Include="$(BridgeOutput)\Kunai.BridgeSetup.exe" Link="Browser\Kunai.BridgeSetup.exe" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="BuildBrowserHost" BeforeTargets="PrepareForBuild"
-          Inputs="..\browser\NativeHost.cs;..\browser\BridgeSetup.cs"
+          Inputs="$(MSBuildProjectFullPath);..\browser\NativeHost.cs;..\browser\BridgeSetup.cs"
           Outputs="$(BridgeOutput)\Kunai.BrowserHost.exe;$(BridgeOutput)\Kunai.BridgeSetup.exe">
     <MakeDir Directories="$(BridgeOutput)" />
-    <Exec Command="&quot;$(SystemRoot)\Microsoft.NET\Framework\v4.0.30319\csc.exe&quot; /nologo /optimize+ /out:&quot;$(BridgeOutput)\Kunai.BrowserHost.exe&quot; ..\browser\NativeHost.cs" />
+    <WriteLinesToFile File="$(BridgeOutput)\BridgeVersion.cs" Overwrite="true"
+                      Lines="[assembly: System.Reflection.AssemblyVersion(&quot;$(Version).0&quot;)]" />
+    <Exec Command="&quot;$(SystemRoot)\Microsoft.NET\Framework\v4.0.30319\csc.exe&quot; /nologo /optimize+ /define:BUNDLED /out:&quot;$(BridgeOutput)\Kunai.BrowserHost.exe&quot; &quot;$(BridgeOutput)\BridgeVersion.cs&quot; ..\browser\NativeHost.cs" />
     <Exec Command="&quot;$(SystemRoot)\Microsoft.NET\Framework\v4.0.30319\csc.exe&quot; /nologo /target:winexe /optimize+ /out:&quot;$(BridgeOutput)\Kunai.BridgeSetup.exe&quot; ..\browser\BridgeSetup.cs" />
   </Target>
 

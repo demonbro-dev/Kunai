@@ -373,6 +373,9 @@ namespace Kunai.ViewModels
         public string ClipboardToggleText =>
             WatchClipboard ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
 
+        public string UpdateToggleText =>
+            CheckUpdates ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
+
         public string SmartLimitToggleText =>
             SmartLimit ? Loc.Get("Toggle_On") : Loc.Get("Toggle_Off");
 
@@ -528,7 +531,11 @@ namespace Kunai.ViewModels
 
         partial void OnBandwidthWindowsChanged(List<BandwidthWindow> value) => Persist();
 
-        partial void OnCheckUpdatesChanged(bool value) => Persist();
+        partial void OnCheckUpdatesChanged(bool value)
+        {
+            OnPropertyChanged(nameof(UpdateToggleText));
+            Persist();
+        }
 
         partial void OnSmartLimitChanged(bool value)
         {

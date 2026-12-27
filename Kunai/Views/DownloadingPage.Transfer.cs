@@ -11,6 +11,11 @@ namespace Kunai.Views
 {
     public sealed partial class DownloadingPage
     {
+        private void OnMultiSelectSizeChanged(object sender, SizeChangedEventArgs args)
+        {
+            QueueMenu.Height = args.NewSize.Height;
+        }
+
         private async void OnTransferQueue(object sender, RoutedEventArgs args)
         {
             if (_isDialogOpen || XamlRoot is null)

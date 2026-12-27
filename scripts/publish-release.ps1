@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Run after both builds. Omit -Publish to preview the notes and asset list locally.
+# Run after building the Release msixupload and browser ZIPs. Omit -Publish for a local preview.
 [CmdletBinding()]
 param([switch]$Publish)
 
@@ -39,12 +39,31 @@ try {
     $entries = @(git -c i18n.logOutputEncoding=utf-8 log --reverse --format='- %h %s' $range)
     if (!$entries.Count) { throw 'No commits found for the changelog.' }
 
-    $bundles = @(Get-ChildItem Kunai/AppPackages -Recurse -File -Filter '*.msixbundle' |
-        Where-Object { $_.Name -like "Kunai_${version}.0_*" -and $_.Name -notmatch '_Debug' })
-    if ($bundles.Count -ne 1) { throw "Expected one Release bundle for $tag, found $($bundles.Count)." }
+    $uploads = @(Get-ChildItem Kunai/AppPackages -Recurse -File -Filter "Kunai_${version}.0_*.msixupload" |
+        Where-Object { $_.Name -notmatch '_Debug' })
+    if ($uploads.Count -ne 1) {
+        throw "Expected one Store upload for $tag, found $($uploads.Count)."
+    }
+
+    # StoreUpload rebuilds AppPackages. Use the exact bundle verified inside the upload.
+    $upload = $uploads[0].FullName
+    $archive = [IO.Compression.ZipFile]::OpenRead($upload)
+    try {
+        $bundles = @($archive.Entries | Where-Object { $_.Name -like '*.msixbundle' })
+        if ($bundles.Count -ne 1 -or $bundles[0].Name -notlike "Kunai_${version}.0_*" -or
+            $bundles[0].Name -match '_Debug' -or !$bundles[0].Length) {
+            throw "Expected one non-empty Release bundle for $tag inside $upload."
+        }
+        $output = New-Item -ItemType Directory -Force -Path "artifacts/release/$version"
+        $bundle = Join-Path $output.FullName $bundles[0].Name
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($bundles[0], $bundle, $true)
+    } finally {
+        $archive.Dispose()
+    }
     $folder = "artifacts/browser/$version"
     $assets = @(
-        $bundles[0].FullName
+        $bundle
+        $upload
         "$folder/Kunai-BrowserBridge-$version.zip"
         "$folder/Kunai-Extension-$version.zip"
     )

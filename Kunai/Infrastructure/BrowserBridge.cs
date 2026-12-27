@@ -40,8 +40,7 @@ namespace Kunai.Infrastructure
     {
         internal const int MaxMessageBytes = 32 * 1024;
 
-        internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Kunai", "BrowserBridge");
+        internal static string Folder => BridgeMaintenance.Folder;
         private static CancellationTokenSource? _listener;
         private static Task _running = Task.CompletedTask;
         private static Func<Task>? _restart;
@@ -56,10 +55,33 @@ namespace Kunai.Infrastructure
                 _listener = CancellationTokenSource.CreateLinkedTokenSource(stopping);
                 _running = RunAsync(accept, logger, _listener.Token);
             };
-            return RestartAsync();
+            BridgeMaintenance.Start(logger);
+            return StartListenerAsync();
+        }
+
+        private static async Task StartListenerAsync()
+        {
+            await BridgeMaintenance.Startup;
+            await RestartAsync();
         }
 
         internal static Task RestartAsync() => _restart?.Invoke() ?? Task.CompletedTask;
+
+        internal static async Task<bool> TestConnectionAsync()
+        {
+            var channel = Guid.ParseExact(File.ReadAllText(Path.Combine(Folder, "channel.txt")), "N");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            var token = timeout.Token;
+            using var pipe = new NamedPipeClientStream(".", $"Kunai.Browser.{channel:N}",
+                PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            await pipe.ConnectAsync(token);
+            var ping = JsonSerializer.SerializeToUtf8Bytes(new BrowserRequest { Ping = true }, BrowserJsonContext.Default.BrowserRequest);
+            await pipe.WriteAsync(BitConverter.GetBytes(ping.Length), token);
+            await pipe.WriteAsync(ping, token);
+            var reply = new byte[1];
+            await pipe.ReadExactlyAsync(reply, token);
+            return reply[0] == 1;
+        }
 
         private static async Task RunAsync(Func<BrowserRequest, Task<bool>> accept, ILogger? logger, CancellationToken stopping)
         {

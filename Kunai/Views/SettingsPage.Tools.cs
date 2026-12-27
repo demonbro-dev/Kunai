@@ -17,6 +17,7 @@ namespace Kunai.Views
         private async void OnCheckUpdates(object sender, RoutedEventArgs args)
         {
             CheckNow.IsEnabled = false;
+            UpdateResult.Visibility = Visibility.Visible;
             UpdateResult.Text = Loc.Get("Update_Checking");
             try
             {

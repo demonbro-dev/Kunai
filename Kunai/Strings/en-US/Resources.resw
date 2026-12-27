@@ -1246,9 +1246,6 @@ https://example.com/another-file.iso</value>
   <data name="Update_AutoHint.Text" xml:space="preserve">
     <value>Look up the latest stable release on GitHub.</value>
   </data>
-  <data name="Update_Title.Text" xml:space="preserve">
-    <value>Software updates</value>
-  </data>
   <data name="Update_Now.Content" xml:space="preserve">
     <value>Check for updates</value>
   </data>
@@ -1305,6 +1302,27 @@ https://example.com/another-file.iso</value>
   </data>
   <data name="RuleTest_Skipped" xml:space="preserve">
     <value>The header preset is unavailable for this URL.</value>
+  </data>
+  <data name="Bridge_Updating" xml:space="preserve">
+    <value>Updating BrowserBridge…</value>
+  </data>
+  <data name="Bridge_UpdateFailed" xml:space="preserve">
+    <value>Update failed. Select Repair to retry.</value>
+  </data>
+  <data name="Bridge_Unlinked" xml:space="preserve">
+    <value>Cleanup registration failed. Uninstall BrowserBridge before removing Kunai.</value>
+  </data>
+  <data name="Bridge_Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="Bridge_Current" xml:space="preserve">
+    <value>Version {0} (up to date)</value>
+  </data>
+  <data name="Bridge_Outdated" xml:space="preserve">
+    <value>Version {0} (update available: {1})</value>
+  </data>
+  <data name="Bridge_Newer" xml:space="preserve">
+    <value>Version {0} (newer than bundled version {1})</value>
   </data>
   <data name="Bridge_Install" xml:space="preserve">
     <value>Install</value>

@@ -6,7 +6,9 @@ using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 
+#if !BUNDLED
 [assembly: System.Reflection.AssemblyVersion("1.0.4.0")]
+#endif
 
 // Built by the Windows .NET Framework compiler so the browser doesn't need a .NET SDK.
 internal static class NativeHost
