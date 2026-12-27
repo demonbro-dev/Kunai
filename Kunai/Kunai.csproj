@@ -40,6 +40,22 @@
     therefore has to be maintained twice; this target fails the build when the two drift apart,
     which is the failure mode that actually happens.
   -->
+  <!-- The helper runs outside the package so Chrome and Edge can see its per-user registration. -->
+  <PropertyGroup>
+    <BridgeOutput>$(MSBuildProjectDirectory)\obj\bridge\$(Configuration)\$(Platform)\$(RuntimeIdentifier)</BridgeOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(BridgeOutput)\Kunai.BrowserHost.exe" Link="Browser\Kunai.BrowserHost.exe" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(BridgeOutput)\Kunai.BridgeSetup.exe" Link="Browser\Kunai.BridgeSetup.exe" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildBrowserHost" BeforeTargets="PrepareForBuild"
+          Inputs="..\browser\NativeHost.cs;..\browser\BridgeSetup.cs"
+          Outputs="$(BridgeOutput)\Kunai.BrowserHost.exe;$(BridgeOutput)\Kunai.BridgeSetup.exe">
+    <MakeDir Directories="$(BridgeOutput)" />
+    <Exec Command="&quot;$(SystemRoot)\Microsoft.NET\Framework\v4.0.30319\csc.exe&quot; /nologo /optimize+ /out:&quot;$(BridgeOutput)\Kunai.BrowserHost.exe&quot; ..\browser\NativeHost.cs" />
+    <Exec Command="&quot;$(SystemRoot)\Microsoft.NET\Framework\v4.0.30319\csc.exe&quot; /nologo /target:winexe /optimize+ /out:&quot;$(BridgeOutput)\Kunai.BridgeSetup.exe&quot; ..\browser\BridgeSetup.cs" />
+  </Target>
+
   <Target Name="VerifyPackageVersion" BeforeTargets="Build">
     <XmlPeek XmlInputPath="Package.appxmanifest" Query="/f:Package/f:Identity/@Version" Namespaces="&lt;Namespace Prefix=&quot;f&quot; Uri=&quot;http://schemas.microsoft.com/appx/manifest/foundation/windows10&quot; /&gt;">
       <Output TaskParameter="Result" PropertyName="_ManifestVersion" />

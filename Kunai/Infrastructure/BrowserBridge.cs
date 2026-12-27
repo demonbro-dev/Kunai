@@ -10,6 +10,9 @@ namespace Kunai.Infrastructure
         [JsonPropertyName("url")]
         public string Url { get; init; } = string.Empty;
 
+        [JsonPropertyName("ping")]
+        public bool Ping { get; init; }
+
         [JsonPropertyName("cookie")]
         public string? Cookie { get; init; }
 
@@ -37,14 +40,34 @@ namespace Kunai.Infrastructure
     {
         internal const int MaxMessageBytes = 32 * 1024;
 
-        public static async Task ListenAsync(Func<BrowserRequest, Task<bool>> accept, ILogger? logger, CancellationToken stopping)
+        internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Kunai", "BrowserBridge");
+        private static CancellationTokenSource? _listener;
+        private static Task _running = Task.CompletedTask;
+        private static Func<Task>? _restart;
+
+        public static Task ListenAsync(Func<BrowserRequest, Task<bool>> accept, ILogger? logger, CancellationToken stopping)
+        {
+            _restart = async () =>
+            {
+                _listener?.Cancel();
+                await _running;
+                _listener?.Dispose();
+                _listener = CancellationTokenSource.CreateLinkedTokenSource(stopping);
+                _running = RunAsync(accept, logger, _listener.Token);
+            };
+            return RestartAsync();
+        }
+
+        internal static Task RestartAsync() => _restart?.Invoke() ?? Task.CompletedTask;
+
+        private static async Task RunAsync(Func<BrowserRequest, Task<bool>> accept, ILogger? logger, CancellationToken stopping)
         {
             try
             {
                 // The optional host installer creates the channel. Users without the extension
                 // have no listener. The random name avoids collisions with other local accounts.
-                var marker = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Kunai", "BrowserBridge", "channel.txt");
+                var marker = Path.Combine(Folder, "channel.txt");
                 if (!File.Exists(marker) || !Guid.TryParseExact(File.ReadAllText(marker), "N", out var channel))
                 {
                     return;
@@ -88,7 +111,11 @@ namespace Kunai.Infrastructure
                 var payload = new byte[length];
                 await stream.ReadExactlyAsync(payload, token);
                 var request = JsonSerializer.Deserialize(payload, BrowserJsonContext.Default.BrowserRequest);
-                if (request?.IsValid() == true)
+                if (request?.Ping == true)
+                {
+                    accepted = request.Url == string.Empty && request.Cookie is null;
+                }
+                else if (request?.IsValid() == true)
                 {
                     token.ThrowIfCancellationRequested();
                     accepted = await accept(request);

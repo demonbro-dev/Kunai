@@ -85,6 +85,8 @@ function Toggle-Option($id) {
 }
 
 function Move-QueuedRow {
+    # Let the temporary status bar collapse before measuring row positions.
+    Start-Sleep -Seconds 5
     $from = (Get-Control 'whole.bin' -ByName).Current.BoundingRectangle
     $to = (Get-Control 'later.bin' -ByName).Current.BoundingRectangle
     if ($from.Width -le 0 -or $to.Width -le 0 -or [TransferDesktop]::GetForegroundWindow() -ne $p.MainWindowHandle) {
@@ -270,6 +272,35 @@ try {
         throw 'Expected a full response and only a one-byte probe for the changed source.'
     }
     Save-Screenshot resumed.png
+
+    Press-Control NewMissionButton
+    (Get-Control NewUrisBox).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("$base/repair.bin")
+    Expand-Panel DownloadOptionsExpander
+    $blocks = Get-Content "$ArtifactsDir/blocks.txt" -Raw
+    (Get-Control TaskBlockHashes).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($blocks)
+    Press-Control PrimaryButton
+    Assert-Completed 'repair.bin'
+    $ranges = @(Import-Csv "$ArtifactsDir/requests.csv" -Header File,Restarted,Start,End,Status |
+        Where-Object { $_.File -eq '/repair.bin' -and [long]$_.End -gt 0 })
+    $received = 0
+    foreach ($range in $ranges) {
+        $received += [long]$range.End - [long]$range.Start + 1
+    }
+    if ($received -ne (Get-Item "$ArtifactsDir/source.bin").Length + 1MB -or
+        [long]$ranges[-1].Start -ne 5MB -or [long]$ranges[-1].End -ne (6MB - 1)) {
+        throw 'Expected exactly one extra request for the corrupted 1 MiB block.'
+    }
+    Write-Host 'PASS repaired only the corrupted block'
+
+    Wait-Until 'recorded transfer outcomes' {
+        $stats = Get-Content "$state/statistics.json" -Raw | ConvertFrom-Json
+        $stats.Succeeded -eq 3 -and $stats.Failed -eq 1 -and $stats.Bytes -ge (Get-Item "$ArtifactsDir/source.bin").Length * 2
+    } | Out-Null
+    Copy-Item "$state/statistics.json" $ArtifactsDir
+    Open-Section Settings
+    Expand-Panel DownloadStatistics
+    Save-Screenshot statistics.png
+    Write-Host 'PASS local traffic totals and success rate'
 } finally {
     if ($server -and !$server.HasExited) { $server.Kill() }
     if ($packageInfo -and $packageInfo.InstallLocation -eq $dest) {
@@ -279,6 +310,7 @@ try {
             $live.Kill()
             $live.WaitForExit()
         }
+        Copy-Item "$state/missions-active.json" $ArtifactsDir -ErrorAction SilentlyContinue
         Copy-Item "$state/Logs/*.log" $ArtifactsDir -ErrorAction SilentlyContinue
         Remove-AppxPackage -Package $packageInfo.PackageFullName
     }

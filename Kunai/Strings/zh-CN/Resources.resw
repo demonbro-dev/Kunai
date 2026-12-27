@@ -1222,4 +1222,169 @@ https://example.com/another-file.iso</value>
   <data name="Rules_Down.Content" xml:space="preserve">
     <value>下移</value>
   </data>
+  <data name="Completion_Exit" xml:space="preserve">
+    <value>退出 Kunai</value>
+  </data>
+  <data name="Update_Open.Content" xml:space="preserve">
+    <value>查看新版本</value>
+  </data>
+  <data name="Update_None" xml:space="preserve">
+    <value>GitHub 暂无正式版本。</value>
+  </data>
+  <data name="Update_Current" xml:space="preserve">
+    <value>已是最新版本。</value>
+  </data>
+  <data name="Update_Available" xml:space="preserve">
+    <value>Kunai {0} 已发布。</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>无法连接 GitHub 或读取版本信息。</value>
+  </data>
+  <data name="Update_Auto.Text" xml:space="preserve">
+    <value>启动时检查更新</value>
+  </data>
+  <data name="Update_AutoHint.Text" xml:space="preserve">
+    <value>从 GitHub 查询最新正式版本。</value>
+  </data>
+  <data name="Update_Title.Text" xml:space="preserve">
+    <value>软件更新</value>
+  </data>
+  <data name="Update_Now.Content" xml:space="preserve">
+    <value>检查更新</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>正在查询 GitHub…</value>
+  </data>
+  <data name="Stats_Title.Text" xml:space="preserve">
+    <value>下载统计</value>
+  </data>
+  <data name="Stats_Total.Text" xml:space="preserve">
+    <value>累计下载流量</value>
+  </data>
+  <data name="Stats_Hint.Text" xml:space="preserve">
+    <value>从安装此功能起统计，包含重试时重复接收的数据。</value>
+  </data>
+  <data name="Stats_Success.Text" xml:space="preserve">
+    <value>下载成功率</value>
+  </data>
+  <data name="Stats_Outcomes" xml:space="preserve">
+    <value>成功 {0} 次，失败 {1} 次。暂停和取消不计入统计。</value>
+  </data>
+  <data name="Stats_Week.Text" xml:space="preserve">
+    <value>最近 7 天</value>
+  </data>
+  <data name="RuleTest_Button.Content" xml:space="preserve">
+    <value>测试规则</value>
+  </data>
+  <data name="RuleTest_Title" xml:space="preserve">
+    <value>测试下载规则</value>
+  </data>
+  <data name="RuleTest_Link" xml:space="preserve">
+    <value>下载地址（仅在本机匹配）</value>
+  </data>
+  <data name="RuleTest_Name" xml:space="preserve">
+    <value>文件名（留空使用链接中的名称）</value>
+  </data>
+  <data name="RuleTest_Size" xml:space="preserve">
+    <value>大小（字节，未知可留空）</value>
+  </data>
+  <data name="RuleTest_Run" xml:space="preserve">
+    <value>测试</value>
+  </data>
+  <data name="RuleTest_Invalid" xml:space="preserve">
+    <value>请检查下载地址和文件大小。</value>
+  </data>
+  <data name="RuleTest_None" xml:space="preserve">
+    <value>没有匹配的规则。</value>
+  </data>
+  <data name="RuleTest_Match" xml:space="preserve">
+    <value>将应用规则 {0}</value>
+  </data>
+  <data name="RuleTest_Conflict" xml:space="preserve">
+    <value>以下规则也匹配，因优先级较低将被跳过：{0}。</value>
+  </data>
+  <data name="RuleTest_Skipped" xml:space="preserve">
+    <value>此地址不能使用规则指定的请求头预设。</value>
+  </data>
+  <data name="Bridge_Install" xml:space="preserve">
+    <value>安装</value>
+  </data>
+  <data name="Bridge_Repair" xml:space="preserve">
+    <value>修复</value>
+  </data>
+  <data name="Bridge_Remove.Content" xml:space="preserve">
+    <value>卸载</value>
+  </data>
+  <data name="Bridge_Test.Content" xml:space="preserve">
+    <value>测试连接</value>
+  </data>
+  <data name="Bridge_Installed" xml:space="preserve">
+    <value>已为 Chrome 和 Edge 注册。</value>
+  </data>
+  <data name="Bridge_Absent" xml:space="preserve">
+    <value>为当前 Windows 用户安装连接程序。</value>
+  </data>
+  <data name="Bridge_Partial" xml:space="preserve">
+    <value>注册信息不完整，请点击修复。</value>
+  </data>
+  <data name="Bridge_Connected" xml:space="preserve">
+    <value>Kunai 连接测试通过。</value>
+  </data>
+  <data name="Bridge_Offline" xml:space="preserve">
+    <value>连接失败。请修复 BrowserBridge 并重启 Kunai。</value>
+  </data>
+  <data name="Bridge_Error" xml:space="preserve">
+    <value>操作失败，请等待浏览器接管结束后重试。</value>
+  </data>
+  <data name="Bridge_Busy" xml:space="preserve">
+    <value>正在检查 BrowserBridge…</value>
+  </data>
+  <data name="Queue_Button" xml:space="preserve">
+    <value>队列文件</value>
+  </data>
+  <data name="Queue_Menu.Text" xml:space="preserve">
+    <value>导入或导出队列</value>
+  </data>
+  <data name="Queue_Open.Text" xml:space="preserve">
+    <value>导入队列…</value>
+  </data>
+  <data name="Queue_Save.Text" xml:space="preserve">
+    <value>导出队列…</value>
+  </data>
+  <data name="Queue_Export" xml:space="preserve">
+    <value>导出队列</value>
+  </data>
+  <data name="Queue_Import" xml:space="preserve">
+    <value>导入队列</value>
+  </data>
+  <data name="Queue_File" xml:space="preserve">
+    <value>Kunai 队列</value>
+  </data>
+  <data name="Queue_Continue" xml:space="preserve">
+    <value>继续</value>
+  </data>
+  <data name="Queue_ExportHint" xml:space="preserve">
+    <value>按队列顺序导出 {0} 个任务。请检查下方链接是否包含私密信息。已跳过 {1} 个含凭据、网址参数、分块清单或不支持的数据的任务。</value>
+  </data>
+  <data name="Queue_ImportHint" xml:space="preserve">
+    <value>请核对以下 {0} 个任务。选定文件夹后将从头下载，导入任务不使用自定义请求头和下载规则。</value>
+  </data>
+  <data name="Queue_NoExport" xml:space="preserve">
+    <value>没有可导出的任务。请选择不含凭据、网址参数或分块清单的公开链接。</value>
+  </data>
+  <data name="Queue_Exported" xml:space="preserve">
+    <value>已导出 {0} 个任务。</value>
+  </data>
+  <data name="Queue_Imported" xml:space="preserve">
+    <value>已添加 {0} 个任务，跳过 {1} 个重复或不可用的任务。</value>
+  </data>
+  <data name="Queue_ImportError" xml:space="preserve">
+    <value>无法读取队列。请选择不超过 4 MiB 的有效 Kunai 队列文件。</value>
+  </data>
+  <data name="Queue_ExportError" xml:space="preserve">
+    <value>无法保存队列。请检查保存位置或减少选中的任务。</value>
+  </data>
+  <data name="History_Missing.Text" xml:space="preserve">
+    <value>文件已移动、删除或暂时不可用</value>
+  </data>
 </root>

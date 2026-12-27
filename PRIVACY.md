@@ -15,6 +15,7 @@ Kunai 是一个本地运行的下载管理器。它不收集、不上传、不�
 
 | 文件 | 内容 |
 |---|---|
+| `statistics.json` | 累计接收字节、成功与失败次数和近 30 天的每日流量 |
 | `settings.json` | 你的设置：线程数、速度限制、代理、界面语言、外观、下载路径等 |
 | `missions-active.json` | 未完成任务的记录，包括下载链接、文件路径和进度 |
 | `missions-completed.json` | 已完成任务的记录，包括下载链接、文件路径、大小和完成时间 |
@@ -31,6 +32,7 @@ Kunai 会为你添加或通过浏览器规则接管的任务请求下载地址�
 - 下载请求默认使用设置中配置的 User-Agent。
 - 新建下载时填写的请求头会发送给本批各个新链接的来源，不会随跨源跳转转发。未完成任务的这部分请求头使用 Windows 当前用户账户加密保存，完成后清除，导出诊断包时会排除该字段。
 - 如果你启用了代理，请求会经过你指定的代理服务器。
+- 手动检查更新或开启启动时检查后，应用向 GitHub 查询最新正式版本。GitHub 会收到你的 IP 地址和 Kunai 版本号。
 - 应用不会连接任何统计、分析或广告服务。
 
 ### 可选自动化
@@ -82,6 +84,7 @@ The following stays on your device, in
 
 | File | Contents |
 |---|---|
+| `statistics.json` | Total received bytes, success and failure counts, and daily traffic for up to 30 days |
 | `settings.json` | Your settings: threads, speed limit, proxy, UI language, theme, download path |
 | `missions-active.json` | Unfinished downloads, including URLs, file paths and progress |
 | `missions-completed.json` | Finished downloads, including URLs, file paths, sizes and completion times |
@@ -98,6 +101,7 @@ Kunai requests the URLs you add or capture through browser rules and may follow 
 - Requests use the User-Agent configured in settings by default.
 - Headers entered in the new download dialog apply to the original origin of each new link in that batch. They are not forwarded on cross-origin redirects. Kunai protects these headers for the current Windows user while a task is unfinished, clears them on completion, and omits this field from diagnostic exports.
 - If you enable a proxy, requests go through the proxy server you specify.
+- Manual or opt-in startup update checks send your IP address and Kunai version to GitHub to look up the latest stable release.
 - The app does not contact any analytics, telemetry, or advertising service.
 
 ### Optional automation

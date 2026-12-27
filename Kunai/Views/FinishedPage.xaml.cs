@@ -28,6 +28,7 @@ namespace Kunai.Views
         {
             ViewModel = App.Services.GetRequiredService<FinishedViewModel>();
             InitializeComponent();
+            _refresh.Tick += OnRefreshVisibleFiles;
         }
 
         /// <summary>
@@ -45,6 +46,8 @@ namespace Kunai.Views
             _settings.Changed -= OnSettingsChanged;
             _settings.Changed += OnSettingsChanged;
             ApplySearchBoxPlacement(_settings.Current);
+            _refresh.Start();
+            OnRefreshVisibleFiles(this, EventArgs.Empty);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -56,6 +59,7 @@ namespace Kunai.Views
                 _settings.Changed -= OnSettingsChanged;
             }
 
+            _refresh.Stop();
             base.OnNavigatedFrom(e);
         }
 
@@ -71,23 +75,47 @@ namespace Kunai.Views
                 ? Visibility.Collapsed
                 : Visibility.Visible;
 
+        private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(3) };
         private readonly SemaphoreSlim _fileChecks = new(4);
+        private readonly HashSet<DownloadMission> _pending = [];
 
-        private async void OnHistoryRow(ListViewBase sender, ContainerContentChangingEventArgs args)
+        private void OnRefreshVisibleFiles(object? sender, object args)
         {
-            if (args.InRecycleQueue || args.Phase != 0 || args.Item is not DownloadMission { IsDemo: false } mission)
+            if (MissionsList.ItemsPanelRoot is not ItemsStackPanel panel || panel.FirstVisibleIndex < 0)
             {
                 return;
             }
 
-            // Check only realized rows. A recycled container may represent a new item by the
-            // time a network drive responds, so publish to the model, never to the container.
-            var row = args.ItemContainer;
+            int last = Math.Min(panel.LastVisibleIndex, ViewModel.VisibleMissions.Count - 1);
+            for (int i = panel.FirstVisibleIndex; i <= last; i++)
+            {
+                CheckFile(ViewModel.VisibleMissions[i], i);
+            }
+        }
+
+        private void OnHistoryRow(ListViewBase sender, ContainerContentChangingEventArgs args)
+        {
+            if (!args.InRecycleQueue && args.Phase == 0 && args.Item is DownloadMission mission)
+            {
+                CheckFile(mission, args.ItemIndex);
+            }
+        }
+
+        // Bound outstanding probes during fast scrolling. A slow share must not queue a
+        // background operation for every row that flashed past the viewport.
+        private async void CheckFile(DownloadMission mission, int index)
+        {
             var path = mission.TargetPath;
+            if (mission.IsDemo || string.IsNullOrEmpty(path) || _pending.Count >= 64 || !_pending.Add(mission))
+            {
+                return;
+            }
+
             await _fileChecks.WaitAsync();
             try
             {
-                if (sender.ItemFromContainer(row) != mission || string.IsNullOrEmpty(path))
+                if (!_refresh.IsEnabled || index < 0 || index >= ViewModel.VisibleMissions.Count
+                    || ViewModel.VisibleMissions[index] != mission || MissionsList.ContainerFromIndex(index) is null)
                 {
                     return;
                 }
@@ -100,6 +128,7 @@ namespace Kunai.Views
             }
             finally
             {
+                _pending.Remove(mission);
                 _fileChecks.Release();
             }
         }
@@ -142,11 +171,6 @@ namespace Kunai.Views
             }
         }
 
-        /// <summary>
-        /// Right-click menu for a finished mission. Open and Open folder are disabled when the
-        /// payload is gone - the mission can outlive its file, and the entry then only exists to
-        /// be removed from the history.
-        /// </summary>
         /// <summary>
         /// Double-clicking a finished task opens its file, matching the toolbar button. Demo rows
         /// and missing files are filtered inside <see cref="FinishedViewModel.OpenMissionAsync"/>.

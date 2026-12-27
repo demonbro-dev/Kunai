@@ -1,4 +1,4 @@
-import { defaults, directUrl, downloadMessage, matches } from "./rules.mjs";
+import { defaults, directUrl, downloadMessage, matches, contactKunai } from "./rules.mjs";
 
 const menu = "kunai-download";
 chrome.runtime.onInstalled.addListener(() => {
@@ -10,39 +10,32 @@ chrome.runtime.onInstalled.addListener(() => {
     }));
 });
 
-async function report(accepted) {
-    await chrome.storage.session.set({ accepted });
+async function report(outcome) {
+    const accepted = outcome === "queued";
+    await chrome.storage.session.set({ accepted, outcome });
     await chrome.action.setBadgeText({ text: accepted ? "" : "!" });
-    await chrome.action.setTitle({ title: chrome.i18n.getMessage(accepted ? "queued" : "failed") });
+    await chrome.action.setTitle({ title: chrome.i18n.getMessage(outcome) });
 }
 
 async function send(raw, source, rules) {
     const url = directUrl(raw);
-    let accepted = false;
-    let timer;
-    try {
-        if (url) {
+    let outcome = "failed";
+    if (url) {
+        try {
             const message = await downloadMessage(url, source, rules);
-            // A stuck host process must not leave Chrome waiting for a filename indefinitely.
-            const reply = await Promise.race([
-                chrome.runtime.sendNativeMessage("dev.skarledd.kunai", message),
-                new Promise(resolve => { timer = setTimeout(resolve, 12000); })
-            ]);
-            accepted = reply?.accepted === true;
+            outcome = await contactKunai(message);
+        } catch {
+            outcome = "cookieError";
         }
-    } catch {
-        // The native host can be absent or the desktop app unavailable.
-    } finally {
-        clearTimeout(timer);
     }
-    void report(accepted);
-    return accepted;
+    void report(outcome);
+    return outcome === "queued";
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId === menu && !tab?.incognito) {
         void chrome.storage.local.get(defaults).then(rules =>
-            send(info.linkUrl, info.linkUrl, rules)).catch(() => report(false));
+            send(info.linkUrl, info.linkUrl, rules)).catch(() => report("failed"));
     }
 });
 
@@ -56,6 +49,6 @@ async function intercept(item) {
 // The browser won't finish the download until suggest() is called. It keeps its original
 // filename and continues normally if Kunai declines, times out or isn't installed.
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
-    intercept(item).catch(() => report(false)).finally(() => suggest());
+    intercept(item).catch(() => report("failed")).finally(() => suggest());
     return true;
 });

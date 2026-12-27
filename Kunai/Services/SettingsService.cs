@@ -298,6 +298,7 @@ namespace Kunai.Services
             Current.BandwidthWindows = loaded.BandwidthWindows?.Where(w =>
                 w is { KiB: > 0, Start: >= 0 and < 1440, End: >= 0 and < 1440 } && w.Start != w.End).ToList() ?? [];
             Current.SmartLimit = loaded.SmartLimit;
+            Current.CheckUpdates = loaded.CheckUpdates;
             Current.DownloadRules = loaded.DownloadRules?.Where(r => r is
             { Host: not null, Extensions: not null, Preset: not null, Folder: not null, LimitKiB: >= 0 and <= int.MaxValue }).ToList() ?? [];
             Current.AutoPasteClipboard = loaded.AutoPasteClipboard;

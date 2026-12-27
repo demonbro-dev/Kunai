@@ -10,5 +10,6 @@ namespace Kunai.Models
         OpenFolder = 1,
         Sleep = 2,
         Shutdown = 3,
+        Exit = 4,
     }
 }

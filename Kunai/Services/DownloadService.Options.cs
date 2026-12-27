@@ -225,7 +225,10 @@ namespace Kunai.Services
             }
         }
 
-        private sealed class ChecksumMismatchException : Exception;
+        internal sealed class ChecksumMismatchException(bool preserveCheckpoint = false) : Exception
+        {
+            public bool PreserveCheckpoint { get; } = preserveCheckpoint;
+        }
 
         internal static async Task<string> HashFileAsync(string path, CancellationToken token)
         {

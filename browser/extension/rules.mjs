@@ -73,3 +73,23 @@ export async function downloadMessage(url, source, rules) {
     }
     return message;
 }
+
+export async function contactKunai(message, timeout = 12000) {
+    if (new TextEncoder().encode(JSON.stringify(message)).length > 32768)
+        return "tooLarge";
+
+    let timer;
+    try {
+        const reply = await Promise.race([
+            chrome.runtime.sendNativeMessage("dev.skarledd.kunai", message),
+            new Promise(resolve => { timer = setTimeout(resolve, timeout); })
+        ]);
+        if (reply?.accepted === true) return message.ping ? "connected" : "queued";
+        if (!reply || reply.error === "unavailable") return "unavailable";
+        return message.ping ? "upgrade" : "declined";
+    } catch {
+        return "hostMissing";
+    } finally {
+        clearTimeout(timer);
+    }
+}

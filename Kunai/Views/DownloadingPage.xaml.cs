@@ -34,6 +34,7 @@ namespace Kunai.Views
         {
             ViewModel = App.Services.GetRequiredService<DownloadingViewModel>();
             InitializeComponent();
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(QueueMenu, Loc.Get("Queue_Button"));
             TotalSpeedChart.History = App.Services.GetRequiredService<IDownloadService>().TotalSpeed;
         }
 

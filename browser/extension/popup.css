@@ -33,3 +33,6 @@ section { margin-top: 16px; padding-top: 12px; border-top: 1px solid light-dark(
 .row button { width: auto; }
 ul { list-style: none; padding: 0; margin: 0; }
 li button { background: transparent; color: var(--accent); }
+
+#connection { font-size: 12px; }
+#test { white-space: nowrap; }

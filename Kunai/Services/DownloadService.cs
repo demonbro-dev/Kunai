@@ -583,7 +583,7 @@ namespace Kunai.Services
                     }
 
                     mission.State = MissionState.Failed;
-                    if (ex is ChecksumMismatchException)
+                    if (ex is ChecksumMismatchException { PreserveCheckpoint: false })
                     {
                         // A retry must fetch fresh bytes, even when all ranges were marked done.
                         mission.ChunkDone = [];
@@ -779,31 +779,27 @@ namespace Kunai.Services
                 var resumed = done.Contains(true);
                 var peakBlocks = 1;
 
-                long rate = 0;
+                var sizing = new RangeSizing();
                 async Task Download(int index, int count, CancellationToken workerToken)
                 {
                     var from = index * chunkSize;
                     var to = Math.Min(from + count * chunkSize - 1, plan.TotalBytes - 1);
                     var started = Stopwatch.GetTimestamp();
-                    await DownloadChunkAsync(client, mission, handle, pump, progress,
+                    var latency = await DownloadChunkAsync(client, mission, handle, pump, progress,
                         from, to, resumed, plan.Validator, workerToken).ConfigureAwait(false);
-                    var seconds = Math.Max(0.001, Stopwatch.GetElapsedTime(started).TotalSeconds);
-                    var sample = (long)((to - from + 1) / seconds);
-                    var previous = Interlocked.Read(ref rate);
-                    Interlocked.Exchange(ref rate, previous == 0 ? sample : (previous * 3 + sample) / 4);
+                    sizing.Record(to - from + 1, Stopwatch.GetElapsedTime(started), latency);
                 }
 
-                // Keep the on-disk bitmap stable while grouping adjacent blocks into ~1 s requests.
                 int BatchSize(int index)
                 {
-                    var count = RangeBatch(Interlocked.Read(ref rate), chunkSize, done.Length - index, plan.Connections);
+                    var count = RangeBatch(sizing.RequestBytes, chunkSize, done.Length - index, plan.Connections);
                     peakBlocks = Math.Max(peakBlocks, count);
                     return count;
                 }
 
                 await DispatchChunksAsync(done, plan.Connections, (i, ct) => Download(i, 1, ct), ReportActive,
                     _logger, mission.FileName, token,
-                    BatchSize, Download, delay => ReportLimit(mission, delay)).ConfigureAwait(false);
+                    BatchSize, Download, delay => ReportLimit(mission, delay), sizing.BackOff).ConfigureAwait(false);
                 _logger.LogInformation("Adaptive requests for {Id}: up to {Blocks} blocks.", mission.Id, peakBlocks);
             }
             finally
@@ -821,13 +817,14 @@ namespace Kunai.Services
         private void PublishProgress(DownloadMission mission, ProgressPump pump, long received, int read)
         {
             var second = Environment.TickCount64 / 1000;
+            App.Statistics?.AddBytes(read);
             mission.SpeedHistory.Record(read, second);
             TotalSpeed.Record(read, second);
             pump.Publish(mission, received);
         }
 
         /// <summary>One chunk of the file, written at its final offset.</summary>
-        private async Task DownloadChunkAsync(
+        private async Task<TimeSpan> DownloadChunkAsync(
             HttpClient client,
             DownloadMission mission,
             SafeFileHandle handle,
@@ -852,7 +849,9 @@ namespace Kunai.Services
                 }
             }
 
+            var sent = Stopwatch.GetTimestamp();
             using var response = await SendWithTimeoutAsync(client, request, token).ConfigureAwait(false);
+            var latency = Stopwatch.GetElapsedTime(sent);
 
             EnsureTransferStatus(response);
             var range = response.Content.Headers.ContentRange;
@@ -875,6 +874,7 @@ namespace Kunai.Services
 
             var buffer = new byte[_rateLimiter.BufferSize(BufferSize, mission.SegmentCount, progress.Limiter)];
             var position = from;
+            var checkpoint = from;
             int read;
 
             using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -898,6 +898,13 @@ namespace Kunai.Services
                         .ConfigureAwait(false);
 
                     position += read;
+                    // A batched HTTP request may span many checkpoint blocks. Publish each
+                    // complete block after its write so an interrupted tail can be retried alone.
+                    if (position - checkpoint >= mission.ChunkSize)
+                    {
+                        checkpoint = MarkWrittenBlocks(mission.ChunkDone, mission.ChunkSize, checkpoint, position);
+                    }
+
                     PublishProgress(mission, pump, progress.Add(read), read);
                     await _rateLimiter.ThrottleAsync(read, token, progress.Limiter).ConfigureAwait(false);
 
@@ -917,10 +924,18 @@ namespace Kunai.Services
             }
             catch
             {
-                // Only undo this attempt. Other workers may have completed chunks in the meantime.
-                progress.Add(-(position - from));
+                progress.Add(-(position - checkpoint));
                 throw;
             }
+
+            return latency;
+        }
+
+        internal static long MarkWrittenBlocks(bool[] done, long blockSize, long checkpoint, long position)
+        {
+            var count = (int)((position - checkpoint) / blockSize);
+            Array.Fill(done, true, (int)(checkpoint / blockSize), count);
+            return checkpoint + count * blockSize;
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using Kunai.Infrastructure;
+using Kunai.Localization;
 using Kunai.Models;
 using Kunai.Services;
 using Kunai.ViewModels;
@@ -30,6 +31,34 @@ namespace Kunai
         private uint _clipboardSequence = DesktopActivity.GetClipboardSequenceNumber();
         private string? _clipboardLink;
         private long _hideClipboardAt;
+
+        internal async Task<string> CheckUpdatesAsync(bool automatic)
+        {
+            try
+            {
+                var latest = await ReleaseCheck.LatestAsync();
+                var current = typeof(MainWindow).Assembly.GetName().Version;
+                if (latest is null || latest <= current)
+                {
+                    UpdateNotice.IsOpen = false;
+                    return Loc.Get(latest is null ? "Update_None" : "Update_Current");
+                }
+
+                var message = Loc.Format("Update_Available", latest);
+                if (!automatic || _settings.Current.CheckUpdates)
+                {
+                    UpdateNotice.Message = message;
+                    UpdateNotice.IsOpen = true;
+                }
+
+                return message;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Update check failed.");
+                return Loc.Get("Update_Failed");
+            }
+        }
 
         internal async void CheckClipboard()
         {

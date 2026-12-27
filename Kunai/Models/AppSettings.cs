@@ -53,6 +53,7 @@ namespace Kunai.Models
         public bool WatchClipboard { get; set; }
         public List<BandwidthWindow> BandwidthWindows { get; set; } = [];
         public bool SmartLimit { get; set; }
+        public bool CheckUpdates { get; set; }
         public List<DownloadRule> DownloadRules { get; set; } = [];
 
         public List<HeaderPreset> HeaderPresets { get; set; } = [];

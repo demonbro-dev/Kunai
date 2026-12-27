@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:views="using:Kunai.Views"
     xmlns:models="using:Kunai.Models"
     NavigationCacheMode="Required"
     mc:Ignorable="d">
@@ -931,6 +932,47 @@
                             AutomationProperties.AutomationId="BrowserSetupGuide"
                             NavigateUri="https://github.com/demonbro-dev/Kunai/blob/main/browser/README.md" />
                     </Grid>
+                    <Grid
+                        x:Name="BridgeControls"
+                        Loaded="OnBridgeLoaded"
+                        ColumnSpacing="16"
+                        Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                Text="BrowserBridge"
+                                Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                x:Name="BridgeStatus"
+                                AutomationProperties.LiveSetting="Polite"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <Button
+                                x:Name="BridgeInstall"
+                                AutomationProperties.AutomationId="BridgeInstall"
+                                Click="OnBridgeInstall" />
+                            <Button
+                                x:Name="BridgeTest"
+                                x:Uid="Bridge_Test"
+                                AutomationProperties.AutomationId="BridgeTest"
+                                Click="OnBridgeTest" />
+                            <Button
+                                x:Name="BridgeRemove"
+                                x:Uid="Bridge_Remove"
+                                AutomationProperties.AutomationId="BridgeRemove"
+                                Click="OnBridgeRemove" />
+                        </StackPanel>
+                    </Grid>
 
                     <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
 
@@ -1087,12 +1129,20 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 TextWrapping="Wrap" />
                         </StackPanel>
-                        <Button
-                            x:Uid="Rules_Add"
+                        <StackPanel
                             Grid.Column="1"
+                            Orientation="Horizontal"
                             VerticalAlignment="Center"
-                            AutomationProperties.AutomationId="AddDownloadRule"
-                            Click="OnEditRule" />
+                            Spacing="8">
+                            <Button
+                                x:Uid="RuleTest_Button"
+                                AutomationProperties.AutomationId="TestDownloadRules"
+                                Click="OnTestRules" />
+                            <Button
+                                x:Uid="Rules_Add"
+                                AutomationProperties.AutomationId="AddDownloadRule"
+                                Click="OnEditRule" />
+                        </StackPanel>
                     </Grid>
 
                     <ListView
@@ -1180,8 +1230,106 @@
                 </StackPanel>
             </Expander>
 
+            <Expander
+                AutomationProperties.AutomationId="DownloadStatistics"
+                Expanding="OnStatisticsExpanding"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                IsExpanded="False"
+                Padding="16,0,16,8">
+                <Expander.Header>
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Glyph="&#xE9D2;" />
+                        <TextBlock
+                            x:Uid="Stats_Title"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Downloads" />
+                    </Grid>
+                </Expander.Header>
+
+                <StackPanel>
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Stats_Total"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Uid="Stats_Hint"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock
+                            Grid.Column="1"
+                            x:Name="TotalBytesText"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Stats_Success"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="OutcomesText"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock
+                            Grid.Column="1"
+                            x:Name="SuccessText"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <TextBlock
+                        x:Uid="Stats_Week"
+                        Margin="0,8,0,4"
+                        Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <ItemsControl x:Name="DailyBytes">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="views:DailyTraffic">
+                                <Grid ColumnSpacing="16" Padding="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Day}" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Amount}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Expander>
+
             <!-- Help ========================================================== -->
             <Expander
+                AutomationProperties.AutomationId="HelpSettings"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 IsExpanded="False"
@@ -1207,6 +1355,62 @@
                 </Expander.Header>
 
                 <StackPanel>
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Update_Auto"
+                                x:Name="UpdateLabel"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Uid="Update_AutoHint"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            AutomationProperties.AutomationId="AutomaticUpdateCheck"
+                            AutomationProperties.LabeledBy="{x:Bind UpdateLabel}"
+                            VerticalAlignment="Center"
+                            MinWidth="0"
+                            IsOn="{x:Bind ViewModel.CheckUpdates, Mode=TwoWay}" />
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16" Padding="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Uid="Update_Title"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="UpdateResult"
+                                Text="{x:Bind ViewModel.AppVersion, Mode=OneTime}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button
+                            Grid.Column="1"
+                            x:Name="CheckNow"
+                            x:Uid="Update_Now"
+                            AutomationProperties.AutomationId="CheckNow"
+                            VerticalAlignment="Center"
+                            Click="OnCheckUpdates" />
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+
                     <!-- Feedback: opens the issue tracker in the default browser. -->
                     <Grid ColumnSpacing="16" Padding="0,6">
                         <Grid.ColumnDefinitions>

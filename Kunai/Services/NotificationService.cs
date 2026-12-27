@@ -73,6 +73,7 @@ namespace Kunai.Services
 
         public void OnMissionFinished(DownloadMission mission, MissionOutcome outcome)
         {
+            App.Statistics?.Finish(outcome);
             var remaining = Interlocked.Decrement(ref _activeCount);
             if (remaining < 0)
             {
@@ -257,6 +258,16 @@ namespace Kunai.Services
                         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
                         break;
                     }
+
+                    case CompletionAction.Exit:
+                        App.DispatcherQueue?.TryEnqueue(() =>
+                        {
+                            if (Volatile.Read(ref _activeCount) == 0 && Microsoft.UI.Xaml.Application.Current is App app)
+                            {
+                                app.OnTrayExit();
+                            }
+                        });
+                        break;
 
                     case CompletionAction.Sleep:
                         SetSuspendState(false, true, false);

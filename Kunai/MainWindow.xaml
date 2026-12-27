@@ -85,6 +85,7 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition />
                 </Grid.RowDefinitions>
                 <InfoBar
@@ -99,7 +100,18 @@
                             Click="OnClipboardDownload" />
                     </InfoBar.ActionButton>
                 </InfoBar>
-                <Frame x:Name="ContentFrame" Grid.Row="1" />
+                <InfoBar
+                    x:Name="UpdateNotice"
+                    Grid.Row="1"
+                    Margin="16,0"
+                    HorizontalAlignment="Stretch">
+                    <InfoBar.ActionButton>
+                        <HyperlinkButton
+                            x:Uid="Update_Open"
+                            NavigateUri="https://github.com/demonbro-dev/Kunai/releases/latest" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+                <Frame x:Name="ContentFrame" Grid.Row="2" />
             </Grid>
         </NavigationView>
     </Grid>

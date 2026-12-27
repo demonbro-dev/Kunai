@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { defaults, matches, directUrl, cookieSite, downloadMessage } from "../extension/rules.mjs";
+import { defaults, matches, directUrl, cookieSite, downloadMessage, contactKunai } from "../extension/rules.mjs";
 
 const rules = { ...defaults, enabled: true };
 const item = {
@@ -16,6 +16,7 @@ test("both locales and native registration match the extension", () => {
     const id = createHash("sha256").update(Buffer.from(manifest.key, "base64"))
         .digest("hex").slice(0, 32).replace(/./g, n => String.fromCharCode(97 + parseInt(n, 16)));
     assert.ok(read("../install.ps1").includes("chrome-extension://" + id + "/"));
+    assert.ok(read("../BridgeSetup.cs").includes("chrome-extension://" + id + "/"));
     assert.ok(read("../NativeHost.cs").includes("chrome-extension://" + id + "/"));
     const locale = lang => Object.keys(JSON.parse(read("../extension/_locales/" + lang + "/messages.json"))).sort();
     assert.deepEqual(locale("en"), locale("zh_CN"));
@@ -110,4 +111,21 @@ test("only approved downloads receive URL-matched cookies and revocation prevent
     allowed = true;
     chrome.cookies.getAll = async () => [{ name: "id", value: "x\r\nOther: y" }];
     await assert.rejects(message);
+});
+
+test("connection tests distinguish unavailable hosts, old apps and declined tasks", async () => {
+    let reply;
+    globalThis.chrome = { runtime: { sendNativeMessage: async () => reply } };
+    reply = { accepted: true };
+    assert.equal(await contactKunai({ ping: true }), "connected");
+    reply = { accepted: false };
+    assert.equal(await contactKunai({ ping: true }), "upgrade");
+    assert.equal(await contactKunai({ url: item.url }), "declined");
+    reply = { accepted: false, error: "unavailable" };
+    assert.equal(await contactKunai({ ping: true }), "unavailable");
+    chrome.runtime.sendNativeMessage = () => { throw new Error("No host"); };
+    assert.equal(await contactKunai({ ping: true }), "hostMissing");
+    assert.equal(await contactKunai({ url: "x".repeat(32768) }), "tooLarge");
+    chrome.runtime.sendNativeMessage = () => new Promise(() => {});
+    assert.equal(await contactKunai({ ping: true }, 5), "unavailable");
 });

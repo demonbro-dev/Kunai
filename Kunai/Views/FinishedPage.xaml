@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:converters="using:Kunai.Converters"
+    xmlns:views="using:Kunai.Views"
     xmlns:models="using:Kunai.Models"
     NavigationCacheMode="Required"
     mc:Ignorable="d">
@@ -22,78 +23,52 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="16,8,16,4" ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <views:TaskRowPanel
+            Margin="16,8,16,4"
+            Spacing="6">
+            <Button Command="{x:Bind ViewModel.OpenSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE8E5;" />
+                    <TextBlock x:Uid="Fin_Open" Text="Open" />
+                </StackPanel>
+            </Button>
+            <Button Command="{x:Bind ViewModel.RevealSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE838;" />
+                    <TextBlock x:Uid="Fin_Reveal" Text="Show in folder" />
+                </StackPanel>
+            </Button>
+            <Button Command="{x:Bind ViewModel.DeleteSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                    <TextBlock x:Uid="Fin_Delete" Text="Delete" />
+                </StackPanel>
+            </Button>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
-                <Button Command="{x:Bind ViewModel.OpenSelectedCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE8E5;" />
-                        <TextBlock x:Uid="Fin_Open" Text="Open" />
-                    </StackPanel>
-                </Button>
-                <Button Command="{x:Bind ViewModel.RevealSelectedCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE838;" />
-                        <TextBlock x:Uid="Fin_Reveal" Text="Show in folder" />
-                    </StackPanel>
-                </Button>
-                <Button Command="{x:Bind ViewModel.DeleteSelectedCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE74D;" />
-                        <TextBlock x:Uid="Fin_Delete" Text="Delete" />
-                    </StackPanel>
-                </Button>
+            <ToggleButton IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}">
+                <!--
+                    The tip is content rather than a string on the attached property: only a
+                    nested element can carry x:Uid and pick up the localized string.
+                -->
+                <ToolTipService.ToolTip>
+                    <TextBlock x:Uid="Common_MultiSelectTip" Text="Select several missions at once" />
+                </ToolTipService.ToolTip>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE762;" />
+                    <TextBlock x:Uid="Common_MultiSelect" Text="Multi-select" />
+                </StackPanel>
+            </ToggleButton>
 
-                <!-- Rounded vertical separator before the selection control. -->
-                <Border
-                    Width="2"
-                    Height="20"
-                    Margin="6,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource ControlStrokeColorDefaultBrush}"
-                    CornerRadius="1" />
-
-                <ToggleButton IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}">
-                    <!--
-                        The tip is content rather than a string on the attached property: only a
-                        nested element can carry x:Uid and pick up the localized string.
-                    -->
-                    <ToolTipService.ToolTip>
-                        <TextBlock x:Uid="Common_MultiSelectTip" Text="Select several missions at once" />
-                    </ToolTipService.ToolTip>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE762;" />
-                        <TextBlock x:Uid="Common_MultiSelect" Text="Multi-select" />
-                    </StackPanel>
-                </ToggleButton>
-
-                <!-- Rounded vertical separator between the actions and the search box. -->
-                <Border
-                    Width="2"
-                    Height="20"
-                    Margin="6,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource ControlStrokeColorDefaultBrush}"
-                    CornerRadius="1" />
-            </StackPanel>
-
-            <!-- Stretches into the space between the buttons and the task summary. -->
             <AutoSuggestBox
                 x:Name="PageSearchBox"
                 x:Uid="Common_Search"
                 AutomationProperties.AutomationId="TaskSearchBox"
-                Grid.Column="1"
                 VerticalAlignment="Center"
                 HorizontalAlignment="Stretch"
                 QueryIcon="Find"
                 PlaceholderText="Search tasks"
                 TextChanged="OnSearchTextChanged" />
-
-        </Grid>
+        </views:TaskRowPanel>
 
         <InfoBar
             Grid.Row="1"
@@ -140,7 +115,7 @@
                                     Style="{StaticResource BodyStrongTextBlockStyle}"
                                     Text="{x:Bind FileName, Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis" />
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                <views:TaskRowPanel Spacing="12">
                                     <TextBlock
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -149,7 +124,13 @@
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Text="{x:Bind CompletedText, Mode=OneWay}" />
-                                </StackPanel>
+                                </views:TaskRowPanel>
+                                <TextBlock
+                                    x:Uid="History_Missing"
+                                    TextWrapping="Wrap"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Visibility="{x:Bind IsFileMissing, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
 
                             <TextBlock

@@ -20,6 +20,7 @@ internal static class NativeHost
             return 1;
 
         bool accepted = false;
+        bool unavailable = false;
         try
         {
             using (var input = new BinaryReader(Console.OpenStandardInput()))
@@ -31,19 +32,23 @@ internal static class NativeHost
                     if (request.Length == size)
                     {
                         var transfer = Task.Run(() => Forward(request));
-                        accepted = transfer.Wait(10000) && transfer.Result;
+                        unavailable = !transfer.Wait(10000);
+                        accepted = !unavailable && transfer.Result;
                     }
                 }
             }
         }
         catch (Exception)
         {
+            unavailable = true;
             // No diagnostic payloads on stdout; only framed JSON is valid here.
         }
 
         using (var output = new BinaryWriter(Console.OpenStandardOutput()))
         {
-            byte[] response = Encoding.UTF8.GetBytes(accepted ? "{\"accepted\":true}" : "{\"accepted\":false}");
+            byte[] response = Encoding.UTF8.GetBytes(unavailable
+                ? "{\"accepted\":false,\"error\":\"unavailable\"}"
+                : accepted ? "{\"accepted\":true}" : "{\"accepted\":false}");
             output.Write(response.Length);
             output.Write(response);
         }

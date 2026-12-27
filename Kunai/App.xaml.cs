@@ -72,6 +72,8 @@ namespace Kunai
         /// </summary>
         public static IServiceProvider Services { get; private set; } = null!;
 
+        internal static DownloadStatistics Statistics { get; private set; } = null!;
+
         /// <summary>
         /// The native window handle (HWND). Use for file pickers,
         /// <c>DataTransferManager</c>, and any WinRT interop that requires
@@ -185,7 +187,7 @@ namespace Kunai
         /// but not AppWindow.Closing, so the close handler (prompt, pause / fail settlement) would
         /// be skipped and the app would exit with every mission still marked Downloading.
         /// </summary>
-        private void OnTrayExit()
+        internal void OnTrayExit()
         {
             DispatcherQueue?.TryEnqueue(() =>
             {
@@ -460,6 +462,9 @@ namespace Kunai
             // progress updates marshal onto this dispatcher.
             DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
 
+            Statistics = new DownloadStatistics(Path.Combine(AppPaths.DataDirectory, "statistics.json"),
+                Services.GetRequiredService<ILogger<DownloadStatistics>>());
+            Statistics.Load();
             Window = Services.GetRequiredService<MainWindow>();
 
             // Before Activate so the window never flashes the system theme first.
@@ -502,11 +507,16 @@ namespace Kunai
                 if (!_closePromptOpen && !_allowClose)
                 {
                     downloads.Tick();
+                    Statistics.Tick();
                     ((MainWindow)Window).CheckClipboard();
                     taskbar.Update(downloads.ActiveMissions);
                 }
             };
             _downloadTimer.Start();
+            if (Services.GetRequiredService<ISettingsService>().Current.CheckUpdates)
+            {
+                _ = ((MainWindow)Window).CheckUpdatesAsync(automatic: true);
+            }
 
             _logger?.LogInformation("Main window activated. Handle=0x{Handle:X}", WindowHandle);
             _ = BrowserBridge.ListenAsync(AcceptBrowserLinkAsync, _logger, _browserLifetime.Token);
@@ -568,6 +578,7 @@ namespace Kunai
         {
             _downloadTimer?.Stop();
             _browserLifetime.Cancel();
+            Statistics?.Tick(flush: true);
             try
             {
                 _tray?.Dispose();

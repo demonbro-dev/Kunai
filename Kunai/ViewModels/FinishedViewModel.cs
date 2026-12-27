@@ -171,6 +171,7 @@ namespace Kunai.ViewModels
                 return;
             }
 
+            mission.IsFileMissing = !await Task.Run(() => File.Exists(mission.TargetPath));
             if (mission.IsFileMissing)
             {
                 ShowStatus(Loc.Format("Status_OpenFailed", mission.FileName));
@@ -191,6 +192,7 @@ namespace Kunai.ViewModels
                 return;
             }
 
+            mission.IsFileMissing = !await Task.Run(() => File.Exists(mission.TargetPath));
             if (mission.IsFileMissing)
             {
                 ShowStatus(Loc.Format("Status_OpenFailed", mission.FileName));
@@ -261,8 +263,32 @@ namespace Kunai.ViewModels
             }
         }
 
+        private int _filterRevision;
+        private string _query = string.Empty;
+
         partial void OnSearchTextChanged(string value)
         {
+            _ = ApplyFilterAsync(value.Trim(), ++_filterRevision);
+        }
+
+        private async Task ApplyFilterAsync(string query, int revision)
+        {
+            // Avoid resetting a virtualized history for each keystroke, including title-bar search.
+            if (query.Length != 0 && Missions.Count >= 500)
+            {
+                await Task.Delay(175);
+                if (revision != _filterRevision)
+                {
+                    return;
+                }
+            }
+
+            if (string.Equals(_query, query, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            _query = query;
             RebuildVisibleMissions();
 
             OnPropertyChanged(nameof(ListVisibility));
@@ -271,13 +297,8 @@ namespace Kunai.ViewModels
         }
 
         /// <summary>Case-insensitive "contains" on the file name; an empty box matches everything.</summary>
-        private bool Matches(DownloadMission mission)
-        {
-            var query = SearchText.Trim();
-
-            return query.Length == 0
-                || mission.FileName.Contains(query, StringComparison.OrdinalIgnoreCase);
-        }
+        private bool Matches(DownloadMission mission) =>
+            _query.Length == 0 || mission.FileName.Contains(_query, StringComparison.OrdinalIgnoreCase);
 
         private void RebuildVisibleMissions()
         {

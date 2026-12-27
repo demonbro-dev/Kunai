@@ -40,6 +40,46 @@ namespace Kunai.Tests
         }
 
         [Fact]
+        public void HeaderLatencyIncreasesRequestBudgetUntilServerBacksOff()
+        {
+            var sizing = new DownloadService.RangeSizing();
+            var delay = TimeSpan.FromMilliseconds(500);
+            sizing.Record(1048576, TimeSpan.FromSeconds(1) + delay, delay);
+            Assert.Equal(1572864, sizing.RequestBytes);
+            sizing.BackOff();
+            Assert.Equal(524288, sizing.RequestBytes);
+            sizing.Record(262144, TimeSpan.FromSeconds(1), TimeSpan.Zero);
+            Assert.Equal(458752, sizing.RequestBytes);
+        }
+
+        [Fact]
+        public async Task InterruptedBatchKeepsFullyWrittenBlocks()
+        {
+            bool[] done = [true, false, false, false];
+            var retries = new List<int>();
+            var backoffs = 0;
+            await DownloadService.DispatchChunksAsync(done, 1,
+                (index, _) =>
+                {
+                    retries.Add(index);
+                    return Task.CompletedTask;
+                },
+                _ => { }, NullLogger.Instance, "test", default, _ => 3,
+                (index, count, _) =>
+                {
+                    Assert.Equal(1, index);
+                    Assert.Equal(3, count);
+                    Assert.Equal(300, DownloadService.MarkWrittenBlocks(done, 100, 100, 365));
+                    Assert.Equal([true, true, true, false], done);
+                    return Task.FromException(new TimeoutException());
+                },
+                backOff: () => backoffs++);
+            Assert.Equal(1, backoffs);
+            Assert.Equal([3], retries);
+            Assert.All(done, value => Assert.True(value));
+        }
+
+        [Fact]
         public void RulesRequireEveryConditionAndKnownSize()
         {
             var rule = new DownloadRule

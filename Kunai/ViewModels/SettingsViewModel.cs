@@ -166,6 +166,9 @@ namespace Kunai.ViewModels
         public partial bool SmartLimit { get; set; }
 
         [ObservableProperty]
+        public partial bool CheckUpdates { get; set; }
+
+        [ObservableProperty]
         public partial List<DownloadRule> DownloadRules { get; set; } = [];
 
         [ObservableProperty]
@@ -210,6 +213,7 @@ namespace Kunai.ViewModels
             Loc.Get("Completion_OpenFolder"),
             Loc.Get("Completion_Sleep"),
             Loc.Get("Completion_Shutdown"),
+            Loc.Get("Completion_Exit"),
         ];
 
         public int MaxConcurrentDownloads => MaxConcurrentValues[
@@ -276,6 +280,7 @@ namespace Kunai.ViewModels
             WatchClipboard = current.WatchClipboard;
             BandwidthWindows = current.BandwidthWindows;
             SmartLimit = current.SmartLimit;
+            CheckUpdates = current.CheckUpdates;
             DownloadRules = current.DownloadRules;
             AutoPasteClipboard = current.AutoPasteClipboard;
             DownloadPath = current.DownloadPath;
@@ -411,7 +416,7 @@ namespace Kunai.ViewModels
             UseServerLastModified = true;
             ShowDemoTasks = false;
             BandwidthWindows = [];
-            SmartLimit = WatchClipboard = false;
+            CheckUpdates = SmartLimit = WatchClipboard = false;
             DownloadRules = [];
             AutoPasteClipboard = true;
             DownloadPath = string.Empty;
@@ -522,6 +527,8 @@ namespace Kunai.ViewModels
         }
 
         partial void OnBandwidthWindowsChanged(List<BandwidthWindow> value) => Persist();
+
+        partial void OnCheckUpdatesChanged(bool value) => Persist();
 
         partial void OnSmartLimitChanged(bool value)
         {
@@ -659,6 +666,7 @@ namespace Kunai.ViewModels
             current.ShowDemoTasks = ShowDemoTasks;
             current.BandwidthWindows = BandwidthWindows;
             current.SmartLimit = SmartLimit;
+            current.CheckUpdates = CheckUpdates;
             current.WatchClipboard = WatchClipboard;
             current.DownloadRules = DownloadRules;
             current.AutoPasteClipboard = AutoPasteClipboard;

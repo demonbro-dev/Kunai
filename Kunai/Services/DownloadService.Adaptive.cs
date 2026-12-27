@@ -6,6 +6,46 @@ namespace Kunai.Services
 {
     public sealed partial class DownloadService
     {
+        // Separate header latency from payload throughput. A fast but distant server
+        // benefits from longer ranges, while a local server needs little amortization.
+        internal sealed class RangeSizing
+        {
+            private readonly Lock _gate = new();
+            private double _rate;
+            private double _latency;
+
+            public long RequestBytes
+            {
+                get
+                {
+                    lock (_gate)
+                    {
+                        return (long)(_rate * Math.Clamp(3 * _latency, 1, 3));
+                    }
+                }
+            }
+
+            public void Record(long bytes, TimeSpan elapsed, TimeSpan latency)
+            {
+                var rate = bytes / Math.Max(0.001, (elapsed - latency).TotalSeconds);
+                lock (_gate)
+                {
+                    var weight = _rate == 0 ? 1 : 0.25;
+                    _rate += weight * (rate - _rate);
+                    _latency += weight * (latency.TotalSeconds - _latency);
+                }
+            }
+
+            public void BackOff()
+            {
+                lock (_gate)
+                {
+                    _rate /= 2;
+                    _latency = 0;
+                }
+            }
+        }
+
         private sealed class BusyException(HttpStatusCode status, DateTimeOffset retryAt)
             : HttpRequestException($"HTTP {(int)status} ({status}).", null, status)
         {
@@ -61,7 +101,8 @@ namespace Kunai.Services
         internal static async Task DispatchChunksAsync(
             bool[] done, int maximum, Func<int, CancellationToken, Task> download,
             Action<int> reportActive, ILogger logger, string fileName, CancellationToken token,
-            Func<int, int>? batchSize = null, Func<int, int, CancellationToken, Task>? downloadBatch = null, Action<TimeSpan>? limited = null)
+            Func<int, int>? batchSize = null, Func<int, int, CancellationToken, Task>? downloadBatch = null,
+            Action<TimeSpan>? limited = null, Action? backOff = null)
         {
             using var group = CancellationTokenSource.CreateLinkedTokenSource(token);
             var active = new List<(Task Worker, int Index, int Attempt, int Count)>(maximum);
@@ -151,10 +192,14 @@ namespace Kunai.Services
                     catch (Exception ex) when (attempt < TransferAttempts && IsTransient(ex, token))
                     {
                         window = Math.Max(1, window / 2);
+                        backOff?.Invoke();
                         streak = 0;
                         for (int offset = 0; offset < length; offset++)
                         {
-                            retries.Enqueue((index + offset, attempt + 1, 1));
+                            if (!done[index + offset])
+                            {
+                                retries.Enqueue((index + offset, attempt + 1, 1));
+                            }
                         }
 
                         var delay = RetryDelay(ex, attempt);

@@ -1,4 +1,4 @@
-import { defaults, cookieSite, sitePermission } from "./rules.mjs";
+import { defaults, cookieSite, sitePermission, contactKunai } from "./rules.mjs";
 
 const text = key => chrome.i18n.getMessage(key);
 document.documentElement.lang = chrome.i18n.getUILanguage();
@@ -7,10 +7,18 @@ document.querySelectorAll("[data-text]").forEach(el => el.textContent = text(el.
 const form = document.querySelector("form");
 const enabled = document.querySelector("#enabled");
 const fields = document.querySelector("fieldset");
-const submit = document.querySelector("button");
+const submit = form.querySelector("button");
 const status = document.querySelector("#status");
-const { accepted } = await chrome.storage.session.get("accepted");
-status.textContent = text(accepted === undefined ? "intro" : accepted ? "queued" : "failed");
+const { accepted, outcome } = await chrome.storage.session.get(["accepted", "outcome"]);
+status.textContent = text(outcome || (accepted === undefined ? "intro" : accepted ? "queued" : "failed"));
+const connection = document.querySelector("#connection");
+const test = document.querySelector("#test");
+test.onclick = async () => {
+    test.disabled = true;
+    connection.textContent = text("testing");
+    connection.textContent = text(await contactKunai({ ping: true }));
+    test.disabled = false;
+};
 status.classList.toggle("error", accepted === false);
 
 const rules = await chrome.storage.local.get(defaults);

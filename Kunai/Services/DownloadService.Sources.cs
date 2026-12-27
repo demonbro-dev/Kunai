@@ -152,24 +152,8 @@ namespace Kunai.Services
                 plan.SupportsRange);
 
             CheckDestination(mission, plan);
-            await TransferWithWatchdogAsync(client, mission, plan, pump, hasNext, token);
-            if (manifest is not null)
-            {
-                mission.IsVerifying = true;
-                try
-                {
-                    var length = new FileInfo(plan.PartPath).Length;
-                    var verified = await manifest.CheckAsync(plan.PartPath, length, token);
-                    if (verified.Contains(false))
-                    {
-                        throw new ChecksumMismatchException();
-                    }
-                }
-                finally
-                {
-                    mission.IsVerifying = false;
-                }
-            }
+            await TransferAndRepairAsync(mission, manifest, plan.PartPath,
+                () => TransferWithWatchdogAsync(client, mission, plan, pump, hasNext, token), _logger, token);
 
             if (mission.ExpectedSha256.Length > 0)
             {
@@ -177,6 +161,59 @@ namespace Kunai.Services
             }
 
             return plan;
+        }
+
+        internal static async Task TransferAndRepairAsync(DownloadMission mission, BlockManifest? manifest,
+            string path, Func<Task> transfer, ILogger logger, CancellationToken token)
+        {
+            // A bad upstream copy should eventually fall through to the next mirror.
+            const int maxRepairs = 2;
+            for (var attempt = 0; ; attempt++)
+            {
+                token.ThrowIfCancellationRequested();
+                await transfer();
+                if (manifest is null)
+                {
+                    return;
+                }
+
+                bool[] verified;
+                mission.IsVerifying = true;
+                mission.BytesPerSecond = 0;
+                try
+                {
+                    var length = mission.TotalBytes > 0 ? mission.TotalBytes : new FileInfo(path).Length;
+                    verified = await manifest.CheckAsync(path, length, token);
+                }
+                finally
+                {
+                    mission.IsVerifying = false;
+                }
+
+                var damaged = verified.Count(valid => !valid);
+                if (damaged == 0)
+                {
+                    return;
+                }
+
+                if (!mission.SupportsResume)
+                {
+                    throw new ChecksumMismatchException();
+                }
+
+                // TransferAsync uses this map directly. Discard only ranges that failed
+                // the trusted digest check, even if a subsequent repair gets interrupted.
+                mission.ChunkDone = verified;
+                mission.ReceivedBytes = CompletedBytes(mission, mission.TotalBytes);
+                if (attempt == maxRepairs)
+                {
+                    throw new ChecksumMismatchException(preserveCheckpoint: true);
+                }
+
+                logger.LogWarning(
+                    "Repairing {Count} corrupt blocks for {Id}, first offset {Offset}, attempt {Attempt}.",
+                    damaged, mission.Id, Array.IndexOf(verified, false) * mission.ChunkSize, attempt + 1);
+            }
         }
 
         private async Task TransferWithWatchdogAsync(HttpClient client, DownloadMission mission, TransferPlan plan,

@@ -28,97 +28,84 @@
             New / Delete appear on the Downloading and Finished pages only, as specified in the
             design sketch. The Settings page has no toolbar at all.
         -->
-        <Grid Grid.Row="0" Margin="16,8,16,4" ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <views:TaskRowPanel
+            Margin="16,8,16,4"
+            Spacing="6">
+            <Button
+                Command="{x:Bind ViewModel.NewMissionCommand}"
+                AutomationProperties.AutomationId="NewMissionButton"
+                Style="{StaticResource AccentButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE710;" />
+                    <TextBlock x:Uid="Dl_New" Text="New" />
+                </StackPanel>
+            </Button>
+            <Button Command="{x:Bind ViewModel.DeleteSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                    <TextBlock x:Uid="Dl_Delete" Text="Delete" />
+                </StackPanel>
+            </Button>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
-                <Button
-                    Command="{x:Bind ViewModel.NewMissionCommand}"
-                    AutomationProperties.AutomationId="NewMissionButton"
-                    Style="{StaticResource AccentButtonStyle}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE710;" />
-                        <TextBlock x:Uid="Dl_New" Text="New" />
-                    </StackPanel>
-                </Button>
-                <Button Command="{x:Bind ViewModel.DeleteSelectedCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE74D;" />
-                        <TextBlock x:Uid="Dl_Delete" Text="Delete" />
-                    </StackPanel>
-                </Button>
+            <Button Command="{x:Bind ViewModel.StartSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE768;" />
+                    <TextBlock x:Uid="Dl_Start" Text="Start" />
+                </StackPanel>
+            </Button>
+            <Button Command="{x:Bind ViewModel.PauseSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE769;" />
+                    <TextBlock x:Uid="Dl_Pause" Text="Pause" />
+                </StackPanel>
+            </Button>
 
-                <!-- Rounded vertical separator between the destructive and transfer actions. -->
-                <Border
-                    Width="2"
-                    Height="20"
-                    Margin="6,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource ControlStrokeColorDefaultBrush}"
-                    CornerRadius="1" />
+            <ToggleButton IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}">
+                <!--
+                    The tip is content rather than a string on the attached property: only a
+                    nested element can carry x:Uid and pick up the localized string.
+                -->
+                <ToolTipService.ToolTip>
+                    <TextBlock x:Uid="Common_MultiSelectTip" Text="Select several missions at once" />
+                </ToolTipService.ToolTip>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE762;" />
+                    <TextBlock x:Uid="Common_MultiSelect" Text="Multi-select" />
+                </StackPanel>
+            </ToggleButton>
 
-                <Button Command="{x:Bind ViewModel.StartSelectedCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE768;" />
-                        <TextBlock x:Uid="Dl_Start" Text="Start" />
-                    </StackPanel>
-                </Button>
-                <Button Command="{x:Bind ViewModel.PauseSelectedCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE769;" />
-                        <TextBlock x:Uid="Dl_Pause" Text="Pause" />
-                    </StackPanel>
-                </Button>
-
-                <!-- Rounded vertical separator before the selection control. -->
-                <Border
-                    Width="2"
-                    Height="20"
-                    Margin="6,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource ControlStrokeColorDefaultBrush}"
-                    CornerRadius="1" />
-
-                <ToggleButton IsChecked="{x:Bind ViewModel.IsMultiSelectMode, Mode=TwoWay}">
-                    <!--
-                        The tip is content rather than a string on the attached property: only a
-                        nested element can carry x:Uid and pick up the localized string.
-                    -->
-                    <ToolTipService.ToolTip>
-                        <TextBlock x:Uid="Common_MultiSelectTip" Text="Select several missions at once" />
-                    </ToolTipService.ToolTip>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE762;" />
-                        <TextBlock x:Uid="Common_MultiSelect" Text="Multi-select" />
-                    </StackPanel>
-                </ToggleButton>
-
-                <!-- Rounded vertical separator between the actions and the search box. -->
-                <Border
-                    Width="2"
-                    Height="20"
-                    Margin="6,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource ControlStrokeColorDefaultBrush}"
-                    CornerRadius="1" />
-            </StackPanel>
-
-            <!-- Stretches into the space between the buttons and the task summary. -->
+            <Button
+                x:Name="QueueMenu"
+                AutomationProperties.AutomationId="QueueMenu">
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem
+                            x:Uid="Queue_Open"
+                            Tag="import"
+                            AutomationProperties.AutomationId="ImportQueue"
+                            Click="OnTransferQueue" />
+                        <MenuFlyoutItem
+                            x:Uid="Queue_Save"
+                            Tag="export"
+                            AutomationProperties.AutomationId="ExportQueue"
+                            Click="OnTransferQueue" />
+                    </MenuFlyout>
+                </Button.Flyout>
+                <ToolTipService.ToolTip>
+                    <TextBlock x:Uid="Queue_Menu" />
+                </ToolTipService.ToolTip>
+                <FontIcon FontSize="14" Glyph="&#xE712;" />
+            </Button>
             <AutoSuggestBox
                 x:Name="PageSearchBox"
                 x:Uid="Common_Search"
                 AutomationProperties.AutomationId="TaskSearchBox"
-                Grid.Column="1"
                 VerticalAlignment="Center"
                 HorizontalAlignment="Stretch"
                 QueryIcon="Find"
                 PlaceholderText="Search tasks"
                 TextChanged="OnSearchTextChanged" />
-
-        </Grid>
+        </views:TaskRowPanel>
 
         <InfoBar
             Grid.Row="1"
@@ -186,7 +173,7 @@
                                     Value="{x:Bind ProgressBarValue, Mode=OneWay}"
                                     Foreground="{x:Bind ProgressKind, Mode=OneWay, Converter={StaticResource ProgressKindToBrush}}"
                                     Visibility="{x:Bind ShowsProgressBar, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                <views:TaskRowPanel Spacing="12">
                                     <TextBlock
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -210,7 +197,7 @@
                                         Foreground="{x:Bind ProgressKind, Mode=OneWay, Converter={StaticResource ProgressKindToBrush}}"
                                         Text="{x:Bind ResumeHintText, Mode=OneWay}"
                                         Visibility="{x:Bind ShowsResumeHint, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                </StackPanel>
+                                </views:TaskRowPanel>
                                 <TextBlock
                                     Text="{x:Bind RecoveryText, Mode=OneWay}"
                                     TextWrapping="Wrap"
@@ -218,8 +205,7 @@
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Visibility="{x:Bind HasRecovery, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
                                     Style="{StaticResource CaptionTextBlockStyle}" />
-                                <StackPanel
-                                    Orientation="Horizontal"
+                                <views:TaskRowPanel
                                     Spacing="8"
                                     Visibility="{x:Bind ShowRetry, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                                     <Button
@@ -239,7 +225,7 @@
                                         Tag="folder"
                                         AutomationProperties.AutomationId="RowFolder"
                                         Visibility="{x:Bind ShowFolder, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                </StackPanel>
+                                </views:TaskRowPanel>
                             </StackPanel>
 
                             <StackPanel

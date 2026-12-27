@@ -17,7 +17,7 @@ namespace Kunai.Services
     public sealed class MissionStore : IMissionStore
     {
         /// <summary>Progress updates are coalesced into at most one write per interval.</summary>
-        private static readonly TimeSpan MinimumActiveWriteInterval = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan MinimumActiveWriteInterval = TimeSpan.FromSeconds(2);
 
         private readonly ILogger<MissionStore> _logger;
         private readonly SemaphoreSlim _activeGate = new(1, 1);
