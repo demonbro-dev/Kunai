@@ -33,6 +33,46 @@ function Stop-TestWindow {
     if (!$app.CloseMainWindow() -or !$app.WaitForExit(10000)) { throw 'Test window did not close.' }
 }
 
+function Get-BackgroundBrightness([Drawing.Bitmap]$image) {
+    # Avoid navigation, toolbar, scrollbars and the empty-state text in the centre.
+    $samples = foreach ($x in 45, 55, 70, 80, 90) {
+        foreach ($y in 35, 45, 55, 65, 75) {
+            $image.GetPixel([int]($image.Width * $x / 100), [int]($image.Height * $y / 100)).GetBrightness()
+        }
+    }
+    return ($samples | Sort-Object)[12]
+}
+
+function Assert-WindowTheme($language, $theme) {
+    # UI Automation can expose the toolbar before WinUI finishes painting the window.
+    $file = "$language-$theme.png"
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    $matchesInARow = 0
+    $brightness = 'window not in foreground'
+    do {
+        Start-Sleep -Milliseconds 250
+        if ([TransferDesktop]::GetForegroundWindow() -ne $p.MainWindowHandle) {
+            [TransferDesktop]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
+            $matchesInARow = 0
+            continue
+        }
+
+        Save-Screenshot $file
+        $image = [Drawing.Bitmap]::new((Join-Path $ArtifactsDir $file))
+        try {
+            $brightness = Get-BackgroundBrightness $image
+        } finally {
+            $image.Dispose()
+        }
+        if (($brightness -gt 0.5) -eq ($theme -eq 'Light')) {
+            if (++$matchesInARow -ge 2) { return }
+        } else {
+            $matchesInARow = 0
+        }
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Unstable or incorrect $language $theme background (median: $brightness). See $file."
+}
+
 function Test-Layout($language, $theme) {
     $settings = Get-Content "$state/settings.json" -Raw | ConvertFrom-Json
     $settings.AppLanguage = $language
@@ -50,15 +90,7 @@ function Test-Layout($language, $theme) {
     if ($rect.Height -le 0 -or $menu.Height -ne $rect.Height -or ($menu.X -gt $rect.X -and $menu.Y -ne $rect.Y)) {
         throw "Misaligned toolbar in $language $theme"
     }
-    Save-Screenshot "$language-$theme.png"
-    $image = [Drawing.Bitmap]::new("$ArtifactsDir/$language-$theme.png")
-    try {
-        # Sample the empty list area, away from caption buttons and navigation.
-        $brightness = $image.GetPixel([int]($image.Width * 0.75), [int]($image.Height * 0.6)).GetBrightness()
-        if (($brightness -gt 0.5) -ne ($theme -eq 'Light')) { throw "Unexpected $theme background: $brightness" }
-    } finally {
-        $image.Dispose()
-    }
+    Assert-WindowTheme $language $theme
     $section = if ($english) { 'Settings' } else { '设置' }
     Open-Section $section
     Expand-Panel MoreSettings
